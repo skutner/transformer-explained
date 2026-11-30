@@ -34,7 +34,7 @@ ready = buildContext().then((ctx) => {
   handles.lookup = mountLookup(hosts.lookup, ctx);
   handles.map = mountMap(hosts.map, ctx);
   handles.similarity = mountSimilarity(hosts.similarity, ctx);
-  const fill = () => fillValues(document.querySelector('article'), ctx.values);
+  const fill = () => fillValues(document.querySelector('article'), ctx.values, { digits: 3 });
   fill();
   onLangChange(fill);
   for (const host of Object.values(hosts)) host.dataset.ready = 'true';
@@ -59,7 +59,7 @@ window.__check = {
     // the map: choosing a word updates the neighbour list
     const dog = ctx.tok.encode(' dog')[0];
     handles.map.select(dog);
-    ok(hosts.map.querySelector('.ch02-nb-title .ch02-chip')?.textContent === '·dog', 'map selection changes the panel');
+    ok(hosts.map.querySelector('.ch02-nb-title .ch02-chip')?.textContent === '␣dog', 'map selection changes the panel');
     ok(hosts.map.querySelectorAll('.ch02-nb-list li').length === 6, 'map lists six neighbours');
     // the similarity widget
     const fox = ctx.tok.encode(' fox')[0], horse = ctx.tok.encode(' horse')[0];

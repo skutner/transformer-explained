@@ -33,7 +33,7 @@ const LR_AT = 480; // a single view this wide or wider runs left to right
 const TAP_SLOP = 6; // px a pointer may move and still be a tap
 const ANIM_MS = 650; // the flow along the edges of the active step
 const BLOCK_W = 150;
-const BLOCK_H = 42;
+const BLOCK_H = 44;
 const ADD_H = 30; // the residual adds are thin: they carry no shape line
 
 export class GraphView {
@@ -355,6 +355,8 @@ export class GraphView {
         class: ['gv-node', 'gv-block', `k-${b.role}`], transform: `translate(${n.x} ${n.y})`, 'data-block': b.id, role: 'option',
         id: `${this.id}-b${i}`, 'aria-selected': 'false', 'aria-label': `${this._blockLabel(b)}, ${t(strings, 'gv-ops', { n: b.opIds.length })}`,
       }, [
+        // an invisible touch target: every block is at least 44 px tall to tap, however thin it is drawn
+        n.h < 44 ? el('rect', { class: 'gv-hit', x: 0, y: (n.h - 44) / 2, width: n.w, height: 44 }) : null,
         el('rect', { class: 'gv-shape', width: n.w, height: n.h, rx: b.kind === 'residual' ? 15 : 10 }),
         el('text', { class: 'gv-t1', x: n.w / 2, y: b.kind === 'residual' ? n.h / 2 : n.h / 2 - 7, 'text-anchor': 'middle', text: this._blockLabel(b) }),
         b.kind === 'residual' ? null : el('text', { class: 'gv-t2', x: n.w / 2, y: n.h / 2 + 9, 'text-anchor': 'middle', text: b.outShape ? shapeText(b.outShape) : '' }),

@@ -142,7 +142,7 @@ export function mountTrainer(host) {
     const top = s.pairs.slice(0, TOP_PAIRS);
     const maxCount = top.length ? top[0].count : 1;
     ui.pairsList.replaceChildren(...top.map((p, i) => h('li', { class: ['c1-pair', i === 0 && 'is-top'] },
-      h('span', { class: 'c1-pair-label', text: `${show(p.left)} + ${show(p.right)}` }),
+      h('span', { class: 'c1-pair-label', text: `${show(p.left)} / ${show(p.right)}` }),
       h('span', { class: 'c1-bar', 'aria-hidden': 'true' }, h('span', { class: 'c1-bar-fill', style: { width: `${(p.count / maxCount) * 100}%` } })),
       h('span', { class: 'c1-pair-count', text: String(p.count) }))));
     ui.pairsNote.textContent = top.length === 0 ? tr('ch01-t-no-pairs') : tr(atEnd() ? 'ch01-t-pairs-limit' : 'ch01-t-pairs-note');

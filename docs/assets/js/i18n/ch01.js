@@ -45,7 +45,7 @@ export default {
   'ch01-c-meta-bytes': { en: '{n} bytes for {chars} characters' },
   'ch01-c-lost': { en: 'Not in the list, so each becomes <unk>: {list}' },
   'ch01-c-nothing': { en: 'Nothing to show yet. Type some text above.' },
-  'ch01-c-caption': { en: 'The small line under each box is its id (for the bytes row, the byte in hexadecimal). The character list and the word list are built from the same small made-up text that the demo model was trained on, so anything outside that text becomes <unk>. The BPE tokenizer never has unknowns: it can always fall back to bytes. Try an emoji, a name, or a long English word.' },
+  'ch01-c-caption': { en: 'The small line under each box is its id (for the bytes row, the byte in hexadecimal). The character list and the word list are built from the same small made-up text that the demo model was trained on, so anything outside that text becomes <unk>. The BPE tokenizer never has unknowns: it can always fall back to bytes. (␣ marks a space.) Try an emoji, a name, or a long English word.' },
 
   // Bytes of one character
   'ch01-b-title': { en: 'The bytes of a character' },

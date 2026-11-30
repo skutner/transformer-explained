@@ -47,7 +47,7 @@ function makeTexts() {
 /** A token drawn as text: leading spaces as dots, so " mat" does not look like "mat". */
 function pieceNodes(piece) {
   const { dots, text } = displayPiece(piece);
-  return dots ? [h('span', { class: 'hp-dot', 'aria-hidden': 'true', text: '·'.repeat(dots) }), text] : [text];
+  return dots ? [h('span', { class: 'hp-dot', 'aria-hidden': 'true', text: '␣'.repeat(dots) }), text] : [text];
 }
 
 const quoted = (s) => `“${s}”`;

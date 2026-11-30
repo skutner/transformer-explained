@@ -269,3 +269,6 @@ a.home-pg:hover { border-color: var(--accent); background: var(--accent-tint); }
 .home-pg.is-planned .home-soon { margin-left: 0; margin-top: 0.3rem; }
 .chapter > h3.home-sub { margin-top: 1.4em; font-size: var(--step-2); }
 .home-steps { display: grid; gap: 0.5rem; }
+
+/* Labels that start a list item (a term is marked with <strong> only where it is defined) */
+.step-label { font-weight: 650; }

@@ -10,7 +10,7 @@ const KEEP_CHARS = 400;         // longer running text is cut from the front (th
 const NEWLINE_MARK = '↵';
 
 /**
- * A token as the page shows it: { dots, text }. Each leading space becomes a dot (·), a new line becomes ↵,
+ * A token as the page shows it: { dots, text }. Each leading space becomes ␣, a new line becomes ↵,
  * and other control characters are written as <0x..> so that no chip looks empty.
  */
 export function displayPiece(piece) {
@@ -24,7 +24,7 @@ export function displayPiece(piece) {
 /** Plain-string form of displayPiece, for labels and announcements. */
 export function pieceLabel(piece) {
   const { dots, text } = displayPiece(piece);
-  return '·'.repeat(dots) + text;
+  return '␣'.repeat(dots) + text;
 }
 
 /** "75.7%", "0.3%", "<0.1%", ">99.9%". */

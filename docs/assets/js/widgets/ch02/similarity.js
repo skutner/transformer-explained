@@ -13,7 +13,7 @@ import { rampBar } from './lookup.js';
 
 const tr = (k, v) => t(S, k, v);
 
-const PRESETS = [[' cat', ' dog'], [' fox', ' horse'], [' boy', ' girl'], [' cat', 'Câinele'], [' cat', 'Pisica'], [' cat', ' mat']];
+const PRESETS = [[' cat', ' dog'], [' fox', ' horse'], [' boy', ' girl'], ['Fata', 'Femeia'], [' cat', 'Pisica'], [' cat', ' mat']];
 
 export function mountSimilarity(host, ctx, prev) {
   const state = prev?.state ?? { a: ctx.tok.encode(' cat')[0], b: ctx.tok.encode(' dog')[0] };
@@ -47,7 +47,7 @@ export function mountSimilarity(host, ctx, prev) {
   const B = makeSelect('ch02-sim-b', state.b, (v) => { state.b = v; update(); });
   const swap = button({ label: tr('ch02-sim-swap'), onClick: () => { [state.a, state.b] = [state.b, state.a]; A.sel.value = String(state.a); B.sel.value = String(state.b); update(); } });
   const presets = h('div', { class: 'ch02-presets' }, PRESETS.map(([a, b]) => button({
-    label: `${pieceLabel(a)} · ${pieceLabel(b)}`,
+    label: `${pieceLabel(a)} / ${pieceLabel(b)}`,
     onClick: () => { state.a = idOf(a); state.b = idOf(b); A.sel.value = String(state.a); B.sel.value = String(state.b); update(); },
   })));
 
@@ -79,7 +79,7 @@ export function mountSimilarity(host, ctx, prev) {
   function stripArgs(values, max) {
     const lay = stripLayout(stripHost.clientWidth || 320, d);
     cols = lay.cols;
-    return { rows: lay.rows, cols: lay.cols, values, diverging: true, min: -max, max, legend: false, tools: false, minCell: 6, maxCell: 18, format: fx, ariaLabel: tr('ch02-sim-products', { d }), tipLabel: (k) => tr('ch02-sim-prod-tip', { k, n: d }) };
+    return { rows: lay.rows, cols: lay.cols, values, diverging: true, min: -max, max, legend: false, tools: false, focusable: false, minCell: 6, maxCell: 18, format: fx, ariaLabel: tr('ch02-sim-products', { d }), tipLabel: (k) => tr('ch02-sim-prod-tip', { k, n: d }) };
   }
 
   let lastProducts = null, lastMax = 1;
@@ -95,7 +95,7 @@ export function mountSimilarity(host, ctx, prev) {
     const start = pairStats(ctx.start, state.a, state.b);
     const max = Math.max(0.01, ...Array.from(learned.products, Math.abs));
     dotOut.replaceChildren(h('span', { class: 'ch02-lab', text: tr('ch02-sim-dot') }), h('span', { class: 'ch02-num', text: fx(learned.dot, 3) }));
-    lensOut.textContent = `${tr('ch02-sim-len-a')}: ${fx(learned.normA, 3)} · ${tr('ch02-sim-len-b')}: ${fx(learned.normB, 3)}`;
+    lensOut.textContent = `${tr('ch02-sim-len-a')}: ${fx(learned.normA, 3)}; ${tr('ch02-sim-len-b')}: ${fx(learned.normB, 3)}`;
     cosOut.replaceChildren(h('span', { class: 'ch02-lab', text: tr('ch02-sim-cos') }), h('span', { class: 'ch02-num', text: fx(learned.cos) }));
     formula.textContent = tr('ch02-sim-formula', { dot: fx(learned.dot, 3), la: fx(learned.normA, 3), lb: fx(learned.normB, 3), cos: fx(learned.cos, 3) });
     meterTrained.set(learned.cos);

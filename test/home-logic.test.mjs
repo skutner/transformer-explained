@@ -14,7 +14,7 @@ test('displayPiece', () => {
   assert.deepEqual(L.displayPiece(' '), { dots: 1, text: '' });
   assert.deepEqual(L.displayPiece('\u0000'), { dots: 0, text: '<0x00>' });
   assert.deepEqual(L.displayPiece('<0xF0>'), { dots: 0, text: '<0xF0>' });
-  assert.equal(L.pieceLabel('  x'), '··x');
+  assert.equal(L.pieceLabel('  x'), '␣␣x');
 });
 test('fmtPercent', () => {
   assert.equal(L.fmtPercent(0.757), '75.7%'); assert.equal(L.fmtPercent(0.0004), '<0.1%'); assert.equal(L.fmtPercent(0.99999), '>99.9%'); assert.equal(L.fmtPercent(0), '<0.1%');

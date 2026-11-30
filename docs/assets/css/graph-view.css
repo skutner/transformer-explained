@@ -62,6 +62,7 @@
   stroke: var(--k, var(--c-token));
   stroke-width: 2;
 }
+.gv-hit { fill: transparent; stroke: none; }
 .gv-inner { fill: none; stroke: var(--k, var(--c-param)); stroke-width: 1.5; pointer-events: none; }
 .gv-t1, .gv-t2 {
   font-family: var(--font-sans);

@@ -47,7 +47,7 @@ function demoValues(lex, manifest) {
   const chars = Array.from(FLOW_TEXT).length;
   const bytes = utf8.encode(FLOW_TEXT).length;
   const idOf = (s) => Array.from(bpe.encode(s));
-  const tokensOf = (s) => bpe.tokenize(s).map(show).join(' | ');
+  const tokensOf = (s) => bpe.tokenize(s).map(show).join(' / ');
   const ro = EXAMPLE_RO, rare = 'Țara însorită', word = 'unbelievable', year = '2026';
   const dModel = manifest.config.dModel;
   return {
@@ -58,7 +58,8 @@ function demoValues(lex, manifest) {
     'ch01-ratio': fixed(chars / ids.length),
     'ch01-ratio-bytes': fixed(bytes / ids.length),
     'ch01-ids': ids.join(', '),
-    'ch01-tokens': bpe.tokenize(FLOW_TEXT).map(show).join(' | '),
+    'ch01-tokens': bpe.tokenize(FLOW_TEXT).map(show).join(' / '),
+    'ch01-demo-256': show(bpe.vocab[256]),
     'ch01-dmodel': dModel,
     'ch01-ctx': manifest.config.contextLength,
     'ch01-embed-params': thousands(bpe.vocabSize * dModel),

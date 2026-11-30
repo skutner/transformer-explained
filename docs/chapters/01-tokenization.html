@@ -31,37 +31,37 @@
 
       <h2 data-i18n="ch01-h-why" lang="en">Why not letters? Why not words?</h2>
       <div data-i18n="ch01-why" lang="en">
-        <p>A model works on numbers, so the first job is to turn text into a list of numbers. A <b>token</b> is one piece of text that the model treats as a single unit, and every token has an <b>id</b>, an integer that names it. The question is how big a piece should be.</p>
+        <p>A model works on numbers, so the first job is to turn text into a list of numbers. A <strong>token</strong> is one piece of text that the model treats as a single unit, and every token has an <strong>id</strong>, an integer that names it. The question is how big a piece should be.</p>
         <p>The simplest plan is one token for each letter. The sentence “The cat sat on the mat.” has <span data-value="ch01-n-chars"></span> characters (letters, spaces and the full stop), so it would become a list of that many numbers. This works, but it has two costs. The list gets long, and the model has to process every position in it. Attention, which you will meet in Chapter 3, compares each position with the earlier ones, so long lists get expensive quickly. And a single letter carries almost no meaning: the model would first have to learn that c, a, t in a row means a cat.</p>
         <p>The opposite plan is one token for each word. The same sentence is then only <span data-value="ch01-n-words"></span> pieces: its words and the full stop. But a list of all words is enormous. “cat”, “cats” and “catlike” would each need an entry, and so would every name, typo and number. A rare word would be seen so seldom in training that the model could hardly learn it. And a word that is not in the list has no id at all. The usual fix is a placeholder, written <code>&lt;unk&gt;</code> (for “unknown”), so the model never finds out what the word was.</p>
-        <p>Modern models choose a middle way: <b>subwords</b>. Common words get one token of their own, and rare words are built from smaller pieces, down to single bytes if needed. The widget below cuts any text all three ways. The BPE row is the subword way, and the rest of this chapter explains how it is learned.</p>
+        <p>Modern models choose a middle way: <strong>subwords</strong>. Common words get one token of their own, and rare words are built from smaller pieces, down to single bytes if needed. The widget below cuts any text all three ways (␣ marks a space), and also shows the bytes the computer stores, which the next section explains. The BPE row is the subword way, and the rest of this chapter explains how it is learned.</p>
       </div>
       <div class="widget" data-widget="ch01-compare"></div>
 
       <h2 data-i18n="ch01-h-bytes" lang="en">Bytes and Unicode</h2>
       <div data-i18n="ch01-bytes" lang="en">
-        <p>Before text can be cut into tokens, a computer has to store it as numbers anyway. <b>Unicode</b> gives every character its own number, called a <b>code point</b>. That covers “a”, “ă”, “猫” and emoji alike. <b>UTF-8</b> is the usual way to write a code point as <b>bytes</b>. A byte is a number from 0 to 255, which is eight binary digits (bits).</p>
+        <p>Before text can be cut into tokens, a computer has to store it as numbers anyway. <strong>Unicode</strong> gives every character its own number, called a <strong>code point</strong>. That covers “a”, “ă”, “猫” and emoji alike. <strong>UTF-8</strong> is the usual way to write a code point as <strong>bytes</strong>. A byte is a number from 0 to 255, which is eight binary digits (bits).</p>
         <p>An English letter takes <span data-value="ch01-bytes-ascii"></span> byte. Many other characters take more. The Romanian letters “ă”, “â”, “î”, “ș” and “ț” take <span data-value="ch01-bytes-ro"></span> bytes each, “€” takes <span data-value="ch01-bytes-euro"></span>, and an emoji such as “🐈” takes <span data-value="ch01-bytes-cat"></span>.</p>
       </div>
       <div class="widget" data-widget="ch01-bytes"></div>
       <div data-i18n="ch01-bytes2" lang="en">
-        <p>Here is the trick that makes a tokenizer safe. If the starting symbols are the 256 possible byte values, then any text in any language can be written with them, and nothing is ever unknown. This is called <b>byte-level</b> BPE, and GPT-2 used it (Radford et al., 2019). The GPT-2 report points out that starting from Unicode characters instead would need a base vocabulary of over 130,000 symbols, while bytes need only 256. The demo tokenizer on this page also starts from the 256 bytes.</p>
+        <p>Here is the trick that makes a tokenizer safe. If the starting symbols are the 256 possible byte values, then any text in any language can be written with them, and nothing is ever unknown. This is called <strong>byte-level</strong> BPE, and GPT-2 used it (Radford et al. 2019). The GPT-2 report points out that starting from Unicode characters instead would need a base vocabulary of over 130,000 symbols, while bytes need only 256. The demo tokenizer on this page also starts from the 256 bytes.</p>
       </div>
 
       <h2 data-i18n="ch01-h-bpe" lang="en">Byte Pair Encoding step by step</h2>
       <div data-i18n="ch01-bpe" lang="en">
-        <p>BPE learns its pieces from text. It starts with single bytes and repeats three steps:</p>
+        <p>BPE learns its pieces from text. First it cuts the text into words. A word keeps the space in front of it, so “␣cat” is one word (␣ marks the space). This site cuts at runs of letters, runs of digits and runs of punctuation. Then BPE starts with single bytes and repeats two steps:</p>
         <ol>
-          <li>Cut the text into words. A word keeps the space in front of it, so “␣cat” is one word. This site cuts at runs of letters, runs of digits and runs of punctuation.</li>
           <li>Count how often each pair of neighbouring tokens occurs inside the words.</li>
           <li>Take the most frequent pair, give it a new token with the next unused id, and replace that pair by the new token everywhere.</li>
         </ol>
-        <p>Pairs are only counted inside a word, so no token ever stretches over two words. Each merge adds exactly one token to the <b>vocabulary</b>, the list of all tokens, so after M merges it holds 256 + M tokens. When two pairs tie, this site takes the one with the smaller ids. That is just a rule to make the result repeatable.</p>
+        <p>Pairs are only counted inside a word, so no token ever stretches over two words. Each merge adds exactly one token to the <strong>vocabulary</strong>, the list of all tokens, so after M merges it holds 256 + M tokens. When two pairs tie, this site takes the one with the smaller ids. That is just a rule to make the result repeatable.</p>
       </div>
       <div class="widget" data-widget="ch01-bpe-trainer"></div>
       <div data-i18n="ch01-bpe2" lang="en">
-        <p>The idea is older than language models. BPE began as a way to compress data: replace the most frequent pair of bytes by a byte that is not used yet. Sennrich et al. (2016) adapted it for words. They merged characters inside words, so that a rare word could be split into pieces that a translation model already knew. GPT-2 (Radford et al., 2019) started from bytes instead, and stopped merges from crossing between kinds of characters, such as letters and punctuation, with an exception for spaces. The word cutting above is a simplified version of that idea. SentencePiece (Kudo &amp; Richardson, 2018) is a tool that learns subword tokens straight from raw text, with no separate word-cutting step, and it can learn BPE as well as another method.</p>
-        <p>Watch the first merges in the trainer. The most frequent pairs of letters join first, such as “a” and “t”. Pieces then join into larger pieces, until the words that repeat in the text are single tokens.</p>
+        <p>The idea is older than language models. BPE began as a way to compress data: replace the most frequent pair of bytes by a byte that is not used yet (Gage, 1994). Sennrich et al. (2016) adapted it for words. They merged characters inside words, so that a rare word could be split into pieces that a translation model already knew.</p>
+        <p>Later tokenizers changed the details. Radford et al. (2019) started GPT-2 from bytes instead of characters, and stopped merges from crossing between kinds of characters, such as letters and punctuation, with an exception for spaces. The word cutting above is a simplified version of that idea. SentencePiece (Kudo &amp; Richardson, 2018) is a tool that learns subword tokens straight from raw text, with no separate word-cutting step. It can learn BPE, and also another method, the unigram language model.</p>
+        <p>Watch the first merges in the trainer. The most frequent pairs of letters join first, such as “a” and “t”. Pieces then join into larger pieces, until every word of the text is a single token, even the words that occur only once. A real tokenizer stops long before that, after a fixed number of merges.</p>
       </div>
       <details class="math-details">
         <summary data-i18n="ch01-md1-sum" lang="en">Math details: the merge rule</summary>
@@ -79,29 +79,29 @@
 
       <h2 data-i18n="ch01-h-example" lang="en">Tokenizing the running example</h2>
       <div data-i18n="ch01-example" lang="en">
-        <p>Training happens once, on a very large text. After that, the tokenizer is a fixed list of merges. This site’s demo model has a tokenizer built the same way, on its own small made-up text. Its vocabulary has <span data-value="ch01-v"></span> tokens: the 256 bytes plus <span data-value="ch01-v-merges"></span> merges. Here is the running example going through it.</p>
+        <p>Training happens once, on a very large text. After that, the tokenizer is a fixed list of merges. This site’s demo model has a tokenizer built the same way, on its own small made-up text. Its vocabulary has <span data-value="ch01-v"></span> tokens: the 256 bytes plus <span data-value="ch01-v-merges"></span> merges. Its ids are its own: id <span data-value="ch01-m1-id"></span> in this tokenizer is the piece “<span data-value="ch01-demo-256"></span>”, while in the trainer above id <span data-value="ch01-m1-id"></span> was “<span data-value="ch01-m1-token"></span>” (for the default text). Here is the running example going through it.</p>
       </div>
       <div class="widget" data-widget="ch01-flow"></div>
       <div data-i18n="ch01-example2" lang="en">
         <p>“The cat sat on the mat.” becomes <span data-value="ch01-n-tokens"></span> tokens: <span data-value="ch01-tokens"></span>. Notice that the words after the first carry their leading space, and that the full stop is a token of its own. Each token has an id, an integer from 0 to <span data-value="ch01-id-max"></span>. The ids are <span data-value="ch01-ids"></span>. Those numbers are all the model ever sees. Chapter 2 shows what it does with them.</p>
-        <p>The sentence has <span data-value="ch01-n-chars"></span> characters and <span data-value="ch01-n-tokens"></span> tokens, so each token covers <span data-value="ch01-ratio"></span> characters on average. That number is the <b>compression ratio</b>. A higher ratio means shorter lists for the same text. Cut into single bytes, the same sentence would be a longer list.</p>
+        <p>The sentence has <span data-value="ch01-n-chars"></span> characters and <span data-value="ch01-n-tokens"></span> tokens, so each token covers <span data-value="ch01-ratio"></span> characters on average. That number is the <strong>compression ratio</strong>. A higher ratio means shorter lists for the same text. Cut into single bytes, the same sentence would be a longer list.</p>
       </div>
       <details class="math-details">
         <summary data-i18n="ch01-md2-sum" lang="en">Math details: the compression ratio and the ids</summary>
         <div data-i18n="ch01-md2" lang="en">
           <p>The compression ratio of a text is the number of characters divided by the number of tokens:</p>
           <div class="tex display">r = \frac{\text{characters}}{\text{tokens}}</div>
-          <p>For the running example this is <span data-value="ch01-n-chars"></span> characters over <span data-value="ch01-n-tokens"></span> tokens, so <span class="tex">r =</span> <span data-value="ch01-ratio"></span>. Counted in bytes instead of characters, it is <span data-value="ch01-ratio-bytes"></span>. For a text with only English letters the two are equal, since each letter is one byte.</p>
+          <p>For the running example this is <span data-value="ch01-n-chars"></span> characters over <span data-value="ch01-n-tokens"></span> tokens, so <span class="tex">r =</span> <span data-value="ch01-ratio"></span>. Counted in bytes instead of characters, it is <span data-value="ch01-ratio-bytes"></span>. For a text with only plain ASCII characters (English letters, digits, spaces and basic punctuation) the two are equal, since each of those characters is one byte.</p>
           <p>A vocabulary of size <span class="tex">V</span> has ids that are integers:</p>
           <div class="tex display">0 \le \mathrm{id} &lt; V</div>
           <p>For the demo tokenizer <span class="tex">V =</span> <span data-value="ch01-v"></span>, so the ids run from 0 to <span data-value="ch01-id-max"></span>. The model’s input is a list of such ids, one per token. The demo model reads at most <span data-value="ch01-ctx"></span> tokens at a time (its context length), so a text of <span class="tex">T</span> tokens becomes a list of shape <span class="tex">[T]</span> with <span class="tex">T \le</span> <span data-value="ch01-ctx"></span>.</p>
-          <p>Encoding and decoding are inverses. Joining the bytes of the ids and reading them as UTF-8 gives back exactly the text that was encoded, and this page checks that for its examples.</p>
+          <p>Decoding undoes encoding: joining the bytes of the ids and reading them as UTF-8 gives back exactly the text that was encoded, and this page checks that for its examples. The other direction is not guaranteed: several id lists can spell the same text, and the tokenizer always produces just one of them.</p>
         </div>
       </details>
 
       <h2 data-i18n="ch01-h-special" lang="en">Special tokens</h2>
       <div data-i18n="ch01-special" lang="en">
-        <p>Besides the tokens that BPE learns, a tokenizer usually has a few <b>special tokens</b>. They have ids like any other token, but they are added by rule, not found by counting pairs. They do jobs such as these:</p>
+        <p>Besides the tokens that BPE learns, a tokenizer usually has a few <strong>special tokens</strong>. They have ids like any other token, but they are added by rule, not found by counting pairs. They do jobs such as these:</p>
         <ul class="chips c1-special" aria-label="Examples of special tokens">
           <li class="chip k-token">‹begin of text›</li>
           <li class="chip k-token">‹end of text›</li>
@@ -110,27 +110,27 @@
           <li class="chip k-token">‹assistant›</li>
         </ul>
         <ul>
-          <li><b>Beginning and end of text.</b> Marks where a document starts or stops. An end-of-text token also lets a model say “I am done” while it writes.</li>
-          <li><b>Padding.</b> When several texts of different lengths are processed together, the short ones are filled up to the same length with a padding token, and the model is told to ignore it.</li>
-          <li><b>Chat roles.</b> A chat model marks who is speaking, for example the user or the assistant, with special tokens around each message.</li>
+          <li><em>Beginning and end of text.</em> Marks where a document starts or stops. An end-of-text token also lets a model say “I am done” while it writes.</li>
+          <li><em>Padding.</em> When several texts of different lengths are processed together, the short ones are filled up to the same length with a padding token, and the model is told to ignore it.</li>
+          <li><em>Chat roles.</em> A chat model marks who is speaking, for example the user or the assistant, with special tokens around each message.</li>
         </ul>
         <p>The names above are made up for the picture. Real models write them in their own way and use their own set. The demo tokenizer on this page has none at all: each of its <span data-value="ch01-v"></span> ids is a byte or a merge. Chapter 17 comes back to chat tokens.</p>
       </div>
 
       <h2 data-i18n="ch01-h-size" lang="en">How big should the vocabulary be?</h2>
       <div data-i18n="ch01-size" lang="en">
-        <p>Choosing how many merges to learn is choosing the vocabulary size. A bigger vocabulary gives shorter lists of tokens. That means less work for attention, and more text fits in the model’s <b>context</b>, the most tokens it can read at once. But every token needs its own row in the embedding table (Chapter 2) and its own score in the output layer (Chapter 8). A rare token is also seen so seldom in training that the model learns it badly. A smaller vocabulary has the opposite trade: every token is well trained, but the lists are longer.</p>
-        <p>Real models land in a wide range, from tens of thousands to a few hundred thousand tokens. GPT-2 has 50,257 tokens (Radford et al., 2019), and Llama 2 has about 32,000, which its report writes as “32k” (Touvron et al., 2023). For the demo model the table has <span data-value="ch01-v"></span> rows of <span data-value="ch01-dmodel"></span> numbers, which is <span data-value="ch01-embed-params"></span> numbers in all.</p>
+        <p>Choosing how many merges to learn is choosing the vocabulary size. A bigger vocabulary gives shorter lists of tokens. That means less work for attention, and more text fits in the model’s <strong>context</strong>, the most tokens it can read at once. But every token needs its own row in the embedding table (Chapter 2) and its own score in the output layer (Chapter 8). A rare token is also seen so seldom in training that the model learns it badly. A smaller vocabulary has the opposite trade: every token is well trained, but the lists are longer.</p>
+        <p>Real models land in a wide range, from tens of thousands to a few hundred thousand tokens. GPT-2 has 50,257 tokens (Radford et al. 2019), and Llama 2 has about 32,000, which its report writes as “32k” (Touvron et al. 2023, Llama 2). For the demo model the table has <span data-value="ch01-v"></span> rows of <span data-value="ch01-dmodel"></span> numbers, which is <span data-value="ch01-embed-params"></span> numbers in all.</p>
       </div>
 
       <h2 data-i18n="ch01-h-notwords" lang="en">Tokens are not words</h2>
       <div data-i18n="ch01-notwords" lang="en">
         <p>A token is whatever piece the counting found useful, so tokens often look odd. Try the examples in the first widget to see these for yourself.</p>
         <ul>
-          <li><b>Spaces and capitals count.</b> In the demo tokenizer “The” has id <span data-value="ch01-id-The"></span> and “␣the” (with a space) has id <span data-value="ch01-id-sp-the"></span>. They are different tokens. “the” with no space and no capital is not even one token: it is cut into <span data-value="ch01-bare-the"></span>, with ids <span data-value="ch01-bare-the-ids"></span>.</li>
-          <li><b>Numbers split oddly.</b> The demo tokenizer never learned to join digits, so the year 2026 takes <span data-value="ch01-year-n"></span> tokens, one per digit. Real tokenizers differ: some also split every number into single digits (Llama 2 does), and others join digits into chunks.</li>
-          <li><b>Unfamiliar words fall apart.</b> “unbelievable” has <span data-value="ch01-word-chars"></span> letters, and the demo tokenizer needs <span data-value="ch01-word-n"></span> tokens for it, because it saw only a small made-up text.</li>
-          <li><b>Other languages can cost more.</b> A tokenizer learns the pieces of the text it was trained on. If that text was mostly English, then words from many other languages are cut into more, smaller pieces. The demo tokenizer was trained on some Romanian, so “Pisica stă pe covor.” takes <span data-value="ch01-ro-n"></span> tokens for <span data-value="ch01-ro-chars"></span> characters. But “Țara însorită”, with words it never saw, takes <span data-value="ch01-rare-n"></span> tokens for <span data-value="ch01-rare-chars"></span> characters. More tokens for the same meaning means more cost and less room in the context.</li>
+          <li><em>Spaces and capitals count.</em> In the demo tokenizer “The” has id <span data-value="ch01-id-The"></span> and “␣the” (with a space) has id <span data-value="ch01-id-sp-the"></span>. They are different tokens. “the” with no space and no capital is not even one token: it is cut into <span data-value="ch01-bare-the"></span>, with ids <span data-value="ch01-bare-the-ids"></span>.</li>
+          <li><em>Numbers split oddly.</em> The demo tokenizer never learned to join digits, so the year 2026 takes <span data-value="ch01-year-n"></span> tokens, one per digit. Real tokenizers differ: some also split every number into single digits (Llama 2 does), and others join digits into chunks.</li>
+          <li><em>Unfamiliar words fall apart.</em> “unbelievable” has <span data-value="ch01-word-chars"></span> letters, and the demo tokenizer needs <span data-value="ch01-word-n"></span> tokens for it, because it saw only a small made-up text.</li>
+          <li><em>Other languages can cost more.</em> A tokenizer learns the pieces of the text it was trained on. If that text was mostly English, then words from many other languages are cut into more, smaller pieces. The demo tokenizer was trained on some Romanian, so “Pisica stă pe covor.” takes <span data-value="ch01-ro-n"></span> tokens for <span data-value="ch01-ro-chars"></span> characters. But “Țara însorită”, with words it never saw, takes <span data-value="ch01-rare-n"></span> tokens for <span data-value="ch01-rare-chars"></span> characters. More tokens for the same meaning means more cost and less room in the context.</li>
         </ul>
       </div>
 
@@ -148,10 +148,11 @@
       <h2 data-i18n="ch01-h-sources" lang="en">Sources</h2>
       <div data-i18n="ch01-sources" lang="en">
         <ol class="sources">
-          <li><a href="https://arxiv.org/abs/1508.07909">Sennrich, Haddow &amp; Birch (2016). Neural Machine Translation of Rare Words with Subword Units. arXiv:1508.07909.</a> Adapts byte pair encoding to split words into subword units.</li>
-          <li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford, Wu, Child, Luan, Amodei &amp; Sutskever (2019). Language Models are Unsupervised Multitask Learners (the GPT-2 report).</a> Byte-level BPE, a base vocabulary of 256 and 50,257 tokens.</li>
-          <li><a href="https://arxiv.org/abs/1808.06226">Kudo &amp; Richardson (2018). SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing. arXiv:1808.06226.</a> A tokenizer that works on raw text.</li>
-          <li><a href="https://arxiv.org/abs/2307.09288">Touvron et al. (2023). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv:2307.09288.</a> The tokenizer section gives the vocabulary size of 32k and the digit splitting.</li>
+          <li><a href="https://arxiv.org/abs/1508.07909">Sennrich, Haddow &amp; Birch (2016). Neural Machine Translation of Rare Words with Subword Units. ACL. arXiv:1508.07909.</a> Adapts byte pair encoding to split words into subword units.</li>
+          <li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford, Wu, Child et al. (2019). Language Models are Unsupervised Multitask Learners. OpenAI report (GPT-2).</a> Byte-level BPE, a base vocabulary of 256 and 50,257 tokens.</li>
+          <li><a href="https://arxiv.org/abs/1808.06226">Kudo &amp; Richardson (2018). SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing. EMNLP (System Demonstrations). arXiv:1808.06226.</a> A tokenizer that works on raw text.</li>
+          <li><a href="https://arxiv.org/abs/2307.09288">Touvron, Martin, Stone et al. (2023, Llama 2). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv:2307.09288.</a> The tokenizer section gives the vocabulary size of 32k and the digit splitting.</li>
+          <li>Gage (1994). A New Algorithm for Data Compression. The C Users Journal 12(2), 23–38. The data-compression method that BPE comes from.</li>
         </ol>
       </div>
     </article>

@@ -86,7 +86,7 @@ export function mountLookup(host, ctx) {
           body);
         stripsHost.append(wrap);
         const hm = new StripHeatmap(body, {
-          rows: lay.rows, cols: lay.cols, values: row.values, diverging: true, ...range, legend: false, tools: false,
+          rows: lay.rows, cols: lay.cols, values: row.values, diverging: true, ...range, legend: false, tools: false, focusable: false,
           minCell: 6, maxCell: 18, format: fx, ariaLabel: tr('ch02-lk-strip-label', { d, token: row.label }),
           tipLabel: (k) => tr('ch02-lk-tip', { k, n: d }),
         });
@@ -145,7 +145,7 @@ export function mountLookup(host, ctx) {
       const id = state.toyId;
       const lk = toy.lookup(id);
       const same = lk.viaMatmul.every((v, j) => v === lk.viaRow[j]) && lk.viaRow.every((v, j) => v === toy.rows[id][j]);
-      const toyLabels = ['The', '·cat', '·sat', '·on', '·the', '·mat'];
+      const toyLabels = ['The', '␣cat', '␣sat', '␣on', '␣the', '␣mat'];
       const vec = (arr, hi, f = fx) => h('table', { class: 'ch02-mat ch02-vec' }, h('tbody', {}, h('tr', {}, arr.map((v, j) => h('td', { class: j === hi ? 'is-hit' : null, text: f(v) })))));
       const matrix = h('table', { class: 'ch02-mat', 'aria-label': tr('ch02-oh-matrix-label', { V: toy.V, d: toy.d }) },
         h('tbody', {}, toy.rows.map((r, i) => h('tr', { class: i === id ? 'is-hit' : null },

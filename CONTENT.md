@@ -64,7 +64,7 @@ Each chapter opens with a one-line "Where we are" strip that shows this pipeline
 - **Math details:** E ∈ ℝ^{V×d}; x = one_hot(id)·E = E[id]; the dot product and cosine formulas, with a worked example.
 - **Sources:**
   - Mikolov et al. 2013 (1301.3781)
-  - Press & Wolf 2016, weight tying (1608.05859)
+  - Press & Wolf 2017, weight tying (1608.05859)
   - Vaswani et al. 2017 (1706.03762)
 
 ## Ch3 Attention

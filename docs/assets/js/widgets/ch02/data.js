@@ -36,12 +36,12 @@ export const WORDS = {
   },
 };
 
-/** Printable form of a token piece: a leading space becomes a middle dot, control and raw bytes stay visible. */
+/** Printable form of a token piece: a leading space becomes the visible-space mark ␣, control and raw bytes stay visible. */
 export function pieceLabel(piece) {
-  if (piece === ' ') return '·';
+  if (piece === ' ') return '␣';
   if (piece === '\n') return '↵';
   if (piece.length === 1 && piece.charCodeAt(0) < 32) return `<0x${piece.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}>`;
-  return piece.startsWith(' ') ? '·' + piece.slice(1) : piece;
+  return piece.startsWith(' ') ? '␣' + piece.slice(1) : piece;
 }
 
 /** Resolve every map word to its single token id. Throws when a word is not exactly one token. */
@@ -59,9 +59,49 @@ export function resolveWords(tok) {
   return items;
 }
 
-/** The token ids that really occur in the training text (the demo corpus, regenerated from its recorded settings). */
-export function seenTokens(tok, corpusSettings) {
-  return new Set(tok.encode(generateCorpus(corpusSettings)));
+/** The demo corpus, regenerated from the settings recorded in the model file. */
+export function corpusText(corpusSettings) {
+  return generateCorpus(corpusSettings);
+}
+
+/** The token ids that really occur in the training text. */
+export function seenTokens(tok, text) {
+  return new Set(tok.encode(text));
+}
+
+const top = (counts) => {
+  let best = null, total = 0;
+  for (const [k, n] of counts) { total += n; if (!best || n > best[1]) best = [k, n]; }
+  return best ? { word: best[0], share: best[1] / total } : null;
+};
+
+/**
+ * Habits of the training text that the prose points to, read from the text itself (never typed):
+ * which spot each animal usually sits on, what each animal eats, and which Romanian adjectives follow which noun.
+ */
+export function corpusFacts(text) {
+  const lines = text.split('\n');
+  const trim = (w) => w.trim();
+  const animals = WORDS.animals.en.map(trim);
+  const spots = new Map(animals.map((a) => [a, new Map()]));
+  const foods = new Map(animals.map((a) => [a, new Map()]));
+  const roPeople = WORDS.people.ro;
+  const adj = new Map(roPeople.map((w) => [w, new Set()]));
+  const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  for (const line of lines) {
+    let m = /^The (\w+) (?:sat|slept|lay|stood) on the (\w+)\.$/.exec(line);
+    if (m && spots.has(m[1])) { bump(spots.get(m[1]), m[2]); continue; }
+    m = /^The (\w+) (?:ate|drank) the (\w+)\.$/.exec(line);
+    if (m && foods.has(m[1])) { bump(foods.get(m[1]), m[2]); continue; }
+    m = /^(\p{L}+) este (\p{L}+)\.$/u.exec(line);
+    if (m && adj.has(m[1])) adj.get(m[1]).add(m[2]);
+  }
+  const favourites = animals.map((a) => ({ animal: a, ...top(spots.get(a)) })).filter((f) => f.share >= 0.5);
+  const food = Object.fromEntries(animals.map((a) => [a, top(foods.get(a))?.word]));
+  // An adjective that Fata and Femeia both take in its feminine form (-ă), and that Băiatul takes without the -ă
+  const fem = [...adj.get('Fata')].filter((a) => adj.get('Femeia').has(a) && a.endsWith('ă') && adj.get('Băiatul').has(a.slice(0, -1)))
+    .sort((a, b) => a.length - b.length || a.localeCompare(b, 'ro'));
+  return { favourites, food, adjFem: fem[0] ?? null, adjMasc: fem[0] ? fem[0].slice(0, -1) : null };
 }
 
 // ---------- tables ----------

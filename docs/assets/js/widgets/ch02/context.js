@@ -2,8 +2,9 @@
 
 import { getDemoModel } from '../../model/demo.js';
 import { tokens } from '../../model/inspect.js';
+import { DEFAULTS as TRAIN_DEFAULTS } from '../../worker/trainer.js';
 import {
-  KINDS, LANGS, resolveWords, seenTokens, learnedTable, startTable, outputTable, computeMap, meanCosine,
+  KINDS, LANGS, resolveWords, corpusText, corpusFacts, seenTokens, learnedTable, startTable, outputTable, computeMap, meanCosine,
   bestMatchLevels, neighbours, pairStats, rowOf, toyExample, pieceLabel,
 } from './data.js';
 import { fx } from './strip.js';
@@ -25,7 +26,9 @@ export async function buildContext() {
   const learned = learnedTable(model);
   const start = startTable(manifest.config);
   const output = outputTable(model);
-  const seen = seenTokens(tok, manifest.meta.settings.corpus);
+  const text = corpusText(manifest.meta.settings.corpus);
+  const seen = seenTokens(tok, text);
+  const facts = corpusFacts(text);
   const mapIds = items.map((it) => it.id);
   const mapPool = new Set(mapIds);
 
@@ -44,7 +47,7 @@ export async function buildContext() {
   const chance = { mean: avg(startBest), max: Math.max(...startBest), trained: avg(learnedBest), sd: 1 / Math.sqrt(learned.d) };
 
   const ctx = {
-    model, tok, manifest, items, byId, groupIds, kindIds, tables, output, seen, mapPool, maps, matrices, chance,
+    model, tok, manifest, facts, items, byId, groupIds, kindIds, tables, output, seen, mapPool, maps, matrices, chance,
     V: learned.V, d: learned.d, learned, start,
   };
   ctx.values = proseValues(ctx);
@@ -56,7 +59,7 @@ const int = (n) => Number(n).toLocaleString('en-US');
 
 /** Every number in the chapter's prose. The page marks the place with <span data-value="key">; ui/values.js fills it. */
 function proseValues(ctx) {
-  const { tok, learned: T, output: O, V, d, kindIds, seen, mapPool, manifest, chance } = ctx;
+  const { tok, learned: T, output: O, V, d, kindIds, seen, mapPool, manifest, chance, facts } = ctx;
   const id = (p) => ONE(tok, p);
   const stats = (a, b) => pairStats(T, id(a), id(b));
   const catDog = stats(' cat', ' dog');
@@ -71,10 +74,15 @@ function proseValues(ctx) {
   const toy = toyExample();
   const toyId = 1;
   const toyLook = toy.lookup(toyId);
-  const list = (arr) => `[${arr.map((v) => fx(v)).join(', ')}]`;
   const cat = id(' cat');
-  const nn = neighbours(T, tok, cat, 3, mapPool).map((n) => `${pieceLabel(n.token)} (${fx(n.sim)})`);
+  const top3 = neighbours(T, tok, cat, 3, mapPool);
+  const nn = top3.map((n) => `${pieceLabel(n.token)} (${fx(n.sim)})`);
   const joined = nn.length > 1 ? `${nn.slice(0, -1).join(', ')} and ${nn[nn.length - 1]}` : nn[0];
+  const and = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] ?? '');
+  const roAnimals = top3.filter((n) => ctx.byId.get(n.id)?.group === 'animals-ro').map((n) => pieceLabel(n.token));
+  const other = top3.find((n) => ctx.byId.get(n.id)?.kind !== 'animals');
+  const favs = facts.favourites.map((f) => `the ${f.word} for the ${f.animal}`);
+  const vec = (arr, n = 3, digits = 3) => `[${Array.from(arr).slice(0, n).map((v) => fx(v, digits)).join(', ')}, …]`;
 
   let ioSum = 0;
   for (const i of seen) { const a = rowOf(T, i), b = rowOf(O, i); let dt = 0, na = 0, nb = 0; for (let k = 0; k < d; k++) { dt += a[k] * b[k]; na += a[k] * a[k]; nb += b[k] * b[k]; } ioSum += dt / Math.sqrt(na * nb); }
@@ -84,18 +92,20 @@ function proseValues(ctx) {
   return {
     'ch02-n-tokens': tokens(tok, RUNNING.en).ids.length,
     'ch02-id-cat': String(cat),
+    'ch02-id-cat-prev': String(cat - 1),
     'ch02-V': int(V),
     'ch02-d': String(d),
     'ch02-table-size': int(V * d),
     'ch02-n-words': String(ctx.items.length),
     'ch02-share-total': `${Math.round(share * 100)}%`,
     'ch02-steps': int(manifest.meta.steps),
+    'ch02-heldback': `${Math.round(TRAIN_DEFAULTS.valFrac * 100)}%`,
     'ch02-sentences': int(manifest.meta.settings.corpus.sentences),
     'ch02-seen': int(seen.size),
     'ch02-unseen': int(V - seen.size),
-    'ch02-cat-row': rowOf(T, cat),
-    'ch02-dog-row': rowOf(T, id(' dog')),
-    'ch02-cat-dog-prod': catDog.products,
+    'ch02-cat-row': vec(rowOf(T, cat), 4, 3),
+    'ch02-dog-row': vec(rowOf(T, id(' dog')), 4, 3),
+    'ch02-cat-dog-prod': vec(catDog.products, 4, 4),
     'ch02-dot-cat-dog': fx(catDog.dot, 3),
     'ch02-norm-cat': fx(catDog.normA, 3),
     'ch02-norm-dog': fx(catDog.normB, 3),
@@ -118,6 +128,14 @@ function proseValues(ctx) {
     'ch02-cos-food-within': within(kindIds.foods),
     'ch02-cos-place-within': within(kindIds.places),
     'ch02-cat-nn': joined,
+    'ch02-cat-nn-ro': and(roAnimals),
+    'ch02-cat-nn-other': other ? pieceLabel(other.token) : '',
+    'ch02-n-other': String(ctx.items.length - 1),
+    'ch02-favourites': and(favs),
+    'ch02-fox-food': facts.food.fox === facts.food.horse ? facts.food.fox : `${facts.food.fox} or ${facts.food.horse}`,
+    'ch02-ro-adj-f': facts.adjFem ?? '',
+    'ch02-ro-adj-m': facts.adjMasc ?? '',
+    'ch02-cos-fata-femeia': cos('Fata', 'Femeia'),
     'ch02-chance-sd': chance.sd.toFixed(3),
     'ch02-chance-2sd': (2 * chance.sd).toFixed(2),
     'ch02-chance-mean': fx(chance.mean),
@@ -129,8 +147,8 @@ function proseValues(ctx) {
     'ch02-out-surf-within': within(kindIds.surfaces, O),
     'ch02-out-surf-places': between(kindIds.surfaces, kindIds.places, O),
     'ch02-toy-id': String(toyId),
-    'ch02-toy-row-full': list(toy.rows[toyId]),
-    'ch02-toy-matmul': list(toyLook.viaMatmul),
+    'ch02-toy-row-full': `[${toy.rows[toyId].map((v) => fx(v, 3)).join(', ')}]`,
+    'ch02-toy-matmul': `[${toyLook.viaMatmul.map((v) => fx(v, 3)).join(', ')}]`,
     'ch02-gpt2-d': String(gpt2.d),
     'ch02-gpt2-V': int(gpt2.V),
     'ch02-gpt2-table': `${((gpt2.V * gpt2.d) / 1e6).toFixed(1)} million`,

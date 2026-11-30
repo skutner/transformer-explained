@@ -229,3 +229,26 @@ The `where-strip` stage is one of `text, tokens, embeddings, attention, mlp, nor
 - `npm test` passes.
 - You looked at your own screenshots at 440×956 and 1440×900 (in `screens/`) and fixed what looked wrong.
 - The browser console shows no warnings from your page (missing values, diagram text under 12 px).
+
+## 8. Conventions (decided after the milestone 1 fact-check)
+
+- **Space marker:** a token's leading space is shown as `␣`, e.g. `␣cat`. It is used everywhere: prose, widgets, tooltips and maps. Explain it at its first use on each page: "(␣ marks the space)". Never use `·` as a space marker. Separate two tokens in a label with " / ", e.g. `␣cat / ␣dog`.
+- **Source citations:** `Authors (year). Title. Venue. arXiv:NNNN.NNNNN.`
+  - Use the year of the published venue when there is one (Sennrich et al. 2016, ACL; Press & Wolf 2017, EACL), otherwise the arXiv year.
+  - Use up to three authors, then "et al.".
+  - When two papers share a first author and year, add the model name in the prose: "Touvron et al. (2023, LLaMA)" and "Touvron et al. (2023, Llama 2)".
+  - A source may have a one-line note on what it is cited for.
+- **New terms:** mark a term with `<strong>` at its first definition on a page, and nowhere else.
+- **Numbers:** every number about the demo model or an engine example comes from `fillValues`, including ids and token names that a retrain could change. Use enough digits that the reader can redo the arithmetic shown, e.g. `fillValues(root, values, { digits: 3 })` or a per-key `format`.
+- **Before the explanation:** don't use a quantity (cosine, loss, …) with numbers before the section that explains it. Put an early teaser qualitatively, or in a fold-out.
+- **Indexes:** ids and positions start at 0, so sums over a vocabulary run from j = 0 to V − 1.
+
+### Lessons from the milestone 1 fact-check (every writer reads these)
+
+- **The demo model is not every model.** Say "in this model" or "in many modern models" when a property depends on the design (RoPE against learned positions, tied against untied tables, and so on).
+- **Real-world scale claims need a source and the right order of magnitude:** training steps, tokens, batch sizes, context lengths, parameter counts. If you can't cite it, describe it qualitatively.
+- **Describe algorithms exactly:** which steps repeat and which run once, what is learned and what is fixed, which direction is guaranteed (decode undoes encode, not the other way round).
+- **Widget sentences are prose too.** Strings that interpret a value ("these point in opposite directions") need the same hedging as the text, and must agree with it.
+- **Don't promise what doesn't exist yet.** A playground or translation that isn't built is "coming soon".
+- **Inferences about the demo model are labelled as inferences.** Measure before claiming a pattern (a cluster, a group, a "why"), and report what the numbers show, including weak or absent effects.
+- **Attribute ideas correctly.** Who proposed something, against who studied, recommended or popularized it (e.g. weight tying predates Press & Wolf).

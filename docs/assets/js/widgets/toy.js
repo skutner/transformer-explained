@@ -153,8 +153,11 @@ class ToyPage {
   /** Run n whole training steps at once, from the start of the current one when it is not finished. */
   train(n = 50) {
     this.pause();
-    const incomplete = this.cur < this.stepsOf.length - 1;
-    if (incomplete) this.trainer.restoreState(this.trace.stateBefore);
+    // Train from the weights this view is at: the start of an unfinished training step, or the end of a finished one
+    // (also when the reader has stepped Back to an earlier one, while the model already holds later weights).
+    const finished = this.cur >= this.stepsOf.length - 1;
+    const resume = finished ? this.traces[this.ti + 1]?.stateBefore : this.trace.stateBefore;
+    if (resume) this.trainer.restoreState(resume);
     const from = this.trainer.evaluate();
     const first = this.trainer.cycle + 1;
     const losses = this.trainer.train(n);

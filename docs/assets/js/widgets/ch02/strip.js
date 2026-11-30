@@ -16,9 +16,6 @@ export class StripHeatmap extends Heatmap {
   constructor(container, opts) {
     super(container, opts);
     this.tipLabel = opts.tipLabel || ((k) => String(k));
-    // A strip is one or two squares tall, far under the 44 pt a focusable control needs on touch screens. It stays
-    // readable by hover and tap; its numbers are also available as a table (lookup widget) or in the dot product.
-    this.canvas.setAttribute('tabindex', '-1');
   }
 
   // Heatmap calls this for hover, tap and keyboard focus (and for its screen-reader text).

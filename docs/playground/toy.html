@@ -56,7 +56,7 @@
     .toy[data-mode="narrow"] .toy-panel { border-radius: var(--radius); }
 
     /* Step list */
-    .toy-steplist { position: relative; display: flex; flex-direction: column; gap: 2px; max-height: calc(100dvh - 24rem); min-height: 14rem; overflow-y: auto; overscroll-behavior: contain; }
+    .toy-steplist { position: relative; display: flex; flex-direction: column; gap: 2px; max-height: calc(100dvh - 28rem); min-height: 12rem; overflow-y: auto; overscroll-behavior: contain; }
     .toy[data-mode="wide"] .toy-steplist { max-height: max(18rem, calc(100dvh - 17rem)); }
     .toy-step-group {
       position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; gap: var(--space-2); margin-top: 0.4rem; padding: 0.35rem 0.5rem 0.25rem;
@@ -79,10 +79,12 @@
 
     /* Graph */
     .toy-graph .gv { --gv-pane-h: clamp(260px, 34dvh, 420px); }
-    .toy[data-mode="narrow"] .toy-graph .gv { --gv-pane-h: max(18rem, calc(100dvh - 25rem)); }
+    .toy[data-mode="narrow"] .toy-graph .gv { --gv-pane-h: max(15rem, calc(100dvh - 37rem)); }
 
     /* Numbers */
     .toy-numbers { min-height: 18rem; }
+    /* On a phone the panel is capped like the other two, so Step and Back stay on screen while the numbers scroll inside it */
+    .toy[data-mode="narrow"] .toy-numbers { min-height: 0; max-height: max(14rem, calc(100dvh - 28rem)); overflow-y: auto; overscroll-behavior: contain; }
     .toy-head { margin: 0 0 0.3rem; font-size: var(--step-1); overflow-wrap: anywhere; }
     .toy-explain { margin: 0 0 var(--space-3); color: var(--ink-2); font-size: var(--step--1); line-height: 1.45; }
     .toy-empty { margin: 0; color: var(--ink-2); }
