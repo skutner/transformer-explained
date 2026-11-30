@@ -105,9 +105,10 @@ export class LinePlot {
     const Y = (y) => m.t + ph - ((y - ex.y0) / (ex.y1 - ex.y0)) * ph;
     this.X = X; this.Y = Y;
 
-    const root = svg(W, H, { label: o.ariaLabel || o.yLabel || ' ', responsive: false, cls: 'lp-svg' });
-    root.setAttribute('tabindex', '0');
-    root.setAttribute('aria-label', `${o.ariaLabel || o.yLabel || ''} ${t(ui, 'ui-plot-hint')}`.trim());
+    // The <svg> (with its tabindex, aria attributes and listeners) lives as long as the plot; only its content is redrawn.
+    this._ensureRoot(W, H);
+    const content = this.content;
+    content.replaceChildren();
 
     // grid and y ticks
     const grid = g({ class: 'lp-grid' });
@@ -116,7 +117,7 @@ export class LinePlot {
       grid.append(line(m.l, y, W - m.r, y, { class: v === 0 || v === ex.y0 ? 'lp-axis' : 'lp-gridline' }));
       grid.append(el('text', { x: m.l - 8, y, 'text-anchor': 'end', 'dominant-baseline': 'central', class: 'lp-tick', text: o.format(v) }));
     }
-    root.append(grid);
+    content.append(grid);
     // x ticks
     const xt = niceTicks(ex.x0, ex.x1, Math.max(2, Math.floor(pw / 90)));
     const xg = g({ class: 'lp-xaxis' });
@@ -125,34 +126,50 @@ export class LinePlot {
       if (v < ex.x0 - 1e-9 || v > ex.x1 + 1e-9) continue;
       xg.append(el('text', { x: X(v), y: m.t + ph + 16, 'text-anchor': 'middle', class: 'lp-tick', text: o.xFormat(v) }));
     }
-    root.append(xg);
-    if (o.xLabel) root.append(el('text', { x: m.l + pw / 2, y: H - 4, 'text-anchor': 'middle', class: 'lp-axis-label', text: o.xLabel }));
-    if (o.yLabel) root.append(el('text', { transform: `translate(12 ${m.t + ph / 2}) rotate(-90)`, 'text-anchor': 'middle', class: 'lp-axis-label', text: o.yLabel }));
+    content.append(xg);
+    if (o.xLabel) content.append(el('text', { x: m.l + pw / 2, y: H - 4, 'text-anchor': 'middle', class: 'lp-axis-label', text: o.xLabel }));
+    if (o.yLabel) content.append(el('text', { transform: `translate(12 ${m.t + ph / 2}) rotate(-90)`, 'text-anchor': 'middle', class: 'lp-axis-label', text: o.yLabel }));
 
     // series
     for (const s of this.series) {
       const d = this.data.get(s.id);
       const pts = this._decimate(d, X, Y, pw);
       if (!pts.length) continue;
-      root.append(path(pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(''), { class: 'lp-path', stroke: s.color }));
+      content.append(path(pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(''), { class: 'lp-path', stroke: s.color }));
       const last = pts[pts.length - 1];
-      root.append(circle(last[0], last[1], 4, { class: 'lp-end', fill: s.color }));
+      content.append(circle(last[0], last[1], 4, { class: 'lp-end', fill: s.color }));
     }
-    if (this.empty) root.append(el('text', { x: m.l + pw / 2, y: m.t + ph / 2, 'text-anchor': 'middle', class: 'lp-empty', text: t(ui, 'ui-plot-empty') }));
+    if (this.empty) content.append(el('text', { x: m.l + pw / 2, y: m.t + ph / 2, 'text-anchor': 'middle', class: 'lp-empty', text: t(ui, 'ui-plot-empty') }));
 
-    // crosshair layer
-    this.crossG = g({ class: 'lp-cross', 'pointer-events': 'none' });
-    root.append(this.crossG);
-    const hit = rect(m.l, m.t, pw, ph, { fill: 'transparent', class: 'lp-hit' });
-    root.append(hit);
-    hit.addEventListener('pointermove', (e) => this._pointer(e));
-    hit.addEventListener('pointerdown', (e) => this._pointer(e));
-    hit.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') this._setCross(null); });
-    root.addEventListener('keydown', (e) => this._key(e));
-    root.addEventListener('blur', () => this._setCross(null));
-    this.svgEl = root;
-    this.stage.replaceChildren(root);
+    // crosshair layer and hit area stay in place; the hit area follows the plot rectangle
+    const hit = this.hit;
+    hit.setAttribute('x', m.l); hit.setAttribute('y', m.t); hit.setAttribute('width', pw); hit.setAttribute('height', ph);
     if (this.cross != null) this._setCross(this.cross, true);
+  }
+
+  _ensureRoot(W, H) {
+    const o = this.opts;
+    if (!this.svgEl) {
+      const root = svg(W, H, { label: o.ariaLabel || o.yLabel || ' ', responsive: false, cls: 'lp-svg' });
+      root.setAttribute('tabindex', '0');
+      this.content = g({ class: 'lp-content' });
+      this.crossG = g({ class: 'lp-cross', 'pointer-events': 'none' });
+      this.hit = rect(0, 0, 0, 0, { fill: 'transparent', class: 'lp-hit' });
+      root.append(this.content, this.crossG, this.hit);
+      this.hit.addEventListener('pointermove', (e) => this._pointer(e));
+      this.hit.addEventListener('pointerdown', (e) => this._pointer(e));
+      this.hit.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') this._setCross(null); });
+      root.addEventListener('keydown', (e) => this._key(e));
+      root.addEventListener('blur', () => this._setCross(null));
+      this.svgEl = root;
+      this.stage.replaceChildren(root);
+    }
+    const root = this.svgEl;
+    root.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    root.setAttribute('width', W);
+    root.setAttribute('height', H);
+    root.setAttribute('aria-label', `${o.ariaLabel || o.yLabel || ''} ${t(ui, 'ui-plot-hint')}`.trim());
+    return root;
   }
 
   _decimate(d, X, Y, pw) {

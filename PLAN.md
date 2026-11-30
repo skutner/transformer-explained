@@ -367,8 +367,8 @@ The build stays within these limits:
 ## 15. Progress checklist
 
 - [x] Plan approved (30 Nov 2026)
-- [ ] M0 responsive template and components, engine core, gradient tests, page checker at all sizes, speed measurement → presets recorded here
-- [ ] M1 repo created, Pages enabled, Home + ch1 + ch2 live and checked at all sizes
+- [x] M0 responsive template and components, engine core, gradient tests, page checker at all sizes, speed measurement → presets recorded here
+- [x] M1 repo created, Pages enabled, Home + ch1 + ch2 live and checked at all sizes
 - [ ] M2 ch3–8, toy step-through, graph view live and checked at all sizes
 - [ ] M3 ch9–12, tiny GPT playground live and checked at all sizes
 - [ ] M4 ch13–15 live and checked at all sizes
@@ -389,3 +389,8 @@ The build stays within these limits:
   - **Browser:** the engine runs in a Chrome module Web Worker (`node tools/bench-browser.mjs`), at 6.5 steps/s for width 64 with 2 layers while the sweep was running, the same as Node.
   - **Presets** (`docs/assets/js/worker/presets.js`): small (width 32, 2 layers), medium (width 48, 2 layers, the default) and large (width 64, 3 layers).
   - **Slow test:** `npm run test:slow` passed; medium reached validation 1.991 at 56 s (600 steps).
+- **30 Nov 2026, M0 reviews.** The engine passed an independent review and a delta re-review: its fixes are in, and scalar-loop reference tests now catch wrong forward math (five mutations the first suite missed now fail). The page checker had an independent review: 2 blocking and 6 important false passes, fixed, then a delta re-review.
+- **30 Nov 2026, M1 live.** Home, chapter 1 and chapter 2 were fact-checked against the papers and the corrections applied.
+  - Commit `2a3699d` was verified in a clean clone: `npm test` 266/266, and `check-pages local --lang en` 54/54 rows (3 pages × 8 sizes × 2 themes, plus the resize and reduced-motion rows).
+  - It was pushed to `main`, and Pages was enabled from `/docs` (HTTPS enforced). The Pages build for `2a3699d` reported "built".
+  - `check-pages https://skutner.github.io/transformer-explained/ --lang en`: 54/54 rows.
