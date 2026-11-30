@@ -126,6 +126,10 @@ th { font-weight: 650; color: var(--ink-2); font-size: var(--step--1); }
 
 /* Math: MathML rendered by tex2mathml.js */
 math { font-family: var(--font-math); font-size: 1.08em; }
+/* MathML shrinks each script level to about 0.71 of its parent, so nested scripts fall below 12 px.
+   A floor keeps every script readable (also in captions and other small text). */
+math :is(msub, msup, msubsup, munder, mover, munderover) > :not(:first-child),
+math:not([display="block"]) mfrac > * { font-size: max(0.71em, 12px); }
 .tex { color: var(--ink); }
 .tex.display {
   display: block;

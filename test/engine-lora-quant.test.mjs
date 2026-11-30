@@ -102,6 +102,27 @@ test('applyLoRA: freezes the base, starts as the identity, trains only A and B, 
   assert.throws(() => E.mergeLoRA(model), /no adapters/);
 });
 
+test('a failed applyLoRA leaves the model trainable; a later valid applyLoRA + merge restores everything', () => {
+  const model = new E.GPT({ vocabSize: 7, contextLength: 4, dModel: 8, nLayers: 1, nHeads: 2, seed: 2, initStd: 0.3 });
+  const { ids, targets } = batch(2, 4, 7, 3);
+  assert.throws(() => E.applyLoRA(model, { targets: ['nothing.here'] }), /no layer/);
+  assert.ok(model.parameters().every((p) => p.tensor.requiresGrad), 'nothing was frozen by the failed call');
+  assert.equal(model.loraConfig, null);
+  // The SAME model still trains: its parameters change.
+  const before = model.parameters().map((p) => Float64Array.from(p.tensor.data));
+  const opt = new E.AdamW({ lr: 0.05 });
+  model.zeroGrad();
+  model.loss(ids, targets, 2, 4).backward();
+  opt.step(model.parameters());
+  const changed = model.parameters().filter((p, i) => p.tensor.data.some((v, j) => v !== before[i][j])).length;
+  assert.ok(changed >= model.parameters().length - 2, `${changed} of ${model.parameters().length} tensors changed`);
+  // Valid LoRA after the failure, then merge: everything trainable again.
+  E.applyLoRA(model, { rank: 2, targets: ['attn.q'] });
+  assert.ok(model.parameters().some((p) => !p.tensor.requiresGrad));
+  E.mergeLoRA(model);
+  assert.ok(model.parameters().every((p) => p.tensor.requiresGrad));
+});
+
 test('applyLoRA: unknown target is an error; targets work on other layers (mlp.up)', () => {
   const model = new E.GPT({ vocabSize: 7, contextLength: 4, dModel: 8, nLayers: 1, nHeads: 2 });
   assert.throws(() => E.applyLoRA(model, { targets: ['nothing.here'] }), /no layer/);

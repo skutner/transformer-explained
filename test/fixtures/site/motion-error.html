@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" data-page="motion-error">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Error under reduced motion</title>
+  <link rel="stylesheet" href="shell.css">
+  <script type="module" src="shell.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <h1>Error under reduced motion</h1>
+    <script>if (matchMedia("(prefers-reduced-motion: reduce)").matches) console.error("reduced-motion path broke");</script>
+    <p>The end.</p>
+  </main>
+</body>
+</html>

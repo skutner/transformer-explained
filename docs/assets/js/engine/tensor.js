@@ -58,6 +58,11 @@ export function noGrad(fn) {
 
 /**
  * Run fn and collect every tensor it creates on a tape.
+ * Nesting: a record() inside another one starts its own, separate tape. The
+ * tensors made inside the inner call are on the inner tape only; the outer
+ * tape gets one of them only if an outer operation later uses it as an input
+ * (then it is added together with its inputs, in order). The outer recorder is
+ * restored when the inner call ends, also after an exception.
  * @returns {{ result: any, tape: { nodes: Array<{id, op, inputs: number[], tensor, path, shape, meta}> } }}
  */
 export function record(fn) {

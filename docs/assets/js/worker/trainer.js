@@ -77,7 +77,10 @@ export class Trainer {
 
   /** Generate text after `prompt`. */
   sample(prompt, n, sampler = { temperature: 0.8 }, seed = 7) {
-    const ids = this.tokenizer.encode(prompt);
+    let ids = this.tokenizer.encode(prompt);
+    // An empty prompt, or one made only of characters the model never saw,
+    // encodes to nothing: start from the first token of the training text instead.
+    if (ids.length === 0) ids = this.train.subarray(0, 1);
     const out = noGrad(() => this.model.generate(ids, n, sampler, makeRng(seed), { useCache: true }));
     return this.tokenizer.decode(out);
   }

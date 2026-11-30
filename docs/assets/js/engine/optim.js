@@ -57,20 +57,23 @@ export class Adam {
     this.eps = eps;
     this.weightDecay = 0;
     this.decayFilter = defaultDecayFilter;
-    this.t = 0; // number of steps taken
+    this.t = 0; // number of step() calls (each parameter also counts its own steps)
     this.state = new Map(); // tensor -> { m, v }
   }
   step(params) {
     this.t++;
     const [b1, b2] = this.betas;
-    const correction1 = 1 - Math.pow(b1, this.t);
-    const correction2 = 1 - Math.pow(b2, this.t);
     for (const { name, tensor: p } of trainableNamed(params)) {
       let s = this.state.get(p);
       if (!s) {
-        s = { m: new p.data.constructor(p.data.length), v: new p.data.constructor(p.data.length) };
+        s = { m: new p.data.constructor(p.data.length), v: new p.data.constructor(p.data.length), t: 0 };
         this.state.set(p, s);
       }
+      // Each parameter counts its own steps, so one that first gets a gradient
+      // late is still bias-corrected as if it were at its step 1.
+      s.t++;
+      const correction1 = 1 - Math.pow(b1, s.t);
+      const correction2 = 1 - Math.pow(b2, s.t);
       // AdamW: shrink the weight directly (not through the gradient). With
       // weightDecay 0 this is plain Adam.
       const shrink = this.decayFilter(name, p) ? 1 - this.lr * this.weightDecay : 1;

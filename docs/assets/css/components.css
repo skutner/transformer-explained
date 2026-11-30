@@ -56,6 +56,8 @@
   font-size: 16px;
 }
 .ctl-range:focus { outline: none; }
+/* The ring is on the input itself (the checker and keyboard users look there); the knob also gets its own ring */
+.ctl-range:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; border-radius: calc(var(--touch) / 2); }
 .ctl-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
@@ -85,12 +87,6 @@
   cursor: grab;
 }
 .ctl-range:active::-webkit-slider-thumb { cursor: grabbing; }
-.ctl-range:focus-visible::-webkit-slider-thumb {
-  background: radial-gradient(circle closest-side, var(--surface) 0 8px, var(--accent) 8.5px 12.5px, transparent 13px);
-  outline: 3px solid var(--focus);
-  outline-offset: -4px;
-}
-.ctl-range:focus-visible::-moz-range-thumb { outline: 3px solid var(--focus); outline-offset: -4px; }
 @media (pointer: fine) and (not (any-pointer: coarse)) {
   /* A mouse needs a smaller grab area; the row stays 36 px tall */
   .ctl-range { height: var(--hit); }
@@ -171,6 +167,9 @@
 
 /* ---------- Sidebar contents ---------- */
 .sb-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
   font-weight: 700;
   font-size: var(--step-1);
   letter-spacing: -0.01em;
@@ -427,3 +426,7 @@ a.pager-link:hover { border-color: var(--accent); background: var(--accent-tint)
 }
 /* Language blocks: before page.js runs, show English only */
 html:not(.shell-ready) [data-i18n][lang="ro"] { display: none; }
+
+/* Engine-computed numbers in prose (ui/values.js) */
+span[data-value] { font-variant-numeric: tabular-nums; }
+span[data-value].missing { color: var(--ink-2); }

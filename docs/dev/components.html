@@ -33,6 +33,7 @@
       <h1 data-i18n="gal-h1" lang="ro">Galeria de componente</h1>
       <div class="lead" data-i18n="gal-lead" lang="en"><p>Every shell piece and every reusable component on one page, for checking at all sizes. This page is never linked from the site.</p></div>
       <div class="lead" data-i18n="gal-lead" lang="ro"><p>Fiecare piesă a structurii și fiecare componentă reutilizabilă pe o singură pagină, pentru verificare la toate dimensiunile. Această pagină nu este legată niciodată din site.</p></div>
+      <div class="where-strip" data-stage="attention"></div>
       <p class="gal-info" id="gal-info"></p>
 
       <h2 data-i18n="gal-prose-h" lang="en">Long prose and the outline</h2>
@@ -81,6 +82,8 @@
           <p>For queries <span class="tex">Q</span>, keys <span class="tex">K</span> and values <span class="tex">V</span>, each with <span class="tex">d_k</span> columns, the output is:</p>
           <div class="tex display">\mathrm{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V</div>
           <p>Dividing by <span class="tex">\sqrt{d_k}</span> keeps the scores from growing with the width. A worked example with <span class="tex">d_k = 4</span>:</p>
+          <p>Nested scripts stay readable: <span class="tex">x_{i_k}^{(\ell)}</span> and <span class="tex">\sum_{j=1}^{n} e^{z_j}</span>.</p>
+          <div class="tex display">\alpha_j = \frac{e^{z_j}}{\sum_{j=1}^{n} e^{z_j}}, \qquad x_{i_k}^{(\ell)}</div>
           <div class="tex display">\begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 1 \end{bmatrix} \cdot \begin{bmatrix} 0.5 \\ -1.25 \end{bmatrix} = \begin{bmatrix} 0.5 \\ -1.25 \end{bmatrix}, \quad \sum_{i=1}^{n} \alpha_i = 1</div>
         </div>
         <div data-i18n="gal-md-body" lang="ro">
@@ -89,6 +92,9 @@
           <p>Împărțirea la <span class="tex">\sqrt{d_k}</span> ferește scorurile să crească odată cu lățimea.</p>
         </div>
       </details>
+
+      <p class="widget-caption" data-i18n="gal-math-small" lang="en">In small print, equations keep a readable size too: <span class="tex">x_{i_k}^{(\ell)}</span>, <span class="tex">\sum_{j=1}^{n} e^{z_j}</span> and <span class="tex">\frac{a_i}{\sqrt{d_k}}</span>.</p>
+      <p class="widget-caption" data-i18n="gal-math-small" lang="ro">Și în text mic, ecuațiile rămân lizibile: <span class="tex">x_{i_k}^{(\ell)}</span>, <span class="tex">\sum_{j=1}^{n} e^{z_j}</span> și <span class="tex">\frac{a_i}{\sqrt{d_k}}</span>.</p>
 
       <h2 data-i18n="gal-viz-h" lang="en">Heatmaps</h2>
       <h2 data-i18n="gal-viz-h" lang="ro">Hărți de căldură</h2>
@@ -148,6 +154,10 @@
         <p class="gal-ramp-label" id="gal-ramp-seq-l"></p><div class="gal-ramp seq"></div>
         <p class="gal-ramp-label" id="gal-ramp-div-l"></p><div class="gal-ramp div"></div>
       </div>
+      <h2 data-i18n="gal-val-h" lang="en">Numbers from code</h2>
+      <h2 data-i18n="gal-val-h" lang="ro">Numere din cod</h2>
+      <div data-i18n="gal-val-p" lang="en"><p>When the word “on” looks back, it gives “The” a weight of <span data-value="w_the"></span>. The whole row <span data-value="row"></span> adds up to <span data-value="sum"></span>. The numbers above are filled in by code, not typed.</p></div>
+      <div data-i18n="gal-val-p" lang="ro"><p>Când cuvântul „pe” se uită înapoi, îi dă lui „Pisica” o pondere de <span data-value="w_the"></span>. Întregul rând <span data-value="row"></span> însumează <span data-value="sum"></span>. Numerele de mai sus sunt completate de cod, nu scrise de mână.</p></div>
     </article>
   </main>
 
@@ -159,9 +169,10 @@
     import { openDetail } from '../assets/js/ui/detail-panel.js';
     import { registerShortcut } from '../assets/js/ui/shortcuts.js';
     import { h, onResize } from '../assets/js/ui/util.js';
-    import { svg, box, arrow, stream, label, g, circle, dot, line, rect } from '../assets/js/ui/svg.js';
+    import { svg, box, arrow, stream, label, g, circle, dot, line, rect, mountDiagram } from '../assets/js/ui/svg.js';
     import { t, getLang, onLangChange } from '../assets/js/ui/i18n.js';
     import { renderTex } from '../assets/js/ui/page.js';
+    import { fillValues } from '../assets/js/ui/values.js';
     import gal from '../assets/js/i18n/gallery.js';
 
     const $ = (id) => document.getElementById(id);
@@ -297,11 +308,11 @@
 
     // ---- diagram (horizontal when there is room, vertical on a phone) ----
     function buildDiagram(width) {
-      const horizontal = width >= 600;
+      const horizontal = width >= 740; // below this the 740-wide layout would have to shrink its labels
       const T = (k) => tr('gal-d-' + k);
       let root;
       if (horizontal) {
-        root = svg(740, 292, { label: tr('gal-diagram-label') });
+        root = svg(740, 292, { label: tr('gal-diagram-label'), responsive: false });
         const y = 120, hgt = 44, gap = 24;
         const spec = [['token', T('tokens'), 74], ['embed', T('embed'), 92], ['norm', T('norm'), 62], ['attn', T('attn'), 98], ['add', '', 30], ['norm', T('norm'), 62], ['mlp', T('mlp'), 62], ['add', '', 30]];
         let x = 8; const pos = [];
@@ -336,8 +347,9 @@
         root.append(arrow(pos[7].x + pos[7].w / 2, 262, pos[1].x + 10, 262, { kind: 'backward', width: 2.5, head: 11 }), label((pos[7].x + pos[1].x) / 2 + 20, 280, T('backward'), { size: 13, weight: 600 }));
         root.append(label(8, 20, T('forward') + ' →', { anchor: 'start', size: 13, weight: 500, cls: 'dtext-sub' }));
       } else {
-        const W = 340; root = svg(W, 640, { label: tr('gal-diagram-label') });
-        const cx = 146, bw = 160, bh = 40, gap = 26;
+        const W = Math.max(280, Math.min(width, 420)); root = svg(W, 640, { label: tr('gal-diagram-label'), responsive: false });
+        const bw = 150, bh = 40, gap = 26, wbw = 80;
+        const cx = W >= 300 ? Math.min(W - 171, W / 2) : W / 2; // leaves room for the weights box on the right
         let y = 8;
         const rows = [];
         const addBox = (kind, text) => { rows.push({ type: 'box', kind, text, y }); y += bh + gap; };
@@ -373,27 +385,19 @@
         root.append(g({ transform: `translate(14 ${(mid(add1) + branch1) / 2}) rotate(-90)` }, label(0, 0, T('residual'), { size: 12, weight: 600, cls: 'dtext-on-line' })));
         // weights beside the MLP
         const mlp = rows[7];
-        root.append(box(cx + bw / 2 + 20, mlp.y + 2, 86, 36, { kind: 'param', text: T('weights'), size: 13, rx: 8 }), line(cx + bw / 2, mlp.y + bh / 2, cx + bw / 2 + 20, mlp.y + bh / 2, { class: 'dline k-param', stroke: 'var(--c-param)', 'stroke-width': 2 }));
+        if (W >= 300) root.append(box(cx + bw / 2 + 16, mlp.y + 2, wbw, 36, { kind: 'param', text: T('weights'), size: 13, rx: 8 }), line(cx + bw / 2, mlp.y + bh / 2, cx + bw / 2 + 16, mlp.y + bh / 2, { class: 'dline k-param', stroke: 'var(--c-param)', 'stroke-width': 2 }));
         // gradient back
         const lastY = rows[rows.length - 1].y + 30;
         root.append(arrow(cx, lastY + 56, cx, lastY + 8, { kind: 'backward', width: 2.5, head: 11 }), label(cx + 14, lastY + 36, T('backward'), { anchor: 'start', size: 13, weight: 600 }));
         root.setAttribute('viewBox', `0 0 ${W} ${lastY + 70}`);
+        root.setAttribute('height', lastY + 70);
       }
       return root;
     }
-    let stopDiagramResize = null;
+    let diagram = null;
     function renderDiagram() {
-      stopDiagramResize?.();
-      const host = $('gal-diagram');
-      let lastKey = '';
-      stopDiagramResize = onResize(host, (w) => {
-        const key = `${w >= 600}|${getLang()}`;
-        if (key === lastKey) return;
-        lastKey = key;
-        host.replaceChildren(buildDiagram(w));
-        host.firstChild.style.maxWidth = w >= 600 ? '860px' : '420px';
-        host.firstChild.style.margin = '0 auto';
-      });
+      if (!diagram) diagram = mountDiagram($('gal-diagram'), buildDiagram);
+      else diagram.rebuild();
     }
 
     // ---- color roles ----
@@ -401,6 +405,10 @@
       const kinds = ['token', 'embed', 'query', 'key', 'value', 'attn', 'mlp', 'norm', 'residual', 'forward', 'backward', 'param'];
       $('gal-chips').replaceChildren(...kinds.map((k) => h('li', { class: `chip k-${k}`, text: tr('gal-role-' + k) })));
     }
+
+    // Numbers in prose come from the computation, never from the text (ui/values.js)
+    const rowOn = Array.from(attn.slice(3 * N, 4 * N));
+    fillValues(document.querySelector('.chapter'), { w_the: rowOn[0], row: rowOn, sum: rowOn.reduce((a, b) => a + b, 0) });
 
     function renderAll() { renderStatic(); renderPlot(); renderControls(); renderTooltips(); renderScroll(); renderDiagram(); renderRoles(); renderTex(); }
     renderAll();

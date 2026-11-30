@@ -187,3 +187,35 @@
 .lp-end, .lp-dot { stroke: var(--surface); stroke-width: 2; }
 .lp-crossline { stroke: var(--ink-2); stroke-width: 1; }
 .lp-svg:focus-visible { outline-offset: 2px; }
+
+/* ---------- "Where we are" strip ---------- */
+.where-strip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.55rem 0.75rem 0.65rem;
+  min-width: 0;
+}
+.ws-title { font-size: 0.78rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 0.35rem; }
+.ws-scroll { padding: 2px; margin: -2px; }
+.ws-list, .chapter ol.ws-list { display: flex; align-items: center; width: max-content; min-width: 100%; list-style: none; margin: 0; padding: 0; }
+.ws-step { display: flex; align-items: center; margin: 0; }
+.ws-step + .ws-step::before { content: ""; flex: none; width: 0.3rem; height: 2px; margin: 0 0.1rem; background: var(--c-forward); opacity: 0.55; }
+.ws-stage {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 560;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink);
+  text-decoration: none;
+  background: color-mix(in srgb, var(--k, var(--c-forward)) 9%, var(--surface));
+  border: 1.5px solid color-mix(in srgb, var(--k, var(--c-forward)) 50%, transparent);
+  border-radius: 999px;
+}
+a.ws-stage:hover { background: color-mix(in srgb, var(--k, var(--c-forward)) 20%, var(--surface)); text-decoration: none; }
+.ws-stage.is-current { font-weight: 700; border-width: 2.5px; border-color: var(--k, var(--c-forward)); background: color-mix(in srgb, var(--k, var(--c-forward)) 26%, var(--surface)); }
+@media (any-pointer: coarse) { .ws-stage { min-height: var(--touch); } }

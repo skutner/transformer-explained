@@ -64,7 +64,10 @@ export async function launchChrome({ chromePath = findChrome(), extraArgs = [] }
     child.once('error', (e) => { exited = true; stderr += `spawn error: ${e.message}`; resolve({ code: -1, sig: null }); });
   });
 
+  // Chrome's helper processes can inherit the stderr pipe and outlive the main process; never wait on it.
+  const releasePipes = () => { try { child.stderr.destroy(); child.unref(); } catch { /* already released */ } };
   const removeProfile = () => {
+    releasePipes();
     try { rmSync(profileDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* best effort */ }
   };
   const handle = {

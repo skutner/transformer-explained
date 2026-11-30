@@ -8,6 +8,7 @@ import { h, layoutName, trapFocus } from './util.js';
 import { icon } from './icons.js';
 import { segmented } from './controls.js';
 import { registerShortcut, openShortcuts } from './shortcuts.js';
+import { mountWhereStrips } from './where-strip.js';
 import shell from '../i18n/shell.js';
 
 const doc = document.documentElement;
@@ -375,6 +376,7 @@ function applyEverything() {
   renderOutline();
   renderSidebar();
   renderPager();
+  mountWhereStrips(document);
   document.querySelectorAll('.scroll-hint span').forEach((s) => { s.textContent = t(shell, 'shell-scroll-hint'); });
   document.querySelectorAll('.scroll-x[role="region"]').forEach((b) => b.setAttribute('aria-label', t(shell, 'shell-scroll-hint')));
 }

@@ -4,7 +4,7 @@
 // asserts the rules of PLAN.md section 9. No npm packages.
 //
 //   node tools/check-pages.mjs <base-url|local> [--sizes all|phone|tablet|desktop|WxH,...]
-//        [--lang en|ro|all] [--only <id,...>] [--screens <dir>] [--no-screens]
+//        [--lang en|ro|all] [--theme light|dark|all] [--only <id,...>] [--screens <dir>] [--no-screens]
 //        [--include-dev] [--root <dir>] [--pages a.html,b.html] [--no-resize]
 //        [--jobs N] [--report <file>]
 //
@@ -42,7 +42,8 @@ export const NOT_CHECKED = [
   'Real iPhone Safari (toolbar, keyboard, ProMotion, Add to Home Screen) and WebKit/Firefox rendering; this is Chrome only.',
   'Text drawn inside <canvas> (heatmaps, plots): its size cannot be read from the DOM. Only DOM text and SVG <text> are measured.',
   'Colour contrast, hover tooltips, keyboard shortcuts, wheel/drag/pinch gestures, and playground behaviour other than what a page reports through window.__check.run().',
-  'Inline text links inside paragraphs are exempt from the 44 x 44 rule, and plain links are not in the control list (button, a.button, input, select, textarea, [role=button|slider|switch|tab]).',
+  'Links set inline in running prose (display inline, in a p/li/td/dd/blockquote/figcaption/summary that has other text outside links) are exempt from 44 x 44; every other link counts as a touch control. Links are not required to show a focus ring or to be listed in the Tab walk.',
+  'Widgets inside [hidden] panels or closed <details> are not required to be mounted.',
   'How the menu sheet closes: the contract does not say, so closing is attempted with Escape but not asserted.',
 ];
 
@@ -75,6 +76,22 @@ export function parseSizes(arg = 'all') {
   const uniq = [...new Map(out.map((s) => [sizeLabel(s), s])).values()];
   if (!uniq.length) throw new Error('no sizes selected');
   return uniq;
+}
+
+function parseThemes(arg = 'all') {
+  if (arg === 'all') return ['light', 'dark'];
+  if (!['light', 'dark'].includes(arg)) throw new Error(`bad --theme "${arg}" (light, dark or all)`);
+  return [arg];
+}
+
+// With --theme all, dark runs at every size by default (about 27 s for the home page and the gallery);
+// --dark-sizes key limits it to 440x956 and 1440x900 when the page list grows.
+const KEY_SIZES = ['440x956', '1440x900'];
+function darkSizesFor(themes, sizes, mode = 'all') {
+  if (!themes.includes('dark')) return [];
+  if (themes.length === 1 || mode === 'all') return sizes;
+  const key = sizes.filter((x) => KEY_SIZES.includes(sizeLabel(x)));
+  return key.length ? key : [sizes[0]];
 }
 
 function parseLangs(arg = 'all') {
@@ -128,6 +145,15 @@ async function applySize(s, size) {
   if (size.ua) await s.send('Emulation.setUserAgentOverride', { userAgent: size.ua });
 }
 
+async function applyMedia(s, { theme = 'light', reduceMotion = false } = {}) {
+  await s.send('Emulation.setEmulatedMedia', {
+    features: [
+      { name: 'prefers-color-scheme', value: theme },
+      { name: 'prefers-reduced-motion', value: reduceMotion ? 'reduce' : 'no-preference' },
+    ],
+  });
+}
+
 function attachCollector(s) {
   const c = { console: [], exceptions: [], failed: [], reqs: new Map() };
   const argText = (a) => (a.value !== undefined ? String(a.value) : a.description || a.type);
@@ -154,7 +180,7 @@ function attachCollector(s) {
   return c;
 }
 
-async function openPage(client, size) {
+async function openPage(client, size, media) {
   const s = await client.newPage();
   const c = attachCollector(s);
   await s.send('Page.enable');
@@ -163,6 +189,7 @@ async function openPage(client, size) {
   await s.send('Network.enable');
   await s.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await applySize(s, size);
+  await applyMedia(s, media);
   return { s, c };
 }
 
@@ -268,7 +295,7 @@ function collectorAssertions(add, c, declaredIcon) {
 
 async function keyboardChecks(s, m, add) {
   const info = m.interactive;
-  const expected = info.map((x, i) => ({ ...x, i })).filter((x) => x.tabbable);
+  const expected = info.map((x, i) => ({ ...x, i })).filter((x) => x.tabbable && !x.plainLink);
   await s.call(blurAndTop);
   const reached = new Set();
   const visited = new Set();
@@ -282,13 +309,13 @@ async function keyboardChecks(s, m, add) {
     visited.add(r.i);
     if (!r.extra) {
       reached.add(r.i);
-      if (r.style === r.base) noRing.push(`${info[r.i].desc}`);
+      if (!info[r.i].plainLink && r.style === r.base) noRing.push(`${info[r.i].desc}`);
     }
   }
   const groupReached = new Set([...reached].map((i) => info[i].group).filter(Boolean));
   const unreached = expected.filter((x) => !reached.has(x.i) && !(x.group && groupReached.has(x.group)));
   add('keyboard-reach', unreached.length === 0,
-    `${reached.size} of ${expected.length} controls reached by Tab` + (unreached.length ? `; not reached: ${list(unreached.map((x) => x.desc))}` : ''));
+    `${expected.filter((x) => reached.has(x.i)).length} of ${expected.length} controls reached by Tab` + (unreached.length ? `; not reached: ${list(unreached.map((x) => x.desc))}` : ''));
   add('focus-ring', noRing.length === 0,
     noRing.length ? `no visible outline/box-shadow change on focus: ${list(noRing)}` : `${reached.size} focused controls show a ring`);
 }
@@ -323,12 +350,12 @@ async function pageCheck(s, add) {
 // ---------------------------------------------------------------------------
 // One row: page x size x lang
 
-async function checkRow(client, ctx, page, size, lang) {
+async function checkRow(client, ctx, page, size, lang, theme) {
   const t0 = Date.now();
   const assertions = [];
   const add = (name, ok, detail = '') => assertions.push({ name, ok: !!ok, detail: ok ? '' : detail, ...(ok && detail ? { info: detail } : {}) });
-  const row = { page: page.id, file: page.file, lang, size: sizeLabel(size), group: size.group, assertions };
-  const { s, c } = await openPage(client, size);
+  const row = { page: page.id, file: page.file, lang, theme, size: sizeLabel(size), group: size.group, assertions };
+  const { s, c } = await openPage(client, size, { theme });
   try {
     const url = pageUrl(ctx.base, page.file, lang);
     row.url = url;
@@ -340,11 +367,12 @@ async function checkRow(client, ctx, page, size, lang) {
     }
     const m = await s.call(probe, { w: size.w });
     layoutAssertions(add, m, size);
+    add('widgets', m.widgets.bad.length === 0, `${m.widgets.bad.length} of ${m.widgets.total} widgets not mounted: ${list(m.widgets.bad)}`);
     if (size.touch) {
-      add('touch-targets', m.touchBad.length === 0, `${m.touchBad.length} of ${m.interactive.length} controls under 44x44: ${list(m.touchBad)}`);
+      add('touch-targets', m.touchBad.length === 0, `${m.touchBad.length} of ${m.interactive.length} controls and links under 44x44: ${list(m.touchBad)}`);
     }
     if (ctx.screensDir) {
-      const file = join(ctx.screensDir, `${page.id}_${lang}_${size.w}x${size.h}.png`);
+      const file = join(ctx.screensDir, `${page.id}_${lang}_${theme}_${size.w}x${size.h}.png`);
       try {
         row.screenshot = file;
         row.screenshotScale = await screenshot(s, size, file);
@@ -353,7 +381,7 @@ async function checkRow(client, ctx, page, size, lang) {
     if (size.group === 'desktop') await keyboardChecks(s, m, add);
     else if (layoutForWidth(size.w) !== 'desktop') await menuCheck(s, add);
     else add('menu-opens', true, 'skipped: width is in the desktop layout');
-    if (m.hasCheck && ctx.pageCheckRow(page.id, size, lang)) row.pageCheck = await pageCheck(s, add);
+    if (m.hasCheck && ctx.pageCheckRow(page.id, size, lang, theme)) row.pageCheck = await pageCheck(s, add);
     collectorAssertions(add, c, m.declaredIcon);
     row.measure = { innerWidth: m.innerWidth, layout: m.layout, controls: m.interactive.length };
   } catch (e) {
@@ -377,8 +405,8 @@ async function checkResize(client, ctx, page) {
   const add = (name, ok, detail = '') => assertions.push({ name, ok: !!ok, detail: ok ? '' : detail });
   const desktop = SIZES.find((x) => sizeLabel(x) === '1440x900');
   const phone = SIZES.find((x) => sizeLabel(x) === '440x956');
-  const row = { page: page.id, file: page.file, lang: ctx.langs[0], size: 'resize 1440x900>440x956>1440x900', group: 'resize', assertions };
-  const { s, c } = await openPage(client, desktop);
+  const row = { page: page.id, file: page.file, lang: ctx.langs[0], theme: 'light', size: 'resize 1440x900>440x956>1440x900', group: 'resize', assertions };
+  const { s, c } = await openPage(client, desktop, { theme: 'light' });
   try {
     await navigate(s, pageUrl(ctx.base, page.file, ctx.langs[0]));
     const l0 = await s.call(layoutNow);
@@ -393,6 +421,28 @@ async function checkResize(client, ctx, page) {
     const lb = back || await s.call(layoutNow);
     add('resize-to-desktop', !!back, `data-layout is ${JSON.stringify(lb.layout)} after growing back to 1440 wide`);
     await sleep(200);
+    collectorAssertions(add, c, await s.evaluate("!!document.querySelector('link[rel~=icon]')"));
+  } catch (e) {
+    add('runner', false, e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : String(e));
+  } finally {
+    await s.close();
+  }
+  return finish(row, assertions, t0);
+}
+
+// Once per page: 1440x900 light with prefers-reduced-motion: reduce.
+async function checkReducedMotion(client, ctx, page) {
+  const t0 = Date.now();
+  const assertions = [];
+  const add = (name, ok, detail = '') => assertions.push({ name, ok: !!ok, detail: ok ? '' : detail });
+  const desktop = SIZES.find((x) => sizeLabel(x) === '1440x900');
+  const row = { page: page.id, file: page.file, lang: ctx.langs[0], theme: 'light', size: 'reduced-motion 1440x900', group: 'motion', assertions };
+  const { s, c } = await openPage(client, desktop, { theme: 'light', reduceMotion: true });
+  try {
+    await navigate(s, pageUrl(ctx.base, page.file, ctx.langs[0]));
+    const on = await s.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches");
+    add('reduced-motion-applied', on, 'prefers-reduced-motion: reduce is not in effect');
+    await sleep(300);
     collectorAssertions(add, c, await s.evaluate("!!document.querySelector('link[rel~=icon]')"));
   } catch (e) {
     add('runner', false, e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : String(e));
@@ -423,6 +473,11 @@ export async function runChecks(opts) {
   const root = resolve(opts.root || DEFAULT_ROOT);
   const sizes = parseSizes(opts.sizes || 'all');
   const langs = parseLangs(opts.lang || 'all');
+  const themes = parseThemes(opts.theme || 'all');
+  const darkSizes = darkSizesFor(themes, sizes, opts.darkSizes);
+  // Cells to run: every size in the first theme, and the dark theme at darkSizes.
+  const cells = [];
+  for (const theme of themes) for (const size of sizes) if (theme === 'light' || darkSizes.includes(size)) cells.push({ size, theme });
   const pages = await resolvePages({ root, pagesArg: opts.pages, only: opts.only, includeDev: opts.includeDev, log });
   const screensDir = opts.noScreens ? null : resolve(opts.screens || DEFAULT_SCREENS);
   const reportDir = resolve(opts.screens || DEFAULT_SCREENS);
@@ -449,34 +504,37 @@ export async function runChecks(opts) {
     const claimSize = sizes.find((x) => sizeLabel(x) === '1440x900') || sizes[0];
     const ctx = {
       base, langs, screensDir,
-      pageCheckRow: (id, size, lang) => sizeLabel(size) === sizeLabel(claimSize) && lang === langs[0],
+      pageCheckRow: (id, size, lang, theme) => sizeLabel(size) === sizeLabel(claimSize) && lang === langs[0] && theme === themes[0],
     };
 
     const rows = [];
-    const total = pages.length * sizes.length * langs.length + (opts.noResize ? 0 : pages.length);
+    const total = pages.length * cells.length * langs.length + (opts.noResize ? 0 : pages.length) + (opts.noMotion ? 0 : pages.length);
     const progress = process.stderr.isTTY && !opts.quiet;
     const record = (row) => {
       rows.push(row);
-      if (progress) process.stderr.write(`\r[${rows.length}/${total}] ${row.page} ${row.lang} ${row.size}      `);
+      if (progress) process.stderr.write(`\r[${rows.length}/${total}] ${row.page} ${row.lang} ${row.theme} ${row.size}      `);
     };
 
     const tasks = [];
-    for (const size of sizes) {
+    for (const { size, theme } of cells) {
       tasks.push(async () => {
-        for (const page of pages) for (const lang of langs) record(await checkRow(client, ctx, page, size, lang));
+        for (const page of pages) for (const lang of langs) record(await checkRow(client, ctx, page, size, lang, theme));
       });
     }
     if (!opts.noResize) {
       tasks.push(async () => { for (const page of pages) record(await checkResize(client, ctx, page)); });
     }
+    if (!opts.noMotion) {
+      tasks.push(async () => { for (const page of pages) record(await checkReducedMotion(client, ctx, page)); });
+    }
     const started = Date.now();
     await runPool(tasks, Math.max(1, Number(opts.jobs) || 4));
     if (progress) process.stderr.write('\r' + ' '.repeat(60) + '\r');
 
-    const orderSize = (r) => (r.group === 'resize' ? 99 : sizes.findIndex((x) => sizeLabel(x) === r.size));
+    const orderSize = (r) => (r.group === 'resize' ? 99 : r.group === 'motion' ? 100 : sizes.findIndex((x) => sizeLabel(x) === r.size));
     rows.sort((a, b) =>
       pages.findIndex((p) => p.id === a.page) - pages.findIndex((p) => p.id === b.page) ||
-      langs.indexOf(a.lang) - langs.indexOf(b.lang) || orderSize(a) - orderSize(b));
+      langs.indexOf(a.lang) - langs.indexOf(b.lang) || themes.indexOf(a.theme) - themes.indexOf(b.theme) || orderSize(a) - orderSize(b));
 
     const failedRows = rows.filter((r) => !r.ok);
     const totals = {
@@ -486,12 +544,12 @@ export async function runChecks(opts) {
       seconds: Math.round((Date.now() - started) / 100) / 10,
     };
     const ok = rows.length > 0 && failedRows.length === 0;
-    const report = { generated: new Date().toISOString(), browser: version, base, sizes: sizes.map(sizeLabel), langs, pages, totals, ok, rows, notChecked: NOT_CHECKED };
+    const report = { generated: new Date().toISOString(), browser: version, base, sizes: sizes.map(sizeLabel), langs, themes, darkSizes: darkSizes.map(sizeLabel), pages, totals, ok, rows, notChecked: NOT_CHECKED };
     const reportFile = resolve(opts.report || join(reportDir, 'report.json'));
     writeFileSync(reportFile, JSON.stringify(report, null, 2));
 
     for (const r of rows) {
-      const label = `${r.page.padEnd(14)} ${r.lang}  ${r.size.padEnd(34)}`;
+      const label = `${r.page.padEnd(14)} ${r.lang}  ${r.theme.padEnd(5)} ${r.size.padEnd(34)}`;
       log(`${r.ok ? 'PASS' : 'FAIL'}  ${label} ${(r.ms / 1000).toFixed(1)}s${r.screenshotScale && r.screenshotScale < 1 ? `  (screenshot scaled to ${r.screenshotScale}x: page is very tall)` : ''}`);
       for (const a of r.assertions.filter((x) => !x.ok)) log(`        - ${a.name}: ${a.detail}`);
     }
@@ -513,6 +571,8 @@ export async function runChecks(opts) {
 const USAGE = `Usage: node tools/check-pages.mjs <base-url|local> [options]
   --sizes all|phone|tablet|desktop|WxH[,...]   default all
   --lang en|ro|all                             default all
+  --theme light|dark|all                       default all: light and dark at every size
+  --dark-sizes all|key                         key: with --theme all, dark only at 440x956 and 1440x900 (default all)
   --only <id[,id]>                             check only these page ids
   --screens <dir>                              screenshots and report.json (default ${DEFAULT_SCREENS})
   --no-screens                                 skip PNGs (report.json is still written)
@@ -520,6 +580,7 @@ const USAGE = `Usage: node tools/check-pages.mjs <base-url|local> [options]
   --root <dir>                                 site root for "local" and chapters.js (default docs/)
   --pages a.html,b.html                        explicit page list instead of chapters.js
   --no-resize                                  skip the resize check
+  --no-motion                                  skip the reduced-motion row
   --jobs N                                     parallel sizes (default 4)
   --report <file>                              JSON report path (default <screens>/report.json)
 "local" serves --root with tools/serve.mjs on a free port.`;
@@ -533,6 +594,9 @@ function parseCli(argv) {
     switch (a) {
       case '--sizes': o.sizes = val(); break;
       case '--lang': o.lang = val(); break;
+      case '--theme': o.theme = val(); break;
+      case '--dark-sizes': o.darkSizes = val(); break;
+      case '--no-motion': o.noMotion = true; break;
       case '--only': o.only = val().split(',').filter(Boolean); break;
       case '--screens': o.screens = val(); break;
       case '--no-screens': o.noScreens = true; break;

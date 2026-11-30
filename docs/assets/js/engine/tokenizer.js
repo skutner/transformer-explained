@@ -63,8 +63,8 @@ const PIECE = /\p{L}+| \p{L}+|\p{N}+| \p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu
 const PAIR_KEY = 65536; // pair (a, b) is counted under the number a * PAIR_KEY + b
 
 const utf8Encoder = new TextEncoder();
-const utf8Decoder = new TextDecoder('utf-8');
-const strictDecoder = new TextDecoder('utf-8', { fatal: true });
+const utf8Decoder = new TextDecoder('utf-8', { ignoreBOM: true }); // keep a leading U+FEFF: it is a character of the text
+const strictDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 function bytesToDisplay(bytes) {
   try {

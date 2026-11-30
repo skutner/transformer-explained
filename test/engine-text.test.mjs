@@ -165,3 +165,24 @@ test('data: batches are shifted by one; the split keeps order', () => {
   assert.equal(val.length, 5);
   assert.equal(val[0], 45);
 });
+
+test('byte-level BPE keeps a leading byte order mark; sampling edge cases', () => {
+  const tok = E.BPETokenizer.train('hello hello world', 5);
+  for (const text of ['\ufeffhello', 'a\ufeffb', '\ufeff']) assert.equal(tok.decode(tok.encode(text)), text);
+  assert.equal(tok.decode(tok.encode('\ufeffhello')).codePointAt(0), 0xfeff);
+  // Partial UTF-8 shown for display must not throw either.
+  assert.ok(typeof tok.vocab[0xc4] === 'string');
+  // NaN or non-positive temperature means greedy; an all -Infinity row is a clear error.
+  const logits = Float64Array.of(0.1, 2, 0.5);
+  for (const temperature of [NaN, 0, -1]) {
+    assert.deepEqual(Array.from(E.probabilities(logits, { temperature })), [0, 1, 0]);
+    assert.equal(E.sample(logits, { temperature }, E.makeRng(1)), 1);
+  }
+  const masked = Float64Array.of(-Infinity, -Infinity);
+  assert.throws(() => E.probabilities(masked, {}), /no token can be chosen/);
+  assert.throws(() => E.sample(masked, { temperature: 0 }, E.makeRng(1)), /no token can be chosen/);
+  assert.throws(() => E.probabilities(Float64Array.of(NaN, NaN), {}), /no token can be chosen/);
+  // A masked entry among finite ones is never chosen.
+  const some = Float64Array.of(-Infinity, 1, 1);
+  assert.equal(E.probabilities(some, {})[0], 0);
+});

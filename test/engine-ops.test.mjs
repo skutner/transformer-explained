@@ -273,3 +273,29 @@ test('onlineSoftmax equals softmax; fp16 and bf16 rounding of known values', () 
   const arr = E.roundToFp16(new Float32Array([1 / 3, 1e-8]));
   assert.ok(arr instanceof Float32Array && arr[1] === 0);
 });
+
+test('onlineSoftmax equals softmax also with -Infinity entries (masked rows)', () => {
+  const cases = [
+    [-Infinity, 1, 2, 3], [1, -Infinity, 2], [-Infinity, -Infinity, 0.5, -Infinity, 2], [3, -Infinity, -Infinity],
+    [-Infinity, -Infinity, -Infinity], [-Infinity], [0],
+  ];
+  for (const values of cases) {
+    const ordinary = E.softmax(E.tensor(values, [1, values.length])).data;
+    const online = E.onlineSoftmax(Float64Array.from(values));
+    for (let i = 0; i < values.length; i++) {
+      assert.ok(Number.isFinite(online[i]), `finite for ${values}`);
+      assert.ok(Math.abs(online[i] - ordinary[i]) < 1e-14, `${values}[${i}]: ${online[i]} vs ${ordinary[i]}`);
+    }
+    for (const step of E.onlineSoftmaxSteps(Float64Array.from(values))) assert.ok(!Number.isNaN(step.sum) && !Number.isNaN(step.rescale));
+  }
+});
+
+test('reshape rejects a -1 that does not divide; crossEntropy rejects out-of-range targets', () => {
+  assert.throws(() => E.reshape(E.zeros([6]), [4, -1]), /cannot become/);
+  assert.deepEqual(E.reshape(E.zeros([6]), [3, -1]).shape, [3, 2]);
+  const logits = E.zeros([2, 4]);
+  assert.throws(() => E.crossEntropy(logits, Int32Array.of(0, 4)), /outside 0\.\.3/); // target >= V
+  assert.throws(() => E.crossEntropy(logits, Int32Array.of(-1, 0)), /outside 0\.\.3/); // target < 0
+  assert.throws(() => E.crossEntropy(logits, [0, 1.5]), /outside/); // not an integer
+  assert.equal(E.crossEntropy(logits, Int32Array.of(3, 0)).item(), Math.log(4)); // valid edges
+});

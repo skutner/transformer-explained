@@ -122,3 +122,17 @@ test('clipGradNorm returns the norm before clipping and rescales to maxNorm', ()
   near(E.clipGradNorm([a, b], 1), 0.5);
   assert.equal(a.grad[0], 0.3);
 });
+
+test('Adam counts steps per parameter: a tensor that gets its first gradient late is bias-corrected as step 1', () => {
+  const early = E.tensor([[1]], undefined, { requiresGrad: true });
+  const late = E.tensor([[1]], undefined, { requiresGrad: true });
+  const opt = new E.Adam({ lr: 0.1 });
+  for (let i = 0; i < 5; i++) { early.grad = Float64Array.of(0.5); opt.step([early, late]); } // late has no gradient yet
+  late.grad = Float64Array.of(0.5);
+  opt.step([early, late]);
+  // First step of `late`: mhat = g and vhat = g^2, so it moves by lr * g / (|g| + eps).
+  near(late.data[0], 1 - 0.1 * (0.5 / (0.5 + 1e-8)), 1e-15);
+  assert.equal(opt.t, 6);
+  assert.equal(opt.state.get(late).t, 1);
+  assert.equal(opt.state.get(early).t, 6);
+});

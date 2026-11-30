@@ -19,7 +19,11 @@ export function greedy(logits) {
 export function probabilities(logits, { temperature = 1, topK = 0, topP = 1 } = {}) {
   const n = logits.length;
   const probs = new Float64Array(n);
-  if (temperature <= 1e-6) {
+  let anyAllowed = false;
+  for (let i = 0; i < n; i++) if (logits[i] > -Infinity) { anyAllowed = true; break; }
+  if (!anyAllowed) throw new Error('probabilities: every logit is -Infinity or NaN, so no token can be chosen');
+  // A temperature of 0 or below (or NaN) means "always the best token".
+  if (!(temperature > 1e-6)) {
     probs[greedy(logits)] = 1;
     return probs;
   }

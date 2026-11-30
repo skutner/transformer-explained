@@ -75,7 +75,7 @@ export function segmented({ label, options, value, onChange, id = uid('sg') } = 
   let current = value ?? options[0]?.value;
   const labelEl = label ? h('div', { class: 'ctl-label', id: id + '-label', text: label }) : null;
   const buttons = options.map((o) => h('button', {
-    type: 'button', role: 'radio', class: 'ctl-seg-btn', 'data-value': String(o.value), text: o.label,
+    type: 'button', role: 'radio', class: 'ctl-seg-btn', 'data-option': String(o.value), text: o.label,
   }));
   const group = h('div', { class: 'ctl-seg', role: 'radiogroup', 'aria-labelledby': label ? id + '-label' : null }, buttons);
   const el = h('div', { class: 'ctl ctl-segmented' }, labelEl, group);

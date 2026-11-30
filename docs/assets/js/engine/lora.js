@@ -15,19 +15,21 @@ import { Linear, LoRAAdapter } from './nn.js';
  */
 export function applyLoRA(model, { rank = 4, alpha = rank, targets = ['attn.q', 'attn.v'], rng = makeRng(1) } = {}) {
   if (model.loraConfig) throw new Error('applyLoRA: adapters are already attached (call mergeLoRA first)');
+  // Find the layers first, so a bad target throws before anything is changed.
+  const matches = model.namedModules().filter(({ name, module }) =>
+    module instanceof Linear && targets.some((target) => name === target || name.endsWith(`.${target}`)));
+  if (matches.length === 0) throw new Error(`applyLoRA: no layer matches ${targets.join(', ')}`);
+
   // Freeze every parameter that is currently trained, remembering which ones.
   model._frozenByLoRA = model.trainableParameters().map(({ tensor }) => tensor);
   for (const tensor of model._frozenByLoRA) tensor.requiresGrad = false;
 
   const adapted = [];
-  for (const { name, module } of model.namedModules()) {
-    if (!(module instanceof Linear)) continue;
-    if (!targets.some((target) => name === target || name.endsWith(`.${target}`))) continue;
+  for (const { name, module } of matches) {
     module.lora = new LoRAAdapter(module.inDim, module.outDim, rank, alpha, rng);
     module.lora.assignNames(`${name}.lora`);
     adapted.push(name);
   }
-  if (adapted.length === 0) throw new Error(`applyLoRA: no layer matches ${targets.join(', ')}`);
   model.loraConfig = { rank, alpha, targets: targets.slice() };
   return { adapted, trainable: model.paramCount({ trainableOnly: true }) };
 }

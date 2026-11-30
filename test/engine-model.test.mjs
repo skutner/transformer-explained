@@ -25,7 +25,7 @@ function batch(B, T, V, seed) {
   return { ids, targets };
 }
 
-test('every nn class can be built exactly as DEVELOPMENT.md section 2 writes it', () => {
+test('every nn class can be built exactly as DEVELOPMENT.md section 2 writes it (shapes and names only)', () => {
   withArrayType(Float64Array, () => {
     const x = E.randn([2, 5, 8], E.makeRng(1), 1);
     const emb = new E.Embedding(10, 8);
@@ -49,7 +49,8 @@ test('every nn class can be built exactly as DEVELOPMENT.md section 2 writes it'
       const { tape } = E.record(() => block.forward(x));
       assert.ok(tape.nodes.some((n) => n.path === 'attn.q'), 'children are named');
     }
-    // Attention on its own matches the same attention inside a GPT (same positions, same weights).
+    // A GPT with only partial config also builds and returns logits of the right shape.
+    // (Values of attention, blocks and the rest are checked in engine-reference.test.mjs.)
     assert.deepEqual(new E.GPT({ vocabSize: 5, dModel: 8, nHeads: 2 }).forward(Int32Array.of(0, 1), 1, 2).shape, [1, 2, 5]);
   });
 });
@@ -88,7 +89,7 @@ for (const preset of PRESETS) {
   });
 }
 
-test('embedScale: original2017 uses sqrt(dModel); tied embeddings scale only the input side; gradients are right', () => {
+test('embedScale: config resolution, validation, tape node and gradients (input-side-only is asserted in engine-reference.test.mjs)', () => {
   withArrayType(Float64Array, () => {
     assert.equal(smallModel('original2017').config.embedScale, Math.sqrt(8));
     assert.equal(smallModel('gpt2').config.embedScale, 1);

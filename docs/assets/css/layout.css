@@ -23,6 +23,8 @@ body > .skip-link { z-index: 100; }
 }
 .top-bar.is-hidden { transform: translateY(-101%); }
 .top-bar-title {
+  display: block;
+  line-height: var(--touch); /* a 44 px tall link; keeps text-overflow working */
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -132,6 +134,7 @@ body > .skip-link { z-index: 100; }
 .chapter > section { display: contents; }
 .chapter > .widget,
 .chapter > .wide,
+.chapter > .where-strip,
 .chapter > figure.wide,
 .chapter > .math-details.wide {
   grid-column: full;
@@ -142,6 +145,7 @@ body > .skip-link { z-index: 100; }
 /* On phones a widget may use almost the whole screen width */
 @media (max-width: 699px) {
   .chapter > .widget,
+  .chapter > .where-strip,
   .chapter > .wide {
     width: calc(100% - max(0.5rem, var(--safe-left)) - max(0.5rem, var(--safe-right)));
   }

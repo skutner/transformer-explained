@@ -4,6 +4,8 @@
 /** One measurement pass. Returns plain JSON. */
 export function probe(opts) {
   const SELECTOR = 'button, a.button, input:not([type=hidden]), select, textarea, [role=button], [role=slider], [role=switch], [role=tab]';
+  const LINK = 'a[href]';
+  const PROSE_BLOCKS = ['P', 'LI', 'TD', 'DD', 'BLOCKQUOTE', 'FIGCAPTION', 'SUMMARY'];
   const html = document.documentElement;
   const scopeEl = opts && opts.scope ? document.querySelector(opts.scope) : document.body;
 
@@ -23,6 +25,19 @@ export function probe(opts) {
     else if (typeof el.className === 'string' && el.className.trim()) s += `.${el.className.trim().split(/\s+/)[0]}`;
     const label = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || el.getAttribute('name') || '').replace(/\s+/g, ' ').trim().slice(0, 24);
     return label ? `${s} "${label}"` : s;
+  }
+  // A link set inline in running prose: displayed inline, nearest block ancestor is a prose block,
+  // and that block has text of its own outside any link.
+  function inlineProse(el) {
+    if (getComputedStyle(el).display !== 'inline') return false;
+    let b = el.parentElement;
+    while (b && /^(inline|contents)/.test(getComputedStyle(b).display)) b = b.parentElement;
+    if (!b || !PROSE_BLOCKS.includes(b.tagName)) return false;
+    const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (/\S/.test(n.nodeValue) && !n.parentElement.closest('a')) return true;
+    }
+    return false;
   }
   function rectOf(el) {
     if (!el) return null;
@@ -101,10 +116,11 @@ export function probe(opts) {
   // Interactive controls.
   const els = [];
   const info = [];
-  for (const el of (scopeEl || document).querySelectorAll(SELECTOR)) {
+  for (const el of (scopeEl || document).querySelectorAll(`${SELECTOR}, ${LINK}`)) {
     if (!rendered(el)) continue;
     if (el.closest('[inert]')) continue;
     const r = el.getBoundingClientRect();
+    const plainLink = el.localName === 'a' && !el.matches(SELECTOR);
     const radio = el.localName === 'input' && el.type === 'radio' && el.name;
     els.push(el);
     info.push({
@@ -115,8 +131,22 @@ export function probe(opts) {
       tabbable: !el.disabled && !(el.hasAttribute('tabindex') && el.tabIndex < 0),
       group: radio ? `radio:${el.form ? 'f' : ''}:${el.name}` : null,
       onScreenX: onScreenX(el),
+      plainLink,
+      proseLink: plainLink && inlineProse(el),
     });
   }
+  // Widgets must be mounted: some element content and a real height (hidden tab panels and closed details are skipped).
+  const widgets = [...document.querySelectorAll('.widget[data-widget]')].filter((w) => !w.closest('[hidden], details:not([open])'));
+  out.widgets = {
+    total: widgets.length,
+    bad: widgets.map((w) => {
+      const r = w.getBoundingClientRect();
+      const why = [];
+      if (w.children.length === 0 && !w.matches('canvas, svg')) why.push('no rendered content');
+      if (r.height <= 0) why.push('zero height');
+      return why.length ? `${w.dataset.widget}: ${why.join(', ')}` : null;
+    }).filter(Boolean),
+  };
   window.__chkEls = els;
   function focusStyle(el) {
     const cs = getComputedStyle(el);
@@ -128,7 +158,7 @@ export function probe(opts) {
   window.__chkFocusStyle = focusStyle;
   window.__chkBase = els.map(focusStyle);
   out.interactive = info;
-  out.touchBad = info.filter((i) => i.w < 43.5 || i.h < 43.5).map((i) => `${i.desc} ${i.w}x${i.h}`);
+  out.touchBad = info.filter((i) => !i.proseLink && (i.w < 43.5 || i.h < 43.5)).map((i) => `${i.desc} ${i.w}x${i.h}`);
   return out;
 }
 

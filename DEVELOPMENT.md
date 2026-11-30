@@ -32,7 +32,7 @@ tools/                        serve.mjs, check-pages.mjs, i18n-parity.mjs, bench
 
 **Numbers.** `config.ArrayType` (default `Float32Array`; tests set `Float64Array` via `setArrayType(Float64Array)`). All tensor data is a flat typed array in row-major order.
 
-**rng.js**: `makeRng(seed)` → `{ next() /*[0,1)*/, normal(), int(n), shuffle(arr) }`. Deterministic, the same in Node and browsers.
+**rng.js**: `makeRng(seed)` → `{ next() /*[0,1)*/, normal(), int(n), shuffle(arr) }`. Deterministic within one JavaScript engine: `next()` and `int()` are bit-identical everywhere, while `normal()`, `exp` and `tanh` may differ in the last digits between engines (V8 in Chrome and Node, JavaScriptCore in Safari). Displayed numbers are rounded, so this never shows on a page.
 
 **tensor.js**: `class Tensor { data, shape, grad /*same-size array or null*/, requiresGrad, op /*string*/, inputs /*Tensor[]*/, path /*module path string*/, id /*increasing int*/, meta /*object*/ }`.
 Factories: `tensor(arrayOrNested, shape?, {requiresGrad})`, `zeros(shape)`, `ones(shape)`, `randn(shape, rng, std)`, `fromArray`. Methods: `size`, `item()`, `toArray()` (nested), `backward()` (seeds grad 1 on a scalar, then runs the reverse topological order), `zeroGrad()`.
@@ -157,3 +157,75 @@ Widget mount: chapter widget modules find their `.widget[data-widget="…"]` ele
 - Story first, then the picture, then "Math details" for exact equations, shapes and a worked example whose numbers come from the engine with a fixed seed. Never hand-typed numbers.
 - Every chapter ends with "Try it" links and a "Sources" list of primary papers (arXiv links).
 - Don't overclaim. When something differs between models, say "many modern models" and name examples only when sure.
+
+## 7. Building a chapter (milestone 1 onward)
+
+This section is frozen before chapter work starts; chapter writers follow it exactly.
+
+**Files a chapter owns** (`NN` = 01..17; `slug` as in `chapters.js`):
+- `docs/chapters/NN-slug.html`: the page.
+- `docs/assets/js/widgets/chNN-slug.js`: all of the chapter's widgets, in one module. It may import helper modules it creates under `docs/assets/js/widgets/chNN/`.
+- `docs/assets/js/i18n/chNN.js`: the chapter's widget and diagram strings (`export default { key: { en } }`; `ro` is added in milestone 7).
+- Optional `docs/assets/css/widgets/chNN.css`, linked from the page. Use the shared tokens and classes first.
+
+Shared files (everything else) are not edited by chapter writers. Ask for a change in your report instead. The coordinator switches the chapter's `status` to `'ready'` in `chapters.js` after its checks pass.
+
+**`<head>`**: copy `docs/index.html`'s head with these changes:
+- every relative URL gets a `../` prefix;
+- `data-root="../"` and `data-page="chNN"` on `<html>`;
+- title `N. Chapter title · Transformers, explained`;
+- a one-sentence `description`;
+- a second module script `../assets/js/widgets/chNN-slug.js`;
+- the optional chapter CSS.
+
+**`<body>` skeleton:**
+```html
+<main id="site-content">
+  <article class="chapter">
+    <div class="where-strip" data-stage="attention"></div>
+    <h1 data-i18n="ch03-title" lang="en">Attention</h1>
+    <div class="lead" data-i18n="ch03-goal" lang="en"><p>One-sentence goal from CONTENT.md.</p></div>
+    <h2 data-i18n="ch03-h-problem" lang="en">The problem</h2>
+    <div data-i18n="ch03-problem" lang="en"><p>…</p></div>
+    <div class="widget" data-widget="ch03-attention-steps"></div>
+    <details class="math-details">
+      <summary data-i18n="ch03-md1-sum" lang="en">Math details: scaled dot-product attention</summary>
+      <div data-i18n="ch03-md1" lang="en"><p>…</p><div class="tex display">…</div><p>With the numbers from the widget: the score is <span data-value="ch03-score-cat-sat"></span>.</p></div>
+    </details>
+    …
+    <h2 data-i18n="ch03-h-sources" lang="en">Sources</h2>
+    <div data-i18n="ch03-sources" lang="en"><ol class="sources"><li><a href="https://arxiv.org/abs/1706.03762">Vaswani et al. (2017). Attention Is All You Need.</a></li></ol></div>
+  </article>
+</main>
+```
+The `where-strip` stage is one of `text, tokens, embeddings, attention, mlp, norm, output, loss, backward, update, generate, scale, chat`. "Try it" links into the playgrounds are added in milestone 3, when the playgrounds exist.
+
+**Components** (`docs/assets/js/ui/`; read a component's source before using it):
+- `svg.js`: `mountDiagram(host, build)` draws a diagram at the width it is given. `build(width)` returns an `svg(...)`; never let a viewBox scale text below 12 px; give narrow widths a stacked layout. Helpers: `svg, el, g, line, rect, circle, path, label, box(x,y,w,h,{kind,text,sub}), dot, arrow, curve, stream, legend`. `KINDS` are the semantic role colors (`token, embed, query, key, value, attn, mlp, norm, residual, forward, backward, param`).
+- `controls.js`: `slider({label,min,max,step,value,format,onInput,onChange})`, `toggle({label,checked,onChange})`, `segmented({label,options,value,onChange})`, `button({label,onClick,variant,icon})`. Each returns an element.
+- `heatmap.js`: `new Heatmap(container, {rows, cols, values, rowLabels, colLabels, diverging, format, …})`, with `.update(values, {min,max})`, `.setOptions`, `.destroy()`. NaN and ±Infinity values are drawn as masked cells.
+- `plot.js`: `new LinePlot(container, {series, xLabel, yLabel})`, with `.push(seriesId, x, y)`, `.setSeries`, `.clear`, `.destroy`.
+- `tooltip.js`: `attachTooltip(el, getContent)`, `showTooltipAt(x, y, content, key)`, `hideTooltip(key)`.
+- `detail-panel.js`: `openDetail({title, content, opener, onClose})`. Always pass `opener`.
+- `values.js`: `fillValues(root, values, {format, maxItems, digits})` is **the one way engine-computed numbers enter prose**. Write `<span data-value="chNN-key"></span>` in the HTML. The widget module computes the numbers with the engine (fixed seed) or the demo model, then calls `fillValues(document.querySelector('article'), {...})`. Never type a computed number into the prose.
+- `util.js`: `h(tag, attrs, ...children)`, `onResize(el, fn)`, `onThemeChange`, `formatNumber`, `isCoarse`, `prefersReducedMotion`, `layoutName`.
+- `i18n.js`: `t(table, key, vars)`, `getLang()`, `onLangChange(fn)`. Re-render widget text on language change.
+- `shortcuts.js`: `registerShortcut(key, label, fn, {group, when})`.
+- Role colors in CSS: the `.k-<role>` classes, `--series-1…8`, `--seq-0…6`, `--div-0…6`. A widget is a container-query container named `widget`.
+
+**Engine and models:**
+- Engine: `import { … } from '../engine/index.js'` (section 2).
+- The shipped demo model: `import { getDemoModel } from '../model/demo.js'`, then `const { model, tokenizer } = await getDemoModel()`.
+  - It is a modern-style model: width 64, 2 layers, 4 heads with 2 key/value heads, context 32 tokens, byte-level BPE with 576 tokens.
+  - It was trained on the generated sentences of `docs/assets/js/model/corpus.js`, in English and Romanian, where cats usually sit on the mat, dogs eat bones, and so on.
+  - Pages that use it must say so plainly, for example: "a tiny model trained on a small made-up text where cats usually sit on mats".
+- Helpers in `docs/assets/js/model/inspect.js`: `tokens(tok, text)`, `nextToken(model, tok, text, {k, temperature})`, `attentionMaps(model, tok, text)`, `embeddingRows`, `nearestTokens`, `embeddingMap`, `cosine`, `softmaxArray`.
+- Work that takes more than about 50 ms runs after first paint (in `requestIdleCallback` or a worker), so pages stay responsive on phones.
+
+**Writing:** DEVELOPMENT.md section 6 and CONTENT.md. Each `h2` section is one `data-i18n` block of a few short paragraphs. Use widget captions (`.widget-caption`) to say what to try. Sources are an `<ol class="sources">` of primary papers with arXiv (or publisher) links.
+
+**Done means:**
+- `node tools/check-pages.mjs local --only chNN --lang en` passes at every size, light and dark. Report the totals line.
+- `npm test` passes.
+- You looked at your own screenshots at 440×956 and 1440×900 (in `screens/`) and fixed what looked wrong.
+- The browser console shows no warnings from your page (missing values, diagram text under 12 px).

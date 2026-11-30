@@ -326,6 +326,7 @@ export function reshape(x, shape) {
   if (unknown >= 0) {
     const known = sizeOf(newShape.filter((_, i) => i !== unknown));
     newShape[unknown] = x.size / known;
+    if (!Number.isInteger(newShape[unknown])) throw new Error(`reshape: [${x.shape}] cannot become [${shape}]`);
   }
   if (sizeOf(newShape) !== x.size) throw new Error(`reshape: [${x.shape}] cannot become [${shape}]`);
   // The output shares x's numbers (it is a view); only the shape differs.
@@ -852,6 +853,11 @@ export function crossEntropy(logits, targets, mask) {
   const V = logits.shape[logits.shape.length - 1];
   const rows = logits.size / V;
   if (targets.length !== rows) throw new Error(`crossEntropy: ${rows} rows but ${targets.length} targets`);
+  for (let r = 0; r < rows; r++) {
+    if (!(targets[r] >= 0 && targets[r] < V) || !Number.isInteger(targets[r])) {
+      throw new Error(`crossEntropy: target ${targets[r]} at row ${r} is outside 0..${V - 1}`);
+    }
+  }
   const probs = newData(logits.size); // softmax of every row, kept for backward
   let total = 0, count = 0;
   for (let r = 0; r < rows; r++) {
@@ -901,10 +907,12 @@ export function onlineSoftmax(values) {
   let m = -Infinity, l = 0;
   for (let j = 0; j < values.length; j++) {
     const mNew = values[j] > m ? values[j] : m;
+    if (mNew === -Infinity) continue; // nothing but -Infinity so far (masked): exp(-Inf - -Inf) would be NaN
     l = l * Math.exp(m - mNew) + Math.exp(values[j] - mNew);
     m = mNew;
   }
   const out = new values.constructor(values.length);
+  if (m === -Infinity) return out; // every entry masked: all zeros, like softmax
   for (let j = 0; j < values.length; j++) out[j] = Math.exp(values[j] - m) / l;
   return out;
 }
@@ -918,6 +926,7 @@ export function onlineSoftmaxSteps(values) {
   let m = -Infinity, l = 0;
   for (let j = 0; j < values.length; j++) {
     const mNew = values[j] > m ? values[j] : m;
+    if (mNew === -Infinity) { steps.push({ index: j, value: values[j], max: m, sum: 0, rescale: 1 }); continue; }
     const rescale = Math.exp(m - mNew);
     l = l * rescale + Math.exp(values[j] - mNew);
     m = mNew;

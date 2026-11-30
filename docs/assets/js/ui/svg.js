@@ -135,3 +135,36 @@ export function legend(x, y, items, { gap = 16, size = 12 } = {}) {
   }
   return grp;
 }
+
+/**
+ * Mounts a diagram that re-lays itself out for the width it is given, so text is never scaled below its drawn size.
+ *   mountDiagram(host, (width) => svgElement)
+ * `build(width)` must return an <svg> whose viewBox width is at most `width` (draw a compact layout for narrow
+ * widths: stack boxes, use fewer columns). The svg is shown at exactly its viewBox size (scale 1), so a 12 px label stays
+ * 12 px. A console.warn names any label that would end up smaller than 12 px. Returns { rebuild(), stop() }.
+ */
+export function mountDiagram(host, build, { minTextPx = 12 } = {}) {
+  let last = -1;
+  const draw = (w) => {
+    const root = build(w);
+    const vb = root.viewBox.baseVal;
+    root.style.width = `${vb.width}px`;
+    root.style.maxWidth = '100%';
+    root.style.height = 'auto';
+    root.style.margin = '0 auto';
+    host.replaceChildren(root);
+    const scale = root.getBoundingClientRect().width / vb.width || 1;
+    for (const t of root.querySelectorAll('text')) {
+      const px = parseFloat(t.getAttribute('font-size')) * scale;
+      if (px < minTextPx - 0.01) console.warn(`mountDiagram: label "${t.textContent}" is ${px.toFixed(1)}px (< ${minTextPx}px) at width ${w}`);
+    }
+  };
+  const ro = new ResizeObserver(() => {
+    const w = Math.floor(host.getBoundingClientRect().width);
+    if (w <= 0 || w === last) return;
+    last = w;
+    draw(w);
+  });
+  ro.observe(host);
+  return { rebuild() { if (last > 0) draw(last); }, stop() { ro.disconnect(); } };
+}
