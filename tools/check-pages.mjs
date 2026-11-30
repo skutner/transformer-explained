@@ -5,8 +5,8 @@
 //
 //   node tools/check-pages.mjs <base-url|local> [--sizes all|phone|tablet|desktop|WxH,...]
 //        [--lang en|ro|all] [--theme light|dark|all] [--only <id,...>] [--screens <dir>] [--no-screens]
-//        [--include-dev] [--root <dir>] [--pages a.html,b.html] [--no-resize]
-//        [--jobs N] [--report <file>]
+//        [--include-dev] [--root <dir>] [--pages a.html,b.html] [--no-resize] [--no-motion]
+//        [--quiet <ms>] [--playground-pages a.html,b.html] [--jobs N] [--report <file>]
 //
 // `local` starts tools/serve.mjs in-process on a free port and serves --root
 // (default docs/). With --pages the page list is given explicitly (used by
@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CdpClient, launchChrome } from './lib/cdp.mjs';
-import { blurAndTop, elementCenter, layoutNow, probe, regionState, tabProbe } from './lib/page-probe.mjs';
+import { blurAndTop, elementCenter, hasCheck, layoutNow, openAllDetails, probe, regionState, tabProbe } from './lib/page-probe.mjs';
 import { DEFAULT_ROOT, startServer } from './serve.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -40,14 +40,22 @@ export const SIZES = [
 export const NOT_CHECKED = [
   'Nothing interactive under the safe-area insets: Chrome headless has no safe areas, so this cannot be checked here.',
   'Real iPhone Safari (toolbar, keyboard, ProMotion, Add to Home Screen) and WebKit/Firefox rendering; this is Chrome only.',
-  'Text drawn inside <canvas> (heatmaps, plots): its size cannot be read from the DOM. Only DOM text and SVG <text> are measured.',
+  'Text drawn inside <canvas> (heatmaps, plots) and text baked into images: its size cannot be read from the DOM.',
+  'Text inside iframes and closed shadow roots (only the main document and open shadow roots are walked). Rotated text is measured with an area-based scale, which can be off by up to 1.4x at 45 degrees.',
+  'Pseudo-element content that is an image or an icon-font glyph is measured like text (a glyph counts as a character); content set with counters is read as its computed string.',
   'Colour contrast, hover tooltips, keyboard shortcuts, wheel/drag/pinch gestures, and playground behaviour other than what a page reports through window.__check.run().',
   'Links set inline in running prose (display inline, in a p/li/td/dd/blockquote/figcaption/summary that has other text outside links) are exempt from 44 x 44; every other link counts as a touch control. Links are not required to show a focus ring or to be listed in the Tab walk.',
-  'Widgets inside [hidden] panels or closed <details> are not required to be mounted.',
+  'role=menuitem and role=option controls are measured for size but not required to be Tab stops (composite widgets use a roving tabindex).',
+  'Widgets and controls inside [hidden] panels (inactive tabs) are skipped on purpose. Closed <details> are opened once per layout group (440x956, 820x1180, 1440x900) and measured then; other sizes see them closed.',
+  'Clipping: only horizontal clipping by overflow hidden/clip containers is checked; deliberate truncation (text-overflow: ellipsis), SVG, canvas, images and form controls are exempt, and a 1-2 px box (visually hidden text) is ignored.',
+  'Late events: errors, DOM changes and window.__check that appear later than the quiet period (--quiet, default 2 s; 500 ms on the sizes after the first) are not seen.',
   'How the menu sheet closes: the contract does not say, so closing is attempted with Escape but not asserted.',
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const DEFAULT_QUIET_MS = 2000; // fixed quiet period before reading errors and measuring (--quiet)
+const DETAIL_SIZES = ['440x956', '820x1180', '1440x900']; // one size per layout group opens every <details>
 
 function layoutForWidth(w) { return w < 700 ? 'phone' : w < 1100 ? 'tablet' : 'desktop'; }
 const sizeLabel = (s) => `${s.w}x${s.h}`;
@@ -101,9 +109,13 @@ function parseLangs(arg = 'all') {
   return l;
 }
 
-/** Page list from --pages, or from chapters.js (home only when that file does not exist). */
-async function resolvePages({ root, pagesArg, only, includeDev, log }) {
+/**
+ * Page list from --pages, or from chapters.js (home only when that file does not exist).
+ * Returns { pages, playgrounds } where playgrounds is the set of files that must define window.__check.
+ */
+async function resolvePages({ root, pagesArg, only, includeDev, playgroundFiles, log }) {
   let pages;
+  const playgrounds = new Set(playgroundFiles || []);
   if (pagesArg && pagesArg.length) {
     pages = pagesArg.map((file) => ({ id: basename(file).replace(/\.[^.]+$/, ''), file }));
   } else {
@@ -114,17 +126,23 @@ async function resolvePages({ root, pagesArg, only, includeDev, log }) {
     } else {
       const mod = await import(`${pathToFileURL(chaptersFile).href}?t=${Date.now()}`);
       const ready = (list) => (list || []).filter((p) => p.status === 'ready');
-      pages = [mod.HOME, ...ready(mod.CHAPTERS), ...ready(mod.PLAYGROUNDS)].filter(Boolean);
+      const play = ready(mod.PLAYGROUNDS);
+      for (const p of play) playgrounds.add(p.file);
+      pages = [mod.HOME, ...ready(mod.CHAPTERS), ...play].filter(Boolean);
       if (includeDev) pages.push(...(mod.DEV_PAGES || []));
       pages = pages.map((p) => ({ id: p.id, file: p.file }));
     }
   }
   if (only && only.length) {
+    const known = pages.map((p) => p.id);
+    const unknown = only.filter((id) => !known.includes(id));
+    if (unknown.length) {
+      throw new Error(`--only: unknown page id${unknown.length > 1 ? 's' : ''} ${unknown.join(', ')} (known: ${known.join(', ')}; planned chapters are skipped and dev pages need --include-dev)`);
+    }
     pages = pages.filter((p) => only.includes(p.id));
-    if (!pages.length) throw new Error(`--only ${only.join(',')} matched no page`);
   }
   if (!pages.length) throw new Error('no pages to check');
-  return pages;
+  return { pages, playgrounds };
 }
 
 function pageUrl(base, file, lang) {
@@ -154,39 +172,70 @@ async function applyMedia(s, { theme = 'light', reduceMotion = false } = {}) {
   });
 }
 
-function attachCollector(s) {
-  const c = { console: [], exceptions: [], failed: [], reqs: new Map() };
+// Everything the page, its workers and its frames report goes into one collector.
+function makeCollector() {
+  return { console: [], exceptions: [], failed: [], netLog: [], reqs: new Map(), inflight: new Set(), lastNet: Date.now() };
+}
+
+function listen(client, sid, c) {
+  const on = (m, fn) => client.on(m, fn, sid);
+  const key = (id) => id; // request ids are unique per browser; a request may start in one session and finish in another
   const argText = (a) => (a.value !== undefined ? String(a.value) : a.description || a.type);
-  s.on('Runtime.consoleAPICalled', (p) => {
+  on('Runtime.consoleAPICalled', (p) => {
     if (p.type === 'error' || p.type === 'assert') c.console.push((p.args || []).map(argText).join(' ').slice(0, 300));
   });
-  // Network errors also show up here with source "network"; the Network domain reports them below.
-  s.on('Log.entryAdded', ({ entry }) => {
-    if (entry.level === 'error' && entry.source !== 'network') c.console.push(`${entry.source}: ${entry.text}`.slice(0, 300));
+  // Network errors also show up here with source "network"; they are matched against the Network events at the end.
+  on('Log.entryAdded', ({ entry }) => {
+    if (entry.level !== 'error') return;
+    if (entry.source === 'network') c.netLog.push({ url: entry.url || '', text: entry.text });
+    else c.console.push(`${entry.source}: ${entry.text}`.slice(0, 300));
   });
-  s.on('Runtime.exceptionThrown', ({ exceptionDetails: d }) => {
+  on('Runtime.exceptionThrown', ({ exceptionDetails: d }) => {
     const desc = d.exception && d.exception.description ? d.exception.description.split('\n')[0] : d.text;
     c.exceptions.push(`${desc}${d.url ? ` (${d.url}:${d.lineNumber + 1})` : ''}`.slice(0, 300));
   });
-  s.on('Network.requestWillBeSent', (p) => { c.reqs.set(p.requestId, p.request.url); });
-  s.on('Network.responseReceived', (p) => {
+  on('Network.requestWillBeSent', (p) => {
+    c.reqs.set(key(p.requestId), p.request.url);
+    c.inflight.add(key(p.requestId));
+    c.lastNet = Date.now();
+  });
+  on('Network.responseReceived', (p) => {
     if (p.response.status >= 400 && !/^(data|blob):/.test(p.response.url)) c.failed.push(`HTTP ${p.response.status} ${p.response.url}`);
   });
-  s.on('Network.loadingFailed', (p) => {
+  on('Network.loadingFinished', (p) => { c.inflight.delete(key(p.requestId)); c.lastNet = Date.now(); });
+  on('Network.loadingFailed', (p) => {
+    c.inflight.delete(key(p.requestId));
+    c.lastNet = Date.now();
     if (p.canceled) return;
-    c.failed.push(`${p.errorText} ${c.reqs.get(p.requestId) || ''}`.trim());
+    c.failed.push(`${p.errorText} ${c.reqs.get(key(p.requestId)) || ''}`.trim());
   });
-  s.on('Page.javascriptDialogOpening', () => { s.send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {}); });
-  return c;
+  on('Page.javascriptDialogOpening', () => { client.send('Page.handleJavaScriptDialog', { accept: true }, sid).catch(() => {}); });
+}
+
+// Workers (and frames in other processes) start paused; hook them up, then let them run.
+async function autoAttach(client, sid, c) {
+  const params = { autoAttach: true, waitForDebuggerOnStart: true, flatten: true };
+  client.on('Target.attachedToTarget', async ({ sessionId }) => {
+    try {
+      listen(client, sessionId, c);
+      await Promise.allSettled(['Network.enable', 'Runtime.enable', 'Log.enable'].map((m) => client.send(m, {}, sessionId)));
+      await client.send('Target.setAutoAttach', params, sessionId).catch(() => {});
+    } finally {
+      client.send('Runtime.runIfWaitingForDebugger', {}, sessionId).catch(() => {});
+    }
+  }, sid);
+  await client.send('Target.setAutoAttach', params, sid);
 }
 
 async function openPage(client, size, media) {
   const s = await client.newPage();
-  const c = attachCollector(s);
+  const c = makeCollector();
+  listen(client, s.sessionId, c);
   await s.send('Page.enable');
   await s.send('Runtime.enable');
   await s.send('Log.enable');
   await s.send('Network.enable');
+  await autoAttach(client, s.sessionId, c);
   await s.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await applySize(s, size);
   await applyMedia(s, media);
@@ -213,6 +262,20 @@ async function navigate(s, url) {
   await sleep(300);
   // The shell sets data-layout from a module script; give it a moment.
   await waitUntil(() => s.evaluate('!!document.documentElement.dataset.layout'), 1500, 100);
+}
+
+// Errors and DOM changes can arrive after load: wait a fixed quiet period, and until no request has been
+// in flight for 500 ms, before anything is read or measured.
+async function waitQuiet(c, quietMs) {
+  if (!quietMs) return;
+  const start = Date.now();
+  for (;;) {
+    const now = Date.now();
+    const idle = c.inflight.size === 0 && now - c.lastNet >= 500;
+    if (now - start >= quietMs && idle) return;
+    if (now - start > quietMs + 8000) return; // never wait forever for a chatty page
+    await sleep(100);
+  }
 }
 
 async function screenshot(s, size, file) {
@@ -249,17 +312,48 @@ async function tap(s, sel) {
 
 const list = (items, n = 4) => items.slice(0, n).join('; ') + (items.length > n ? `; ... (+${items.length - n} more)` : '');
 
+// Record an assertion. With `merge`, a second measurement (taken with every <details> open) is folded into the
+// assertion of the same name: it fails if either measurement failed.
+function makeAdd(assertions) {
+  return (name, ok, detail = '', tag = '') => {
+    const prev = tag ? assertions.find((a) => a.name === name) : null;
+    if (prev) {
+      if (!ok && !prev.detail.includes(detail)) {
+        prev.ok = false;
+        prev.detail = [prev.detail, `${tag} ${detail}`].filter(Boolean).join(' | ');
+        delete prev.info;
+      } else if (!ok) { prev.ok = false; }
+      return;
+    }
+    assertions.push({ name, ok: !!ok, detail: ok ? '' : `${tag ? `${tag} ` : ''}${detail}`, ...(ok && detail ? { info: detail } : {}) });
+  };
+}
+
+function hscrollAssertion(add, m, size, tag) {
+  const limit = Math.min(m.innerWidth, size.w);
+  const over = m.scrollWidth > limit + 1;
+  let detail = `scrollWidth ${m.scrollWidth} vs viewport ${limit}`;
+  if (m.innerWidth !== size.w) detail += ` (the browser widened the layout viewport to ${m.innerWidth} because content overflows)`;
+  add('no-hscroll', !over, detail, tag);
+}
+
+function textAssertions(add, m, tag) {
+  add('min-font-size', m.smallText.length === 0,
+    list(m.smallText.map((t) => `${t.el} ${t.size}px "${t.text}"`)) + ` (${m.textElements} text elements measured)`, tag);
+  add('input-font-size', m.inputBad.length === 0, `inputs under 16 px (Safari zooms in on them): ${list(m.inputBad)}`, tag);
+  add('clipped-overflow', m.clipped.length === 0, list(m.clipped), tag);
+}
+
+function touchAssertion(add, m, tag) {
+  add('touch-targets', m.touchBad.length === 0, `${m.touchBad.length} of ${m.interactive.length} controls and links under 44x44: ${list(m.touchBad)}`, tag);
+}
+
 function layoutAssertions(add, m, size) {
   const expected = layoutForWidth(size.w);
   if (m.innerWidth === size.w) {
     add('layout', m.layout === expected, `data-layout is ${JSON.stringify(m.layout)}, expected "${expected}" for width ${m.innerWidth}`);
   } // else: the viewport was widened by overflowing content; no-hscroll reports the cause.
-
-  const limit = Math.min(m.innerWidth, size.w);
-  const over = m.scrollWidth > limit + 1;
-  let detail = `scrollWidth ${m.scrollWidth} vs viewport ${limit}`;
-  if (m.innerWidth !== size.w) detail += ` (the browser widened the layout viewport to ${m.innerWidth} because content overflows)`;
-  add('no-hscroll', !over, detail);
+  hscrollAssertion(add, m, size);
 
   const r = m.regions;
   const problems = [];
@@ -279,10 +373,13 @@ function layoutAssertions(add, m, size) {
     if (r.outline.visible !== want) problems.push(`#page-outline should be ${want ? 'visible' : 'hidden'} at ${size.w}`);
   }
   add('regions', problems.length === 0, problems.join('; '));
+  add('no-overlap', m.overlaps.length === 0, list(m.overlaps));
+}
 
-  add('no-overlap', !m.overlap, m.overlap ? `#site-content overlaps #site-sidebar by ${m.overlap.w}x${m.overlap.h}` : '');
-  add('min-font-size', m.smallText.length === 0,
-    list(m.smallText.map((t) => `${t.el} ${t.size}px "${t.text}"`)) + ` (${m.textElements} text elements measured)`);
+function pageAssertions(add, m, lang) {
+  add('language', m.dataLang === lang && m.htmlLang === lang,
+    `html[data-lang] is ${JSON.stringify(m.dataLang)} and html[lang] is ${JSON.stringify(m.htmlLang)}, expected "${lang}" for ?lang=${lang}`);
+  add('tex-rendered', m.texFallback === 0, `${m.texFallback} .tex-fallback element(s): a TeX formula failed to render`);
 }
 
 function collectorAssertions(add, c, declaredIcon) {
@@ -290,7 +387,13 @@ function collectorAssertions(add, c, declaredIcon) {
   add('exceptions', c.exceptions.length === 0, list(c.exceptions));
   // Chrome asks for /favicon.ico by itself when a page declares no icon; that is not the page's request.
   const failed = c.failed.filter((f) => declaredIcon || !/^HTTP 404 \S*\/favicon\.ico$/.test(f));
-  add('failed-requests', failed.length === 0, list(failed));
+  // Resource errors the Network events did not report (for example a worker script that never started).
+  for (const n of c.netLog) {
+    if (n.url && c.failed.some((f) => f.includes(n.url))) continue;
+    if (!declaredIcon && /\/favicon\.ico$/.test(n.url)) continue;
+    failed.push(`${n.text}${n.url && !n.text.includes(n.url) ? ` ${n.url}` : ''}`.slice(0, 300));
+  }
+  add('failed-requests', failed.length === 0, list([...new Set(failed)]));
 }
 
 async function keyboardChecks(s, m, add) {
@@ -301,10 +404,18 @@ async function keyboardChecks(s, m, add) {
   const visited = new Set();
   const noRing = [];
   const max = 1500; // plain links, summaries and scrollers are Tab stops too; wrap-around ends the walk
+  let lostFocus = false;
   for (let n = 0; n < max; n++) {
     await pressKey(s, 'Tab', 'Tab', 9);
     const r = await s.call(tabProbe);
-    if (r.i === -2) break; // focus left the document
+    if (r.i === -2) {
+      // Focus left the document, or a live widget replaced the focused element (Chrome then continues from
+      // where it was). Two such stops in a row end the walk.
+      if (lostFocus) break;
+      lostFocus = true;
+      continue;
+    }
+    lostFocus = false;
     if (visited.has(r.i)) break; // wrapped around
     visited.add(r.i);
     if (!r.extra) {
@@ -313,7 +424,9 @@ async function keyboardChecks(s, m, add) {
     }
   }
   const groupReached = new Set([...reached].map((i) => info[i].group).filter(Boolean));
-  const unreached = expected.filter((x) => !reached.has(x.i) && !(x.group && groupReached.has(x.group)));
+  // A control that a live widget removed from the page during the walk cannot be judged.
+  const detached = await s.evaluate('window.__chkEls.map((e) => !e.isConnected)');
+  const unreached = expected.filter((x) => !reached.has(x.i) && !(x.group && groupReached.has(x.group)) && !detached[x.i]);
   add('keyboard-reach', unreached.length === 0,
     `${expected.filter((x) => reached.has(x.i)).length} of ${expected.length} controls reached by Tab` + (unreached.length ? `; not reached: ${list(unreached.map((x) => x.desc))}` : ''));
   add('focus-ring', noRing.length === 0,
@@ -348,12 +461,14 @@ async function pageCheck(s, add) {
 }
 
 // ---------------------------------------------------------------------------
-// One row: page x size x lang
+// One row: page x size x lang x theme
+
+const errText = (e) => (e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : String(e));
 
 async function checkRow(client, ctx, page, size, lang, theme) {
   const t0 = Date.now();
   const assertions = [];
-  const add = (name, ok, detail = '') => assertions.push({ name, ok: !!ok, detail: ok ? '' : detail, ...(ok && detail ? { info: detail } : {}) });
+  const add = makeAdd(assertions);
   const row = { page: page.id, file: page.file, lang, theme, size: sizeLabel(size), group: size.group, assertions };
   const { s, c } = await openPage(client, size, { theme });
   try {
@@ -362,30 +477,56 @@ async function checkRow(client, ctx, page, size, lang, theme) {
     try {
       await navigate(s, url);
     } catch (e) {
-      add('load', false, e.message);
+      if (s.crashed) add('page-crashed', false, s.crashed.message);
+      else add('load', false, e.message);
       return finish(row, assertions, t0);
     }
+    if (ctx.crashAfterLoad) s.send('Page.crash').catch(() => {}); // test hook
+    const claim = ctx.pageCheckRow(page.id, size, lang, theme);
+    const isPlayground = ctx.playgrounds.has(page.file);
+    await waitQuiet(c, ctx.quietFor(size, theme, claim));
+    // A playground must define window.__check; give it time to appear.
+    if (claim && isPlayground) await waitUntil(() => s.call(hasCheck), ctx.playgroundWaitMs, 250);
     const m = await s.call(probe, { w: size.w });
+    pageAssertions(add, m, lang);
     layoutAssertions(add, m, size);
+    textAssertions(add, m);
     add('widgets', m.widgets.bad.length === 0, `${m.widgets.bad.length} of ${m.widgets.total} widgets not mounted: ${list(m.widgets.bad)}`);
-    if (size.touch) {
-      add('touch-targets', m.touchBad.length === 0, `${m.touchBad.length} of ${m.interactive.length} controls and links under 44x44: ${list(m.touchBad)}`);
-    }
+    if (size.touch) touchAssertion(add, m);
     if (ctx.screensDir) {
       const file = join(ctx.screensDir, `${page.id}_${lang}_${theme}_${size.w}x${size.h}.png`);
       try {
         row.screenshot = file;
         row.screenshotScale = await screenshot(s, size, file);
-      } catch (e) { add('screenshot', false, e.message); }
+      } catch (e) { if (!s.crashed) add('screenshot', false, e.message); }
     }
-    if (size.group === 'desktop') await keyboardChecks(s, m, add);
+    // Open every <details> once per layout group and measure what was hidden.
+    let measured = m;
+    if (ctx.detailsRow(size)) {
+      const opened = await s.call(openAllDetails);
+      if (opened > 0) {
+        await sleep(300);
+        const m2 = await s.call(probe, { w: size.w });
+        const tag = '[details open]';
+        hscrollAssertion(add, m2, size, tag);
+        textAssertions(add, m2, tag);
+        if (size.touch) touchAssertion(add, m2, tag);
+        row.detailsOpened = opened;
+        measured = m2;
+      }
+    }
+    if (size.group === 'desktop') await keyboardChecks(s, measured, add);
     else if (layoutForWidth(size.w) !== 'desktop') await menuCheck(s, add);
     else add('menu-opens', true, 'skipped: width is in the desktop layout');
-    if (m.hasCheck && ctx.pageCheckRow(page.id, size, lang, theme)) row.pageCheck = await pageCheck(s, add);
+    if (claim) {
+      if (m.hasCheck) row.pageCheck = await pageCheck(s, add);
+      else if (isPlayground) add('page-check', false, `playground page defines no window.__check.run() (waited ${ctx.playgroundWaitMs / 1000} s)`);
+    }
     collectorAssertions(add, c, m.declaredIcon);
     row.measure = { innerWidth: m.innerWidth, layout: m.layout, controls: m.interactive.length };
   } catch (e) {
-    add('runner', false, e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : String(e));
+    if (s.crashed) add('page-crashed', false, s.crashed.message);
+    else add('runner', false, errText(e));
   } finally {
     await s.close();
   }
@@ -402,13 +543,14 @@ function finish(row, assertions, t0) {
 async function checkResize(client, ctx, page) {
   const t0 = Date.now();
   const assertions = [];
-  const add = (name, ok, detail = '') => assertions.push({ name, ok: !!ok, detail: ok ? '' : detail });
+  const add = makeAdd(assertions);
   const desktop = SIZES.find((x) => sizeLabel(x) === '1440x900');
   const phone = SIZES.find((x) => sizeLabel(x) === '440x956');
   const row = { page: page.id, file: page.file, lang: ctx.langs[0], theme: 'light', size: 'resize 1440x900>440x956>1440x900', group: 'resize', assertions };
   const { s, c } = await openPage(client, desktop, { theme: 'light' });
   try {
     await navigate(s, pageUrl(ctx.base, page.file, ctx.langs[0]));
+    await waitQuiet(c, ctx.shortQuiet);
     const l0 = await s.call(layoutNow);
     add('resize-start', l0.layout === 'desktop', `data-layout is ${JSON.stringify(l0.layout)} at 1440 wide`);
     await applySize(s, phone);
@@ -423,7 +565,8 @@ async function checkResize(client, ctx, page) {
     await sleep(200);
     collectorAssertions(add, c, await s.evaluate("!!document.querySelector('link[rel~=icon]')"));
   } catch (e) {
-    add('runner', false, e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : String(e));
+    if (s.crashed) add('page-crashed', false, s.crashed.message);
+    else add('runner', false, errText(e));
   } finally {
     await s.close();
   }
@@ -434,7 +577,7 @@ async function checkResize(client, ctx, page) {
 async function checkReducedMotion(client, ctx, page) {
   const t0 = Date.now();
   const assertions = [];
-  const add = (name, ok, detail = '') => assertions.push({ name, ok: !!ok, detail: ok ? '' : detail });
+  const add = makeAdd(assertions);
   const desktop = SIZES.find((x) => sizeLabel(x) === '1440x900');
   const row = { page: page.id, file: page.file, lang: ctx.langs[0], theme: 'light', size: 'reduced-motion 1440x900', group: 'motion', assertions };
   const { s, c } = await openPage(client, desktop, { theme: 'light', reduceMotion: true });
@@ -442,10 +585,11 @@ async function checkReducedMotion(client, ctx, page) {
     await navigate(s, pageUrl(ctx.base, page.file, ctx.langs[0]));
     const on = await s.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches");
     add('reduced-motion-applied', on, 'prefers-reduced-motion: reduce is not in effect');
-    await sleep(300);
+    await waitQuiet(c, ctx.shortQuiet);
     collectorAssertions(add, c, await s.evaluate("!!document.querySelector('link[rel~=icon]')"));
   } catch (e) {
-    add('runner', false, e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : String(e));
+    if (s.crashed) add('page-crashed', false, s.crashed.message);
+    else add('runner', false, errText(e));
   } finally {
     await s.close();
   }
@@ -478,7 +622,8 @@ export async function runChecks(opts) {
   // Cells to run: every size in the first theme, and the dark theme at darkSizes.
   const cells = [];
   for (const theme of themes) for (const size of sizes) if (theme === 'light' || darkSizes.includes(size)) cells.push({ size, theme });
-  const pages = await resolvePages({ root, pagesArg: opts.pages, only: opts.only, includeDev: opts.includeDev, log });
+  const { pages, playgrounds } = await resolvePages({ root, pagesArg: opts.pages, only: opts.only, includeDev: opts.includeDev, playgroundFiles: opts.playgroundPages, log });
+  const quietMs = typeof opts.quiet === 'number' ? opts.quiet : (opts.quietMs ?? DEFAULT_QUIET_MS);
   const screensDir = opts.noScreens ? null : resolve(opts.screens || DEFAULT_SCREENS);
   const reportDir = resolve(opts.screens || DEFAULT_SCREENS);
   mkdirSync(reportDir, { recursive: true });
@@ -502,14 +647,25 @@ export async function runChecks(opts) {
 
     // The page's own __check.run() runs once, in the first row for that page.
     const claimSize = sizes.find((x) => sizeLabel(x) === '1440x900') || sizes[0];
+    // The full quiet wait runs once per page x theme x lang (on the first size, and on the row that runs __check);
+    // other sizes wait a shorter time. <details> are opened once per layout group.
+    const firstSize = {};
+    for (const { size, theme } of cells) if (!firstSize[theme]) firstSize[theme] = sizeLabel(size);
+    const shortQuiet = Math.min(quietMs, 500);
+    const detailLabels = sizes.map(sizeLabel).filter((l) => DETAIL_SIZES.includes(l));
+    if (!detailLabels.length) detailLabels.push(sizeLabel(sizes[0]));
     const ctx = {
-      base, langs, screensDir,
+      base, langs, screensDir, playgrounds, shortQuiet,
+      playgroundWaitMs: opts.playgroundWaitMs ?? 20000,
+      crashAfterLoad: !!opts._crashAfterLoad,
       pageCheckRow: (id, size, lang, theme) => sizeLabel(size) === sizeLabel(claimSize) && lang === langs[0] && theme === themes[0],
+      quietFor: (size, theme, claim) => (quietMs === 0 ? 0 : claim || sizeLabel(size) === firstSize[theme] ? quietMs : shortQuiet),
+      detailsRow: (size) => detailLabels.includes(sizeLabel(size)),
     };
 
     const rows = [];
     const total = pages.length * cells.length * langs.length + (opts.noResize ? 0 : pages.length) + (opts.noMotion ? 0 : pages.length);
-    const progress = process.stderr.isTTY && !opts.quiet;
+    const progress = process.stderr.isTTY && opts.quiet !== true && !opts.noProgress;
     const record = (row) => {
       rows.push(row);
       if (progress) process.stderr.write(`\r[${rows.length}/${total}] ${row.page} ${row.lang} ${row.theme} ${row.size}      `);
@@ -517,16 +673,10 @@ export async function runChecks(opts) {
 
     const tasks = [];
     for (const { size, theme } of cells) {
-      tasks.push(async () => {
-        for (const page of pages) for (const lang of langs) record(await checkRow(client, ctx, page, size, lang, theme));
-      });
+      for (const page of pages) for (const lang of langs) tasks.push(async () => record(await checkRow(client, ctx, page, size, lang, theme)));
     }
-    if (!opts.noResize) {
-      tasks.push(async () => { for (const page of pages) record(await checkResize(client, ctx, page)); });
-    }
-    if (!opts.noMotion) {
-      tasks.push(async () => { for (const page of pages) record(await checkReducedMotion(client, ctx, page)); });
-    }
+    if (!opts.noResize) for (const page of pages) tasks.push(async () => record(await checkResize(client, ctx, page)));
+    if (!opts.noMotion) for (const page of pages) tasks.push(async () => record(await checkReducedMotion(client, ctx, page)));
     const started = Date.now();
     await runPool(tasks, Math.max(1, Number(opts.jobs) || 4));
     if (progress) process.stderr.write('\r' + ' '.repeat(60) + '\r');
@@ -581,7 +731,9 @@ const USAGE = `Usage: node tools/check-pages.mjs <base-url|local> [options]
   --pages a.html,b.html                        explicit page list instead of chapters.js
   --no-resize                                  skip the resize check
   --no-motion                                  skip the reduced-motion row
-  --jobs N                                     parallel sizes (default 4)
+  --quiet <ms>                                 quiet period after load before reading errors and measuring (default 2000; 0 = none)
+  --playground-pages a.html,b.html             with --pages: files that must define window.__check
+  --jobs N                                     parallel browser pages (default 4)
   --report <file>                              JSON report path (default <screens>/report.json)
 "local" serves --root with tools/serve.mjs on a free port.`;
 
@@ -597,6 +749,8 @@ function parseCli(argv) {
       case '--theme': o.theme = val(); break;
       case '--dark-sizes': o.darkSizes = val(); break;
       case '--no-motion': o.noMotion = true; break;
+      case '--quiet': o.quietMs = Number(val()); break;
+      case '--playground-pages': o.playgroundPages = val().split(',').filter(Boolean); break;
       case '--only': o.only = val().split(',').filter(Boolean); break;
       case '--screens': o.screens = val(); break;
       case '--no-screens': o.noScreens = true; break;

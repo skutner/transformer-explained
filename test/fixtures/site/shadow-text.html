@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" data-page="shadow-text">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Text in a shadow root</title>
+  <link rel="stylesheet" href="shell.css">
+  <script type="module" src="shell.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <h1>Text in a shadow root</h1>
+    <div id="host"></div><script>document.getElementById("host").attachShadow({ mode: "open" }).innerHTML = "<p style=\"font-size:9px\">tiny shadow text</p>";</script>
+    <p>The end.</p>
+  </main>
+</body>
+</html>

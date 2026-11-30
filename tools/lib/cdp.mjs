@@ -122,6 +122,7 @@ export class CdpClient {
   static async connect(wsUrl) {
     const c = new CdpClient();
     await c._open(wsUrl);
+    await c.send('Target.setDiscoverTargets', { discover: true }); // Target.targetCrashed needs it
     return c;
   }
 
@@ -171,6 +172,7 @@ export class CdpClient {
       }, timeoutMs);
       this._pending.set(id, {
         method,
+        sessionId: sessionId || '',
         resolve: (v) => { clearTimeout(timer); resolve(v); },
         reject: (e) => { clearTimeout(timer); reject(e); },
       });
@@ -178,6 +180,18 @@ export class CdpClient {
       if (sessionId) msg.sessionId = sessionId;
       this._ws.send(JSON.stringify(msg));
     });
+  }
+
+  /** Reject every in-flight command of one session (used when its renderer crashes). */
+  failSession(sessionId, err) {
+    for (const [id, p] of [...this._pending]) {
+      if (p.sessionId === sessionId) { this._pending.delete(id); p.reject(err); }
+    }
+  }
+
+  /** Forget every handler registered for a session (it is gone). */
+  dropSession(sessionId) {
+    for (const key of [...this._handlers.keys()]) if (key.startsWith(`${sessionId}|`)) this._handlers.delete(key);
   }
 
   on(method, fn, sessionId = '') {
@@ -192,7 +206,9 @@ export class CdpClient {
     const { browserContextId } = await this.send('Target.createBrowserContext', { disposeOnDetach: true });
     const { targetId } = await this.send('Target.createTarget', { url: 'about:blank', browserContextId });
     const { sessionId } = await this.send('Target.attachToTarget', { targetId, flatten: true });
-    return new PageSession(this, sessionId, targetId, browserContextId);
+    const page = new PageSession(this, sessionId, targetId, browserContextId);
+    page._watchCrash();
+    return page;
   }
 
   async close() {
@@ -207,19 +223,38 @@ export class PageSession {
     this.sessionId = sessionId;
     this.targetId = targetId;
     this.browserContextId = browserContextId;
+    this.crashed = null;
+    this._waiters = new Set();
   }
 
-  send(method, params = {}, timeoutMs) { return this.client.send(method, params, this.sessionId, timeoutMs); }
+  _watchCrash() {
+    const crash = () => {
+      if (this.crashed) return;
+      this.crashed = new Error('page crashed (the renderer process terminated)');
+      this.client.failSession(this.sessionId, this.crashed);
+      for (const w of [...this._waiters]) w(this.crashed);
+    };
+    this._offs = [
+      this.client.on('Inspector.targetCrashed', crash, this.sessionId),
+      this.client.on('Target.targetCrashed', (p) => { if (p.targetId === this.targetId) crash(); }),
+    ];
+  }
+
+  send(method, params = {}, timeoutMs) {
+    if (this.crashed) return Promise.reject(this.crashed);
+    return this.client.send(method, params, this.sessionId, timeoutMs);
+  }
   on(method, fn) { return this.client.on(method, fn, this.sessionId); }
 
   /** Resolves with the event params once the event fires (optionally filtered). */
   waitFor(method, { timeoutMs = 30000, filter } = {}) {
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { off(); reject(new Error(`timeout waiting for ${method}`)); }, timeoutMs);
-      const off = this.on(method, (p) => {
-        if (filter && !filter(p)) return;
-        clearTimeout(timer); off(); resolve(p);
-      });
+      const done = (fn, v) => { clearTimeout(timer); off(); this._waiters.delete(fail); fn(v); };
+      const fail = (e) => done(reject, e);
+      const timer = setTimeout(() => fail(new Error(`timeout waiting for ${method}`)), timeoutMs);
+      const off = this.on(method, (p) => { if (!filter || filter(p)) done(resolve, p); });
+      this._waiters.add(fail);
+      if (this.crashed) fail(this.crashed);
     });
   }
 
@@ -239,8 +274,10 @@ export class PageSession {
   }
 
   async close() {
+    for (const off of this._offs || []) off();
     try { await this.client.send('Target.closeTarget', { targetId: this.targetId }, undefined, 5000); } catch { /* gone */ }
     try { await this.client.send('Target.disposeBrowserContext', { browserContextId: this.browserContextId }, undefined, 5000); } catch { /* gone */ }
+    this.client.dropSession(this.sessionId);
   }
 }
 

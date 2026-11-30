@@ -203,7 +203,7 @@ The `where-strip` stage is one of `text, tokens, embeddings, attention, mlp, nor
 **Components** (`docs/assets/js/ui/`; read a component's source before using it):
 - `svg.js`: `mountDiagram(host, build)` draws a diagram at the width it is given. `build(width)` returns an `svg(...)`; never let a viewBox scale text below 12 px; give narrow widths a stacked layout. Helpers: `svg, el, g, line, rect, circle, path, label, box(x,y,w,h,{kind,text,sub}), dot, arrow, curve, stream, legend`. `KINDS` are the semantic role colors (`token, embed, query, key, value, attn, mlp, norm, residual, forward, backward, param`).
 - `controls.js`: `slider({label,min,max,step,value,format,onInput,onChange})`, `toggle({label,checked,onChange})`, `segmented({label,options,value,onChange})`, `button({label,onClick,variant,icon})`. Each returns an element.
-- `heatmap.js`: `new Heatmap(container, {rows, cols, values, rowLabels, colLabels, diverging, format, …})`, with `.update(values, {min,max})`, `.setOptions`, `.destroy()`. NaN and ±Infinity values are drawn as masked cells.
+- `heatmap.js`: `new Heatmap(container, {rows, cols, values, rowLabels, colLabels, diverging, format, focusable, …})`; `focusable: false` for thin strips that have a table view, with `.update(values, {min,max})`, `.setOptions`, `.destroy()`. NaN and ±Infinity values are drawn as masked cells.
 - `plot.js`: `new LinePlot(container, {series, xLabel, yLabel})`, with `.push(seriesId, x, y)`, `.setSeries`, `.clear`, `.destroy`.
 - `tooltip.js`: `attachTooltip(el, getContent)`, `showTooltipAt(x, y, content, key)`, `hideTooltip(key)`.
 - `detail-panel.js`: `openDetail({title, content, opener, onClose})`. Always pass `opener`.

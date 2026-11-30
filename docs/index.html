@@ -16,55 +16,101 @@
   <link rel="icon" href="icons/icon-512.png" sizes="512x512" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/widgets/home.css">
   <script type="module" src="assets/js/ui/page.js"></script>
+  <script type="module" src="assets/js/widgets/home.js"></script>
 </head>
 <body>
   <main id="site-content">
     <article class="chapter home">
       <h1 data-i18n="home-title" lang="en">How a transformer works</h1>
-      <h1 data-i18n="home-title" lang="ro">Cum funcționează un transformer</h1>
 
       <div class="lead" data-i18n="home-lead" lang="en">
         <p>A language model does one simple thing: it reads some text and guesses the next piece. Everything else, from chat to code, is that one guess repeated.</p>
-      </div>
-      <div class="lead" data-i18n="home-lead" lang="ro">
-        <p>Un model de limbaj face un singur lucru simplu: citește un text și ghicește următoarea bucată. Tot restul, de la chat la cod, este acel ghici repetat.</p>
       </div>
 
       <div data-i18n="home-intro" lang="en">
         <p>Take the sentence “The cat sat on the mat.” Hide the last word. A model sees “The cat sat on the” and gives every possible next piece a probability. “mat” gets a high one.</p>
         <p>This site opens that box, one step at a time. Each chapter has a short story, a picture you can play with, and a fold-out box for the exact math. The numbers you see come from real code running in your browser.</p>
       </div>
-      <div data-i18n="home-intro" lang="ro">
-        <p>Ia propoziția „Pisica stă pe covor.” Ascunde ultimul cuvânt. Un model vede „Pisica stă pe” și dă fiecărei posibile bucăți următoare o probabilitate. „covor” primește una mare.</p>
-        <p>Acest site deschide cutia, pas cu pas. Fiecare capitol are o poveste scurtă, o imagine cu care te poți juca și o casetă pliabilă pentru matematica exactă. Numerele pe care le vezi vin din cod real care rulează în browserul tău.</p>
+
+      <h2 data-i18n="home-h-predict" lang="en">Predict the next token</h2>
+
+      <div data-i18n="home-predict-1" lang="en">
+        <p>You have met this idea before. When your phone suggests the next word as you type, it is guessing what comes next. A large language model (LLM) does the same thing, with far more skill. Then it goes one step further: it adds its guess to the text and guesses again. A whole answer is built this way, one small piece at a time.</p>
+        <p>Those pieces are called <strong>tokens</strong>. A token is a short chunk of text: often a whole word, sometimes part of a word, sometimes just a space or a comma. Every token the model knows has a number, its <strong>id</strong>. The model does not work with letters. It works with a list of ids.</p>
+        <p>The model’s answer is not one word. It is a <strong>probability</strong> for every token it knows: a number from 0% to 100% that says how likely that token is to come next. All the probabilities together add up to 100%.</p>
       </div>
 
-      <h2 data-i18n="home-pipeline-h" lang="en">The whole trip in one picture</h2>
-      <h2 data-i18n="home-pipeline-h" lang="ro">Tot drumul într-o singură imagine</h2>
+      <div class="widget" data-widget="home-predict"></div>
 
-      <div class="widget" data-widget="home-pipeline">
-        <ol class="pipeline">
-          <li class="k-token"><span data-i18n="home-p1" lang="en">Text<small>“The cat sat on the”</small></span><span data-i18n="home-p1" lang="ro">Text<small>„Pisica stă pe”</small></span></li>
-          <li class="k-token"><span data-i18n="home-p2" lang="en">Tokens<small>pieces of text, as numbers</small></span><span data-i18n="home-p2" lang="ro">Tokeni<small>bucăți de text, ca numere</small></span></li>
-          <li class="k-embed"><span data-i18n="home-p3" lang="en">Embeddings<small>each token becomes a vector</small></span><span data-i18n="home-p3" lang="ro">Embeddings<small>fiecare token devine un vector</small></span></li>
-          <li class="k-attn"><span data-i18n="home-p4" lang="en">Attention<small>words look at earlier words</small></span><span data-i18n="home-p4" lang="ro">Atenție<small>cuvintele se uită la cele dinainte</small></span></li>
-          <li class="k-mlp"><span data-i18n="home-p5" lang="en">MLP<small>each position thinks on its own</small></span><span data-i18n="home-p5" lang="ro">MLP<small>fiecare poziție gândește singură</small></span></li>
-          <li class="k-token"><span data-i18n="home-p6" lang="en">Next token<small>“mat” gets the top probability</small></span><span data-i18n="home-p6" lang="ro">Următorul token<small>„covor” primește probabilitatea cea mai mare</small></span></li>
+      <div data-i18n="home-predict-2" lang="en">
+        <p>This model is tiny. It has about <span data-value="home-params">…</span> numbers inside it and knows <span data-value="home-vocab">…</span> tokens. Many modern LLMs have billions of numbers and a vocabulary of tens of thousands of tokens or more.</p>
+        <p>We trained it, with the same engine you will meet in the chapters, on a small made-up text of simple English and Romanian sentences. In that text cats usually sit on mats, so after “The cat sat on the” the model gives “mat” about <span data-value="home-p-mat">…</span>. That is a habit of one little text, not a fact about cats. A real LLM learns from a huge amount of text written by people, so its habits are much richer.</p>
+      </div>
+
+      <h2 data-i18n="home-h-machine" lang="en">The whole machine in one picture</h2>
+
+      <div data-i18n="home-machine-1" lang="en">
+        <p>Now let us open the box. The picture below runs the same tiny model on any text you type. Follow the numbered steps: they light up in order. Try the example buttons, or press “Add the top token” to make the model write, one token at a time.</p>
+      </div>
+
+      <div class="widget" data-widget="home-pipeline"></div>
+
+      <div data-i18n="home-machine-2" lang="en">
+        <p>What each step does:</p>
+        <ol class="home-steps">
+          <li><strong>Text.</strong> The characters you typed.</li>
+          <li><strong>Tokens and vectors.</strong> The text is cut into tokens, and each token is replaced by its id. A fixed list of pieces, made before the model is trained, decides where the cuts go. Then each id picks one row of a table of numbers that the model learned. The row is a <strong>vector</strong>: a list of <span data-value="home-dmodel">…</span> numbers, also called an <strong>embedding</strong>. In the picture every number is a colored cell. At this point the vector depends only on its token, not on the tokens around it.</li>
+          <li><strong>Transformer blocks.</strong> The vectors pass through <span data-value="home-layers">…</span> blocks, one after the other. A block has two parts. <strong>Attention</strong> lets each token look at the tokens before it, and at itself, and gather what it needs. The <strong>MLP</strong> (multi-layer perceptron) is a small network that works on each token’s vector on its own. Each part adds its result to the vector instead of replacing it.</li>
+          <li><strong>Probabilities.</strong> The last token’s vector is turned into one score for every token the model knows, and the scores are turned into probabilities that add up to 100%. Only the last token’s vector is used for this, but attention has already mixed the information of the earlier tokens into it.</li>
+          <li><strong>Pick one and add it.</strong> One token is chosen and added to the text, and the loop runs again with the longer text. The button picks the most likely token. Chatbots usually pick at random, weighted by the probabilities, so the same question can get different answers.</li>
         </ol>
-        <p class="widget-caption" data-i18n="home-p-cap" lang="en">Attention and the MLP repeat many times, one block after another. This picture is a placeholder; the animated version comes with the first chapters.</p>
-        <p class="widget-caption" data-i18n="home-p-cap" lang="ro">Atenția și MLP se repetă de mai multe ori, bloc după bloc. Imaginea este provizorie; versiunea animată vine odată cu primele capitole.</p>
+        <p>This model reads at most <span data-value="home-ctx">…</span> tokens at once. That limit is called its <strong>context window</strong>. Real models read many thousands of tokens at once.</p>
       </div>
 
-      <h2 data-i18n="home-where-h" lang="en">Where to start</h2>
-      <h2 data-i18n="home-where-h" lang="ro">De unde începi</h2>
+      <h2 data-i18n="home-h-learn" lang="en">How it learns</h2>
 
-      <div class="cards">
-        <div class="card"><h3 data-i18n="home-c1-h" lang="en">Part I · From text to numbers</h3><h3 data-i18n="home-c1-h" lang="ro">Partea I · De la text la numere</h3><p data-i18n="home-c1-p" lang="en">Tokenization and embeddings. Coming soon.</p><p data-i18n="home-c1-p" lang="ro">Tokenizarea și embeddings. În curând.</p></div>
-        <div class="card"><h3 data-i18n="home-c2-h" lang="en">Part II · The forward pass</h3><h3 data-i18n="home-c2-h" lang="ro">Partea II · Trecerea înainte</h3><p data-i18n="home-c2-p" lang="en">Attention, position, the MLP, normalization. Coming soon.</p><p data-i18n="home-c2-p" lang="ro">Atenția, poziția, MLP, normalizarea. În curând.</p></div>
-        <div class="card"><h3 data-i18n="home-c3-h" lang="en">Playground · Toy step-through</h3><h3 data-i18n="home-c3-h" lang="ro">Teren de joacă · Modelul-jucărie</h3><p data-i18n="home-c3-p" lang="en">Every number visible. Coming soon.</p><p data-i18n="home-c3-p" lang="ro">Fiecare număr vizibil. În curând.</p></div>
-        <div class="card"><h3 data-i18n="home-c4-h" lang="en">Playground · Tiny GPT</h3><h3 data-i18n="home-c4-h" lang="ro">Teren de joacă · GPT în miniatură</h3><p data-i18n="home-c4-p" lang="en">Train a small model in your browser. Coming soon.</p><p data-i18n="home-c4-p" lang="ro">Antrenează un model mic în browser. În curând.</p></div>
+      <div data-i18n="home-learn-1" lang="en">
+        <p>At the start, the model’s numbers are random, so its guesses are nonsense. Learning means changing the numbers, a little at a time, so that the guesses get better. Take a piece of training text, hide the next token, and run this loop:</p>
       </div>
+
+      <div class="widget" data-widget="home-learn-loop"></div>
+
+      <div data-i18n="home-learn-2" lang="en">
+        <ol class="home-steps">
+          <li><strong>Forward.</strong> Run the model on the text and get its probabilities for the next token. This is what you saw above.</li>
+          <li><strong>Loss.</strong> Look at the token that really came next in the training text. The <strong>loss</strong> is one number that says how surprised the model was: small when it gave that token a high probability, large when it gave it a low one. For example, if the real next token is “mat” and the model gave it <span data-value="home-p-mat1">…</span>, the loss is <span data-value="home-loss-mat">…</span>. If it had given it only <span data-value="home-p-low">…</span>, the loss would be <span data-value="home-loss-low">…</span>.</li>
+          <li><strong>Backward.</strong> Work out, for every number inside the model, whether making it a little bigger or a little smaller would lower the loss, and by how much. This tells us who is to blame for the mistake. It is called the <strong>backward pass</strong> because the work runs from the loss back through the model.</li>
+          <li><strong>Update.</strong> Nudge every number a small step in the direction that lowers the loss. A rule called the <strong>optimizer</strong> decides how big the steps are.</li>
+        </ol>
+        <p>Then do it again with the next piece of text. Real models repeat this loop for many thousands of steps, each on a large batch of text. Each step changes the numbers only a little, but the changes add up. The tiny model on this page learned with the same four steps.</p>
+      </div>
+
+      <h2 data-i18n="home-h-read" lang="en">How to read this site</h2>
+
+      <div data-i18n="home-read" lang="en">
+        <ul>
+          <li><strong>Story first, math second.</strong> Each chapter starts with a short story in plain words and a picture you can play with. The exact equations sit in closed “Math details” boxes. You can skip them and still follow everything.</li>
+          <li><strong>Real numbers.</strong> The numbers in the text and in the pictures are computed by code running in your browser, with a small engine written for this site. None of them is typed by hand.</li>
+          <li><strong>One running example.</strong> Most chapters follow the same sentence, “The cat sat on the mat.”, on its way from text to prediction. A strip at the top of each chapter shows where we are on that way.</li>
+          <li><strong>Playgrounds.</strong> Two pages for experiments: a toy model where every number is visible, and a small GPT that you train in your browser.</li>
+          <li><strong>Two languages.</strong> Switch between English and Romanian in the menu. On a keyboard, press <kbd>/</kbd> to find a chapter.</li>
+          <li><strong>Sources.</strong> Each chapter ends with the papers it is based on.</li>
+        </ul>
+      </div>
+
+      <h2 data-i18n="home-h-chapters" lang="en">Chapters</h2>
+
+      <div data-i18n="home-chapters" lang="en">
+        <p>Six parts, in the order we suggest reading them. A chapter marked “coming soon” is still being written.</p>
+      </div>
+
+      <div class="wide home-parts" id="home-parts"></div>
+
+      <h3 class="home-sub" data-i18n="home-h-play" lang="en">Playgrounds</h3>
+
+      <div class="wide home-play" id="home-play"></div>
     </article>
   </main>
 </body>

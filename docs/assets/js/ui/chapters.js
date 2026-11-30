@@ -17,13 +17,17 @@ export const PARTS = [
   { n: 6, numeral: 'VI', title: { en: 'After pretraining', ro: 'După preantrenare' } },
 ];
 
+// Chapters whose pages exist and pass the checks. The coordinator adds an id
+// here when a chapter is done; every other chapter shows as "coming soon".
+export const READY = new Set(['ch01', 'ch02']);
+
 const c = (num, part, slug, en, ro) => ({
   id: 'ch' + String(num).padStart(2, '0'),
   num,
   file: `chapters/${String(num).padStart(2, '0')}-${slug}.html`,
   part,
   title: { en, ro },
-  status: 'planned',
+  status: READY.has('ch' + String(num).padStart(2, '0')) ? 'ready' : 'planned',
 });
 
 export const CHAPTERS = [

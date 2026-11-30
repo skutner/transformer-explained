@@ -59,7 +59,7 @@ export class CharTokenizer {
 // Tie rule (so training is deterministic): when two pairs are equally
 // frequent, the pair with the smaller (first id, second id) wins.
 
-const PIECE = /\p{L}+| \p{L}+|\p{N}+| \p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu;
+export const PIECE = /\p{L}+| \p{L}+|\p{N}+| \p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu;
 const PAIR_KEY = 65536; // pair (a, b) is counted under the number a * PAIR_KEY + b
 
 const utf8Encoder = new TextEncoder();

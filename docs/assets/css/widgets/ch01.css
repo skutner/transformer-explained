@@ -1,0 +1,138 @@
+/* Chapter 1 widgets: token boxes, token cards, pair bars, vocabulary chips, byte cards.
+   Everything uses the shared tokens; the hues of the token boxes are the site's categorical palette, mixed into
+   the surface so the ink text stays readable in light and dark. Boundaries are borders too: color is never the only cue. */
+
+.c1-h0 { --c: var(--series-1); }
+.c1-h1 { --c: var(--series-2); }
+.c1-h2 { --c: var(--series-3); }
+.c1-h3 { --c: var(--series-5); }
+.c1-h4 { --c: var(--series-7); }
+.c1-h5 { --c: var(--series-4); }
+
+/* ---------- Text fields ---------- */
+.c1-area, .c1-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0.25rem 0 var(--space-3);
+  padding: 0.55rem 0.7rem;
+  font: 16px/1.45 var(--font-mono);
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+}
+.c1-area { min-height: 44px; resize: vertical; }
+.c1-input { min-height: 44px; }
+.c1-area:focus-visible, .c1-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.widget .c1-controls { margin: 0 0 var(--space-3); }
+.widget .c1-presets { margin: 0 0 var(--space-3); gap: var(--space-2); }
+.btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.btn[aria-disabled="true"]:hover { background: var(--surface); }
+.btn-primary[aria-disabled="true"]:hover { background: var(--accent); }
+.c1-slider { margin-bottom: var(--space-3); }
+
+/* ---------- Text pieces ---------- */
+.widget .c1-status { margin: var(--space-3) 0; min-height: 3em; font-weight: 560; }
+.widget .c1-note { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--ink-2); line-height: 1.45; }
+.widget .c1-meta { margin: 0 0 var(--space-2); font-size: var(--step--1); color: var(--ink-2); }
+.widget .c1-stats { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--ink-2); }
+.c1-sub { margin: var(--space-4) 0 var(--space-2); font-size: var(--step-0); font-weight: 650; line-height: 1.3; }
+
+/* ---------- Colored tokens in running text ---------- */
+.c1-box {
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+}
+.c1-run { line-height: 2.1; font-family: var(--font-mono); font-size: 1rem; }
+.c1-tok {
+  display: inline-block;
+  padding: 0 0.18em;
+  margin: 0 1px;
+  color: var(--ink);
+  white-space: pre;
+  background: color-mix(in srgb, var(--c, var(--c-token)) 26%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--c, var(--c-token)) 75%, transparent);
+  border-radius: 4px;
+  line-height: 1.55;
+}
+.c1-tok.is-new { outline: 2px solid var(--ink); outline-offset: 1px; font-weight: 700; }
+
+/* ---------- Token cards (comparison) ---------- */
+.c1-cards { display: flex; flex-wrap: wrap; gap: 4px; }
+.c1-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 2.2rem;
+  padding: 0.1rem 0.3rem 0.15rem;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--c, var(--c-token)) 22%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--c, var(--c-token)) 70%, transparent);
+  border-radius: 6px;
+  line-height: 1.3;
+}
+.c1-card-tok { font: 1rem/1.35 var(--font-mono); white-space: pre; }
+.c1-card-sub { font: 0.8rem/1.3 var(--font-mono); color: var(--ink-2); }
+.c1-card.is-unk { border-style: dashed; background: repeating-linear-gradient(135deg, var(--surface-2) 0 5px, var(--surface) 5px 10px); }
+.c1-card.is-multi { box-shadow: inset 0 -3px 0 var(--ink-2); }
+.c1-cmp + .c1-cmp { margin-top: var(--space-3); }
+.c1-cmp .c1-sub { margin-top: var(--space-4); }
+
+/* ---------- Pair counts ---------- */
+.c1-two { display: grid; gap: var(--space-2) var(--space-5); grid-template-columns: minmax(0, 1fr); }
+@container widget (min-width: 640px) { .c1-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.widget ul.c1-pairs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.widget li.c1-pair {
+  display: grid;
+  grid-template-columns: minmax(4.6rem, 6.5rem) minmax(0, 1fr) 2.2rem;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 3px 6px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-s);
+}
+.c1-pair.is-top { border-color: var(--accent); background: var(--accent-tint); }
+.c1-pair-label { font: 0.95rem/1.3 var(--font-mono); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.c1-pair.is-top .c1-pair-label { font-weight: 700; }
+.c1-bar { display: block; height: 12px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.c1-bar-fill { display: block; height: 100%; background: var(--c-token); border-radius: 3px; }
+.c1-pair-count { font: 0.95rem/1.3 var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Vocabulary ---------- */
+.widget .c1-vocab-head { margin-top: 0; }
+.c1-vocab {
+  display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
+  min-height: 3rem; max-height: 12rem; overflow-y: auto;
+  margin-top: var(--space-2); padding: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+}
+.c1-vchip { display: inline-flex; align-items: baseline; gap: 0.4em; padding: 0.05rem 0.45rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 999px; white-space: pre; }
+.c1-vchip.is-new { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 0; font-weight: 700; }
+.c1-vchip-id { font: 0.8rem/1.4 var(--font-mono); color: var(--ink-2); }
+.c1-vchip-tok { font: 0.95rem/1.4 var(--font-mono); }
+
+/* ---------- Bytes of a character ---------- */
+.c1-chs { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); }
+.c1-ch { padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-s); }
+.c1-ch-glyph { font-size: 2.2rem; line-height: 1.2; text-align: center; }
+.widget .c1-ch-meta { margin: 0 0 var(--space-2); text-align: center; font: 0.9rem/1.3 var(--font-mono); color: var(--ink-2); }
+.widget ul.c1-bytes-list { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: 4px; }
+.widget li.c1-byte { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; }
+.c1-bits { font: 0.95rem/1.3 var(--font-mono); letter-spacing: 0.02em; white-space: nowrap; }
+.c1-bits-mark { font-weight: 400; color: var(--ink-2); }
+.c1-bits-pay { font-weight: 700; color: var(--ink); }
+.c1-hex { padding: 0 0.5em; font: 650 0.95rem/1.5 var(--font-mono); background: var(--accent-tint); border: 1px solid var(--accent); border-radius: 6px; }
+.widget .c1-ch-demo { margin: 0; font-size: var(--step--1); color: var(--ink-2); line-height: 1.4; }
+
+/* ---------- Diagram, special-token chips ---------- */
+.c1-diagram { overflow-x: auto; }
+.chapter ul.chips.c1-special { margin: 0 0 var(--flow); }
+.c1-special .chip { font-family: var(--font-mono); font-size: 0.9rem; }

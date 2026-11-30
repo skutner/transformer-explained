@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en" data-root="../" data-page="toy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Toy step-through · Transformers, explained</title>
+  <meta name="description" content="A transformer so small that every number fits on the screen. Step through one training step, one operation at a time: forward, loss, backward, update.">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Transformers">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="icon" href="../icons/icon-512.png" sizes="512x512" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <style>
+    /* Toy step-through only. Shared tokens and components first; this is the layout of the playground. */
+    .chapter > .widget.toy-widget {
+      width: calc(100% - max(0.5rem, var(--safe-left)) - max(0.5rem, var(--safe-right)));
+      max-width: none;
+      padding: clamp(0.6rem, 2vw, 1rem);
+    }
+    .toy { display: grid; gap: var(--space-3); min-width: 0; }
+
+    /* The sentence: input words, target words and the model's guess, one column per position */
+    .toy-sentence { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-5); }
+    .toy-seq { display: grid; grid-template-columns: max-content repeat(4, minmax(0, 1fr)); gap: 0.3rem 0.35rem; align-items: center; flex: 1 1 20rem; max-width: 34rem; min-width: 0; }
+    .toy-seq-label { font-size: var(--step--1); font-weight: 600; color: var(--ink-2); padding-right: 0.3rem; }
+    .toy-seq-pos { font-size: 0.8125rem; color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+    .toy-chip { justify-content: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0.1em 0.35em; }
+    .toy-chip::before { display: none; }
+
+    .toy[data-mode="narrow"] .toy-sentence .ctl-label { display: none; }
+    .toy[data-mode="narrow"] .toy-seq-pos, .toy[data-mode="narrow"] .toy-seq-corner { display: none; }
+    .toy-transport { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-5); }
+    .toy-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .toy-transport .ctl-slider { flex: 1 1 13rem; min-width: 12rem; max-width: 22rem; }
+    .toy-status { margin: 0; min-height: 1.5em; font-size: var(--step--1); color: var(--ink-2); line-height: 1.45; }
+
+    .toy-tabs { display: flex; gap: 3px; }
+    .toy-tab {
+      flex: 1 1 0; min-height: var(--touch); padding: 0 0.5rem; font: inherit; font-size: max(16px, 0.95rem); font-weight: 600;
+      color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer; touch-action: manipulation;
+    }
+    .toy-tab[aria-selected="true"] { color: var(--ink); background: var(--accent-tint); border-color: var(--accent); }
+
+    .toy-grid { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); min-width: 0; }
+    .toy[data-mode="wide"] .toy-grid { grid-template-columns: minmax(12.5rem, 16rem) minmax(0, 1fr); align-items: start; }
+    .toy-right { display: grid; gap: var(--space-3); min-width: 0; align-content: start; }
+    .toy-panel { min-width: 0; padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+    .toy-panel-title { margin: 0 0 var(--space-2); font-size: var(--step-0); }
+    .toy[data-mode="narrow"] .toy-panel-title { display: none; }
+    .toy[data-mode="narrow"] .toy-panel { border-radius: var(--radius); }
+
+    /* Step list */
+    .toy-steplist { position: relative; display: flex; flex-direction: column; gap: 2px; max-height: calc(100dvh - 24rem); min-height: 14rem; overflow-y: auto; overscroll-behavior: contain; }
+    .toy[data-mode="wide"] .toy-steplist { max-height: max(18rem, calc(100dvh - 17rem)); }
+    .toy-step-group {
+      position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; gap: var(--space-2); margin-top: 0.4rem; padding: 0.35rem 0.5rem 0.25rem;
+      font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .toy-step-group:first-child { margin-top: 0; }
+    .toy-step-group-count { font-weight: 500; letter-spacing: 0; text-transform: none; }
+    .toy-step {
+      display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) auto; align-items: center; gap: 0.35rem; width: 100%; min-height: var(--hit); padding: 0 0.5rem;
+      font: inherit; font-size: var(--step--1); text-align: left; color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: var(--radius-s);
+      cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    }
+    .toy-step:hover { background: var(--surface-2); }
+    .toy-step.is-done { color: var(--ink-2); }
+    .toy-step.is-current { color: var(--ink); font-weight: 650; background: var(--accent-tint); border-color: var(--accent); }
+    .toy-step.is-backward.is-current { background: color-mix(in srgb, var(--c-backward) 16%, var(--surface)); border-color: var(--c-backward); }
+    .toy-step.is-update.is-current { background: color-mix(in srgb, var(--c-param) 18%, var(--surface)); border-color: var(--c-param); }
+    .toy-step-n, .toy-step-sub { font-size: 0.8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .toy-step-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Graph */
+    .toy-graph .gv { --gv-pane-h: clamp(260px, 34dvh, 420px); }
+    .toy[data-mode="narrow"] .toy-graph .gv { --gv-pane-h: max(18rem, calc(100dvh - 25rem)); }
+
+    /* Numbers */
+    .toy-numbers { min-height: 18rem; }
+    .toy-head { margin: 0 0 0.3rem; font-size: var(--step-1); overflow-wrap: anywhere; }
+    .toy-explain { margin: 0 0 var(--space-3); color: var(--ink-2); font-size: var(--step--1); line-height: 1.45; }
+    .toy-empty { margin: 0; color: var(--ink-2); }
+    .toy-group { margin: 0 0 var(--space-3); min-width: 0; }
+    .toy-group-title { margin: 0 0 0.2rem; font-size: 0.8125rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
+    .toy-tensors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-2) var(--space-4); min-width: 0; align-items: start; }
+    .toy-tensors .gv-tensor { margin: 0 0 var(--space-2); }
+    .toy-tensors .gv-tensor-title { font-size: var(--step--1); margin-top: var(--space-2); }
+    .toy-tensor-note { margin: 0 0 var(--space-2); font-size: var(--step--1); color: var(--ink-2); }
+    .toy-table { min-width: 0; width: auto; }
+    .toy-loss-mean { margin: var(--space-2) 0 0.2rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+    /* Settings and training */
+    .toy-settings > summary {
+      display: flex; align-items: center; min-height: var(--touch); padding: 0 var(--space-3); font-weight: 650; cursor: pointer; list-style: none;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); touch-action: manipulation;
+    }
+    .toy-settings > summary::-webkit-details-marker { display: none; }
+    .toy-settings > summary::before { content: ""; width: 0.5em; height: 0.5em; margin-right: 0.7rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.18s var(--ease); }
+    .toy-settings[open] > summary::before { transform: rotate(45deg); }
+    .toy-settings-body { padding: var(--space-4) 0 0; }
+    .toy-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4) var(--space-5); align-items: start; }
+    .toy-seed { display: block; width: 7rem; min-height: var(--touch); padding: 0 0.75rem; font: inherit; font-size: max(16px, 1rem); color: var(--ink); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+    .toy-note { margin: 0.3rem 0 0; font-size: var(--step--1); color: var(--ink-2); line-height: 1.4; }
+    .toy-train-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-4) 0 0.2rem; }
+    .toy-train-status { margin: 0; font-size: var(--step--1); color: var(--ink); font-weight: 600; min-height: 1.4em; }
+    .toy-plot { width: 100%; max-width: 700px; contain: inline-size; /* px, not rem: a root font-size change must not resize the plot (it would redraw its svg) */ margin-top: var(--space-3); overflow: hidden; }
+    .toy-list { padding-left: 1.3em; }
+  </style>
+  <script type="module" src="../assets/js/ui/page.js"></script>
+  <script type="module" src="../assets/js/widgets/toy.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <article class="chapter">
+      <div class="where-strip"></div>
+      <h1 data-i18n="toy-title" lang="en">Toy step-through</h1>
+      <div class="lead" data-i18n="toy-goal" lang="en"><p>A transformer so small that every number fits on the screen. Run one training step, one operation at a time.</p></div>
+
+      <div data-i18n="toy-intro" lang="en">
+        <p>This model reads four words and, at each position, guesses the word that comes next. It knows only six words: <em>the, cat, sat, on, mat</em> and a full stop. (“The” and “the” are one word here, to keep the table tiny.) It has <span data-value="toy-params"></span> numbers in all, and you can see every one of them.</p>
+        <p>One training step has four parts: <strong>forward</strong> (compute the guess), <strong>loss</strong> (score the guess), <strong>backward</strong> (work out how each number should change) and <strong>update</strong> (change them). Press <strong>Step</strong>, or the right arrow key, and watch one operation at a time: what goes in and what comes out.</p>
+      </div>
+
+      <div class="widget toy-widget" data-widget="toy-playground"></div>
+
+      <h2 data-i18n="toy-h-what" lang="en">What you are looking at</h2>
+      <div data-i18n="toy-what" lang="en">
+        <p>The model is the modern kind in miniature: one block with two attention heads of width 2, a feed-forward part of width 8, RMSNorm instead of LayerNorm and, if you leave it on, rotary positions (RoPE). The sentence at the top shows the example. Below each input word is the word the model should predict, and, once the scores exist, its guess.</p>
+        <p>The graph is the real tape of operations the engine recorded, not a drawing of it. In the forward pass each box is colored by the size of its values; in the backward pass, by the size of its gradient, which says how much the loss would change if that number changed. Click a box to jump to its step. Drag to pan, scroll or pinch to zoom.</p>
+      </div>
+
+      <h2 data-i18n="toy-h-try" lang="en">Things to try</h2>
+      <div data-i18n="toy-try" lang="en">
+        <ol class="toy-list">
+          <li>Step to the loss. At the start the guesses are close to random, so the right word gets a small probability and the loss is large.</li>
+          <li>Step through the backward pass and watch the colors move from the loss back toward the embedding.</li>
+          <li>Press <strong>Train 50 steps</strong>, then step through one more training step. The guesses should now be right and the loss small.</li>
+          <li>Switch RoPE off. The rotation boxes disappear and a table of learned positions appears.</li>
+          <li>Change the learning rate to a very small and a very large value and train again. What changes?</li>
+        </ol>
+        <p>Keyboard: ← and → step back and forward, Space plays and pauses.</p>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

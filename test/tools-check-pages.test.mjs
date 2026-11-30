@@ -16,7 +16,7 @@ const failedNames = (rows) => [...new Set(rows.flatMap((r) => r.assertions.filte
 const quiet = () => {};
 
 describe('tools/check-pages.mjs', () => {
-  let tmp; let good; let bad; let tall; let dark;
+  let tmp; let good; let bad; let tall; let dark; let late; let play; let crash;
   const BAD = {
     'overflow.html': ['no-hscroll', 'resize-hscroll'],
     'console-error.html': ['console-errors'],
@@ -35,19 +35,47 @@ describe('tools/check-pages.mjs', () => {
     'small-menu-text.html': ['menu-open-font-size', 'min-font-size'],
     'short-link.html': ['touch-targets'],
     'lone-link.html': ['touch-targets'],
+    'lone-term.html': ['touch-targets'],
     'short-sidebar-link.html': ['menu-open-touch-targets'],
     'empty-widget.html': ['widgets'],
     'motion-error.html': ['console-errors'],
+    'clip-content.html': ['clipped-overflow'],
+    'clip-details.html': ['clipped-overflow'],
+    'details-closed-small.html': ['min-font-size'],
+    'transform-text.html': ['min-font-size'],
+    'foreign-text.html': ['min-font-size'],
+    'pseudo-text.html': ['min-font-size'],
+    'shadow-text.html': ['min-font-size'],
+    'input-text.html': ['input-font-size', 'min-font-size'],
+    'outline-overlap.html': ['no-overlap'],
+    'panel-overlap.html': ['no-overlap'],
+    'tex-fallback.html': ['tex-rendered'],
+    'summary-small.html': ['touch-targets'],
+    'tabindex-div.html': ['touch-targets'],
+    'transparent-ring.html': ['focus-ring'],
   };
+  // Defects that only show after the page has been loaded for a while (default quiet period) or in workers.
+  const LATE = {
+    'late-throw.html': ['exceptions'],
+    'late-dom.html': ['min-font-size', 'no-hscroll'],
+    'late-check.html': ['page-check'],
+    'worker-missing.html': ['failed-requests'],
+    'worker-fetch.html': ['failed-requests'],
+    'worker-modimport.html': ['console-errors', 'exceptions', 'failed-requests'],
+  };
+  const base = { base: 'local', root: FIXTURES, log: quiet, noProgress: true, jobs: 6 };
 
   before(async () => {
     tmp = mkdtempSync(join(tmpdir(), 'tx-check-'));
-    // Two browsers in parallel keep the suite short.
-    [good, bad, tall, dark] = await Promise.all([
-      runChecks({ base: 'local', root: FIXTURES, pages: ['good.html'], sizes: 'all', lang: 'all', darkSizes: 'key', screens: join(tmp, 'good'), log: quiet, quiet: true }),
-      runChecks({ base: 'local', root: FIXTURES, pages: Object.keys(BAD), sizes: '440x956,1440x900', theme: 'light', lang: 'en', screens: join(tmp, 'bad'), noScreens: true, log: quiet, quiet: true }),
-      runChecks({ base: 'local', root: FIXTURES, pages: ['tall.html'], sizes: '440x956', lang: 'en', noResize: true, noMotion: true, theme: 'light', screens: join(tmp, 'tall'), log: quiet, quiet: true }),
-      runChecks({ base: 'local', root: FIXTURES, pages: ['good.html', 'inline-link.html', 'dark-small-text.html'], sizes: '440x956', lang: 'en', noResize: true, noMotion: true, noScreens: true, screens: join(tmp, 'dark'), log: quiet, quiet: true }),
+    // Several browsers in parallel keep the suite short.
+    [good, bad, tall, dark, late, play, crash] = await Promise.all([
+      runChecks({ ...base, pages: ['good.html'], sizes: 'all', lang: 'all', darkSizes: 'key', screens: join(tmp, 'good') }),
+      runChecks({ ...base, pages: Object.keys(BAD), sizes: '440x956,1440x900', theme: 'light', lang: 'en', quiet: 0, screens: join(tmp, 'bad'), noScreens: true }),
+      runChecks({ ...base, pages: ['tall.html'], sizes: '440x956', lang: 'en', noResize: true, noMotion: true, theme: 'light', quiet: 0, screens: join(tmp, 'tall') }),
+      runChecks({ ...base, pages: ['good.html', 'inline-link.html', 'inline-term.html', 'dark-small-text.html', 'ignores-lang.html'], sizes: '440x956', lang: 'all', noResize: true, noMotion: true, quiet: 0, noScreens: true, screens: join(tmp, 'dark') }),
+      runChecks({ ...base, pages: Object.keys(LATE), sizes: '440x956,1440x900', theme: 'light', lang: 'en', noResize: true, noMotion: true, noScreens: true, screens: join(tmp, 'late') }),
+      runChecks({ ...base, pages: ['good.html', 'playground-no-check.html'], playgroundPages: ['playground-no-check.html'], playgroundWaitMs: 1500, sizes: '1440x900', theme: 'light', lang: 'en', quiet: 0, noResize: true, noMotion: true, noScreens: true, screens: join(tmp, 'play') }),
+      runChecks({ ...base, pages: ['good.html'], sizes: '440x956', theme: 'light', lang: 'en', noResize: true, noMotion: true, noScreens: true, screens: join(tmp, 'crash'), _crashAfterLoad: true }),
     ]);
   });
   after(() => rmSync(tmp, { recursive: true, force: true }));
@@ -120,7 +148,7 @@ describe('tools/check-pages.mjs', () => {
   });
 
   test('a defect that exists only in dark mode fails only the dark row', () => {
-    const rows = (p) => dark.rows.filter((r) => r.page === p);
+    const rows = (p) => dark.rows.filter((r) => r.page === p && r.lang === 'en');
     assert.deepEqual(rows('dark-small-text').map((r) => `${r.theme}:${r.ok}`).sort(), ['dark:false', 'light:true']);
     assert.deepEqual(failedNames(rows('dark-small-text')), ['min-font-size']);
     assert.ok(rows('good').every((r) => r.ok));
@@ -128,7 +156,34 @@ describe('tools/check-pages.mjs', () => {
 
   test('an inline prose link passes the 44 px rule; a link that is the only content of its paragraph does not', () => {
     assert.ok(dark.rows.filter((r) => r.page === 'inline-link').every((r) => r.ok));
+    assert.ok(dark.rows.filter((r) => r.page === 'inline-term').every((r) => r.ok), 'an inline span[tabindex=0] term in a sentence is exempt');
+    assert.deepEqual(failedNames(bad.rows.filter((r) => r.page === 'lone-term')), ['touch-targets']);
     assert.deepEqual(failedNames(bad.rows.filter((r) => r.page === 'lone-link')), ['touch-targets']);
+  });
+
+  test('a page that ignores ?lang= fails the language assertion in Romanian only', () => {
+    const rows = dark.rows.filter((r) => r.page === 'ignores-lang');
+    assert.deepEqual(rows.filter((r) => !r.ok).map((r) => r.lang), ['ro', 'ro']); // light and dark
+    assert.deepEqual(failedNames(rows), ['language']);
+    assert.ok(dark.rows.filter((r) => r.page === 'good' && r.lang === 'ro').every((r) => r.ok), 'good page passes in Romanian');
+  });
+
+  for (const [file, expected] of Object.entries(LATE)) {
+    test(`${file} (late or in a worker) fails with exactly: ${expected.join(', ')}`, () => {
+      assert.deepEqual(failedNames(late.rows.filter((r) => r.page === file.replace('.html', ''))), expected.slice().sort());
+    });
+  }
+
+  test('a playground without window.__check fails page-check; one that defines it passes', () => {
+    assert.deepEqual(failedNames(play.rows.filter((r) => r.page === 'playground-no-check')), ['page-check']);
+    assert.ok(play.rows.filter((r) => r.page === 'good').every((r) => r.ok));
+  });
+
+  test('a renderer crash fails the row at once with page-crashed', () => {
+    const row = crash.rows[0];
+    assert.equal(row.ok, false);
+    assert.deepEqual(failedNames([row]), ['page-crashed']);
+    assert.ok(row.ms < 20000, `took ${row.ms} ms`);
   });
 
   test('the JSON report is written and lists what is not checked', () => {
@@ -169,7 +224,7 @@ describe('tools/check-pages.mjs', () => {
   });
 
   test('CLI exit codes: 0 for a good page, 1 for a bad one, 2 for no matching page', () => {
-    const run = (...args) => spawnSync(process.execPath, [CLI, 'local', '--root', FIXTURES, '--sizes', '440x956', '--lang', 'en', '--no-screens', '--no-resize', '--no-motion', '--theme', 'light', '--screens', join(tmp, 'cli'), ...args], { encoding: 'utf8', timeout: 60000 });
+    const run = (...args) => spawnSync(process.execPath, [CLI, 'local', '--root', FIXTURES, '--sizes', '440x956', '--lang', 'en', '--no-screens', '--no-resize', '--no-motion', '--theme', 'light', '--quiet', '0', '--screens', join(tmp, 'cli'), ...args], { encoding: 'utf8', timeout: 60000 });
     const ok = run('--pages', 'good.html');
     assert.equal(ok.status, 0, ok.stdout + ok.stderr);
     assert.match(ok.stdout, /PASS +good +en +light +440x956/);
@@ -179,6 +234,9 @@ describe('tools/check-pages.mjs', () => {
     assert.match(fail.stdout, /- touch-targets:/);
     const none = run('--pages', 'good.html', '--only', 'nothing');
     assert.equal(none.status, 2);
-    assert.match(none.stderr, /matched no page/);
+    assert.match(none.stderr, /unknown page id nothing/);
+    const mixed = run('--pages', 'good.html,overflow.html', '--only', 'good,typo');
+    assert.equal(mixed.status, 2, 'an unknown id is an error even when another id matches');
+    assert.match(mixed.stderr, /unknown page id typo/);
   });
 });

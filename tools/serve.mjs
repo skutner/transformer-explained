@@ -8,7 +8,7 @@
 
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,6 +35,20 @@ const MIME = {
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = resolve(here, '..', 'docs');
+
+// GitHub Pages is case-sensitive but the Mac's file system is not: check every path segment against the
+// real directory listing so that a wrong-case link is a 404 here too.
+async function resolveExact(rootDir, rel) {
+  let cur = rootDir;
+  for (const part of rel.split('/')) {
+    if (part === '') continue;
+    if (part === '.' || part === '..') return null;
+    const names = await readdir(cur).catch(() => null);
+    if (!names || !names.includes(part)) return null;
+    cur = join(cur, part);
+  }
+  return cur;
+}
 
 function normaliseBase(basePath) {
   let b = basePath || '/';
@@ -76,16 +90,16 @@ export function startServer({ root = DEFAULT_ROOT, port = 8765, basePath = DEFAU
       if (!pathname.startsWith(base)) return notFound(res);
 
       const rel = pathname.slice(base.length);
-      let file = resolve(rootDir, rel);
-      if (file !== rootDir && !file.startsWith(rootDir + sep)) return notFound(res);
+      let file = await resolveExact(rootDir, rel);
+      if (!file || (file !== rootDir && !file.startsWith(rootDir + sep))) return notFound(res);
       let st = await stat(file).catch(() => null);
       if (st && st.isDirectory()) {
         if (!pathname.endsWith('/')) {
           res.writeHead(301, { Location: pathname + '/' + url.search });
           return res.end();
         }
-        file = join(file, 'index.html');
-        st = await stat(file).catch(() => null);
+        file = await resolveExact(file, 'index.html');
+        st = file ? await stat(file).catch(() => null) : null;
       }
       if (!st || !st.isFile()) return notFound(res);
 

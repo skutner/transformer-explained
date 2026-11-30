@@ -325,7 +325,10 @@ export async function renderTex(root = document) {
   const nodes = [...root.querySelectorAll('.tex:not([data-tex-done])')];
   if (!nodes.length) return;
   if (texModule === undefined) {
-    try { texModule = await import('./tex2mathml.js'); } catch { texModule = null; }
+    try { texModule = await import('./tex2mathml.js'); } catch (err) {
+      texModule = null;
+      console.error('Could not load the equation renderer; equations are shown as TeX source.', err);
+    }
   }
   for (const node of nodes) {
     const src = node.dataset.tex ?? node.textContent.trim();
@@ -335,7 +338,8 @@ export async function renderTex(root = document) {
     try {
       if (!texModule) throw new Error('tex2mathml.js is not available');
       node.innerHTML = texModule.texToMathML(src, { display: node.classList.contains('display') });
-    } catch {
+    } catch (err) {
+      if (texModule) console.error('Could not render an equation:', src, err);
       node.classList.add('tex-fallback');
       node.replaceChildren(h('code', { text: src }));
     }

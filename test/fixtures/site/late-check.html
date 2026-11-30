@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-page="late-check">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>window.__check appears after 1 s</title>
+  <link rel="stylesheet" href="shell.css">
+  <script>setTimeout(() => { window.__check = { async run() { return { ok: false, details: "late check says no" }; } }; }, 1000);</script>
+  <script type="module" src="shell.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <h1>window.__check appears after 1 s</h1>
+    <p>Fixture body text.</p>
+    <p>The end.</p>
+  </main>
+</body>
+</html>

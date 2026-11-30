@@ -31,7 +31,10 @@ export class Heatmap {
     this.container = container;
     this.opts = {
       rows: 1, cols: 1, values: [], rowLabels: null, colLabels: null, diverging: false, format: (v) => formatNumber(v, 2),
-      showNumbers: false, min: null, max: null, minCell: 16, maxCell: 64, legend: true, tools: true, ariaLabel: '', ...opts,
+      showNumbers: false, min: null, max: null, minCell: 16, maxCell: 64, legend: true, tools: true, ariaLabel: '',
+      // focusable: false takes the canvas out of the Tab order (for thin strips that have a table view or another
+      // keyboard path); values then come from hover, tap and the table.
+      focusable: true, ...opts,
     };
     this.values = flatten(this.opts.values, this.opts.rows, this.opts.cols);
     this.hover = null;     // [r, c] under the pointer
@@ -46,7 +49,7 @@ export class Heatmap {
 
   _build() {
     const o = this.opts;
-    this.canvas = h('canvas', { class: 'hm-canvas', tabindex: '0', role: 'img' });
+    this.canvas = h('canvas', { class: 'hm-canvas', tabindex: o.focusable ? '0' : '-1', role: 'img' });
     this.scroller = h('div', { class: 'hm-scroll scroll-x' }, this.canvas);
     this.live = h('div', { class: 'visually-hidden', 'aria-live': 'polite' });
     this.tableBox = h('div', { class: 'hm-table scroll-x', hidden: true });

@@ -2,6 +2,10 @@
 // `node --test` also runs every file under test/, so this file does nothing outside a browser.
 if (typeof document !== 'undefined') {
 const html = document.documentElement;
+// Language from ?lang= (a page that ignores it sets data-nolang).
+const lang = html.dataset.nolang ? 'en' : new URLSearchParams(location.search).get('lang') || 'en';
+html.dataset.lang = lang;
+html.lang = lang;
 const wide = matchMedia('(min-width: 1100px)');
 const mid = matchMedia('(min-width: 700px)');
 function setLayout() {

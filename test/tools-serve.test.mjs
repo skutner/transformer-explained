@@ -80,6 +80,16 @@ describe('tools/serve.mjs', () => {
     assert.equal((await get(srv.port, '/transformer-explained/..%2fpackage.json')).status, 404);
   });
 
+  test('paths are case-sensitive, like GitHub Pages, even on a case-insensitive file system', async () => {
+    const base = '/transformer-explained/';
+    assert.equal((await get(srv.port, `${base}a.js`)).status, 200);
+    for (const wrong of ['A.js', 'a.JS', 'Sub/', 'SUB/index.html', 'sub/INDEX.html', 'sub/Index.html']) {
+      assert.equal((await get(srv.port, base + wrong)).status, 404, wrong);
+    }
+    assert.equal((await get(srv.port, `${base}sub/`)).status, 200);
+    assert.equal((await get(srv.port, `${base}sub/index.html`)).status, 200);
+  });
+
   test('query strings are ignored and HEAD has no body', async () => {
     assert.equal((await get(srv.port, '/transformer-explained/a.js?x=1')).status, 200);
     const h = await get(srv.port, '/transformer-explained/a.js', 'HEAD');

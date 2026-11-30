@@ -18,7 +18,9 @@ html[data-layout="phone"] #site-sidebar.open { visibility: visible; }
 .widget input[type=range] { width: 200px; height: 48px; }
 .widget input[type=checkbox] { width: 24px; height: 24px; }
 .scroll-x { overflow-x: auto; }
-button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #05c; outline-offset: 2px; }
+input, select, textarea, button { font: inherit; }
+summary { display: flex; align-items: center; min-height: 48px; padding: 0 8px; cursor: pointer; }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #05c; outline-offset: 2px; }
 @media (min-width: 1100px) {
   #menu-button { display: none; }
   #site-sidebar { transform: none; }
