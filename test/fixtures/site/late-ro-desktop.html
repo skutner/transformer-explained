@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-page="late-ro-desktop">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Late error in Romanian on desktop only</title>
+  <link rel="stylesheet" href="shell.css">
+  <script>setTimeout(() => { if (new URLSearchParams(location.search).get("lang") === "ro" && innerWidth >= 1100) throw new Error("ro-only late 1200"); }, 1200);</script>
+  <script type="module" src="shell.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <h1>Late error in Romanian on desktop only</h1>
+    <p>Fixture body text.</p>
+    <p>The end.</p>
+  </main>
+</body>
+</html>

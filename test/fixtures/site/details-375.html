@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-page="details-375">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Wide table in details, clipped at 375</title>
+  <link rel="stylesheet" href="shell.css">
+  <style>.md { overflow: clip; border: 1px solid #ccc; }</style>
+  <script type="module" src="shell.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <h1>Wide table in details, clipped at 375</h1>
+    <details class="md"><summary>Math details</summary><table style="width:400px;border-collapse:collapse"><tr><td>400 px wide table inside closed details</td></tr></table></details>
+    <p>The end.</p>
+  </main>
+</body>
+</html>

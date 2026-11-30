@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-page="worker-nested-alive">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nested worker runs</title>
+  <link rel="stylesheet" href="shell.css">
+  <script>const w = new Worker("w-outer3.js"); w.onmessage = (e) => { document.body.dataset.inner = e.data; }; setTimeout(() => { if (!document.body.dataset.inner) console.error("nested worker never ran"); }, 1000);</script>
+  <script type="module" src="shell.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <h1>Nested worker runs</h1>
+    <p>Fixture body text.</p>
+    <p>The end.</p>
+  </main>
+</body>
+</html>

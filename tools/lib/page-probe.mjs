@@ -66,8 +66,16 @@ export function probe(opts) {
   }
   // A control set inline in running prose (WCAG 2.5.8 exempts it): displayed inline, nearest block ancestor is
   // a prose block, and that block has text of its own outside any control or link.
+  // Only links, role=link and role-less [tabindex] terms (tooltips) qualify; anything with an interactive role,
+  // and native buttons and form controls, never does.
+  function exemptible(el) {
+    const role = el.getAttribute('role');
+    if (el.localName === 'a') return !el.matches('a.button, [role=button]') && (!role || role === 'link');
+    if (role) return role === 'link';
+    return el.hasAttribute('tabindex') && !['button', 'input', 'select', 'textarea', 'summary'].includes(el.localName);
+  }
   function inlineProse(el) {
-    if (cs(el).display !== 'inline') return false;
+    if (!exemptible(el) || cs(el).display !== 'inline') return false;
     let b = parentOf(el);
     while (b && /^(inline|contents)/.test(cs(b).display)) b = parentOf(b);
     if (!b || !PROSE_BLOCKS.includes(b.tagName)) return false;
@@ -338,9 +346,16 @@ export function layoutNow() {
 
 /** Open every <details> so that closed content can be measured too. Returns how many were closed. */
 export function openAllDetails() {
-  let n = 0;
-  for (const d of document.querySelectorAll('details')) { if (!d.open) { d.open = true; n++; } }
-  return n;
+  window.__chkOpened = [];
+  for (const d of document.querySelectorAll('details')) { if (!d.open) { d.open = true; window.__chkOpened.push(d); } }
+  return window.__chkOpened.length;
+}
+
+/** Close again the <details> that openAllDetails opened. */
+export function restoreDetails() {
+  for (const d of window.__chkOpened || []) d.open = false;
+  window.__chkOpened = [];
+  return true;
 }
 
 /** Is window.__check.run available? */

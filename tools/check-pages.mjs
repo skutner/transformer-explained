@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CdpClient, launchChrome } from './lib/cdp.mjs';
-import { blurAndTop, elementCenter, hasCheck, layoutNow, openAllDetails, probe, regionState, tabProbe } from './lib/page-probe.mjs';
+import { blurAndTop, elementCenter, hasCheck, layoutNow, openAllDetails, probe, regionState, restoreDetails, tabProbe } from './lib/page-probe.mjs';
 import { DEFAULT_ROOT, startServer } from './serve.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -55,7 +55,7 @@ export const NOT_CHECKED = [
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const DEFAULT_QUIET_MS = 2000; // fixed quiet period before reading errors and measuring (--quiet)
-const DETAIL_SIZES = ['440x956', '820x1180', '1440x900']; // one size per layout group opens every <details>
+const DETAIL_SIZES = ['375x812', '440x956', '820x1180', '1440x900']; // these sizes open every <details> (375 is the narrowest phone)
 
 function layoutForWidth(w) { return w < 700 ? 'phone' : w < 1100 ? 'tablet' : 'desktop'; }
 const sizeLabel = (s) => `${s.w}x${s.h}`;
@@ -219,7 +219,7 @@ async function autoAttach(client, sid, c) {
     try {
       listen(client, sessionId, c);
       await Promise.allSettled(['Network.enable', 'Runtime.enable', 'Log.enable'].map((m) => client.send(m, {}, sessionId)));
-      await client.send('Target.setAutoAttach', params, sessionId).catch(() => {});
+      await autoAttach(client, sessionId, c).catch(() => {}); // workers started by this worker, recursively
     } finally {
       client.send('Runtime.runIfWaitingForDebugger', {}, sessionId).catch(() => {});
     }
@@ -354,7 +354,11 @@ function layoutAssertions(add, m, size) {
     add('layout', m.layout === expected, `data-layout is ${JSON.stringify(m.layout)}, expected "${expected}" for width ${m.innerWidth}`);
   } // else: the viewport was widened by overflowing content; no-hscroll reports the cause.
   hscrollAssertion(add, m, size);
+  regionAssertions(add, m, size);
+}
 
+function regionAssertions(add, m, size, tag = '') {
+  const expected = layoutForWidth(size.w);
   const r = m.regions;
   const problems = [];
   if (!r.content.exists) problems.push('#site-content missing');
@@ -372,8 +376,8 @@ function layoutAssertions(add, m, size) {
     const want = size.w >= 1400;
     if (r.outline.visible !== want) problems.push(`#page-outline should be ${want ? 'visible' : 'hidden'} at ${size.w}`);
   }
-  add('regions', problems.length === 0, problems.join('; '));
-  add('no-overlap', m.overlaps.length === 0, list(m.overlaps));
+  add('regions', problems.length === 0, problems.join('; '), tag);
+  add('no-overlap', m.overlaps.length === 0, list(m.overlaps), tag);
 }
 
 function pageAssertions(add, m, lang) {
@@ -396,7 +400,8 @@ function collectorAssertions(add, c, declaredIcon) {
   add('failed-requests', failed.length === 0, list([...new Set(failed)]));
 }
 
-async function keyboardChecks(s, m, add) {
+// Walk the page with Tab and report which controls were reached and which showed a focus ring.
+async function keyboardWalk(s, m) {
   const info = m.interactive;
   const expected = info.map((x, i) => ({ ...x, i })).filter((x) => x.tabbable && !x.plainLink);
   await s.call(blurAndTop);
@@ -427,10 +432,17 @@ async function keyboardChecks(s, m, add) {
   // A control that a live widget removed from the page during the walk cannot be judged.
   const detached = await s.evaluate('window.__chkEls.map((e) => !e.isConnected)');
   const unreached = expected.filter((x) => !reached.has(x.i) && !(x.group && groupReached.has(x.group)) && !detached[x.i]);
-  add('keyboard-reach', unreached.length === 0,
-    `${expected.filter((x) => reached.has(x.i)).length} of ${expected.length} controls reached by Tab` + (unreached.length ? `; not reached: ${list(unreached.map((x) => x.desc))}` : ''));
-  add('focus-ring', noRing.length === 0,
-    noRing.length ? `no visible outline/box-shadow change on focus: ${list(noRing)}` : `${reached.size} focused controls show a ring`);
+  return {
+    reach: [unreached.length === 0,
+      `${expected.filter((x) => reached.has(x.i)).length} of ${expected.length} controls reached by Tab` + (unreached.length ? `; not reached: ${list(unreached.map((x) => x.desc))}` : '')],
+    ring: [noRing.length === 0,
+      noRing.length ? `no visible outline/box-shadow change on focus: ${list(noRing)}` : `${reached.size} focused controls show a ring`],
+  };
+}
+
+function keyboardAssertions(add, w, tag) {
+  add('keyboard-reach', w.reach[0], w.reach[1], tag);
+  add('focus-ring', w.ring[0], w.ring[1], tag);
 }
 
 async function menuCheck(s, add) {
@@ -500,8 +512,9 @@ async function checkRow(client, ctx, page, size, lang, theme) {
         row.screenshotScale = await screenshot(s, size, file);
       } catch (e) { if (!s.crashed) add('screenshot', false, e.message); }
     }
-    // Open every <details> once per layout group and measure what was hidden.
-    let measured = m;
+    // Open every <details> (at the sizes in DETAIL_SIZES), measure what was hidden, then put them back so the
+    // keyboard walk, the menu and window.__check run on the page in its default state.
+    let openWalk = null;
     if (ctx.detailsRow(size)) {
       const opened = await s.call(openAllDetails);
       if (opened > 0) {
@@ -509,14 +522,20 @@ async function checkRow(client, ctx, page, size, lang, theme) {
         const m2 = await s.call(probe, { w: size.w });
         const tag = '[details open]';
         hscrollAssertion(add, m2, size, tag);
+        regionAssertions(add, m2, size, tag);
         textAssertions(add, m2, tag);
         if (size.touch) touchAssertion(add, m2, tag);
+        if (size.group === 'desktop') openWalk = await keyboardWalk(s, m2);
         row.detailsOpened = opened;
-        measured = m2;
+        await s.call(restoreDetails);
+        await sleep(100);
       }
     }
-    if (size.group === 'desktop') await keyboardChecks(s, measured, add);
-    else if (layoutForWidth(size.w) !== 'desktop') await menuCheck(s, add);
+    if (size.group === 'desktop') {
+      const fresh = openWalk ? await s.call(probe, { w: size.w }) : m; // the walk needs a registry of the default state
+      keyboardAssertions(add, await keyboardWalk(s, fresh));
+      if (openWalk) keyboardAssertions(add, openWalk, '[details open]');
+    } else if (layoutForWidth(size.w) !== 'desktop') await menuCheck(s, add);
     else add('menu-opens', true, 'skipped: width is in the desktop layout');
     if (claim) {
       if (m.hasCheck) row.pageCheck = await pageCheck(s, add);
@@ -624,6 +643,7 @@ export async function runChecks(opts) {
   for (const theme of themes) for (const size of sizes) if (theme === 'light' || darkSizes.includes(size)) cells.push({ size, theme });
   const { pages, playgrounds } = await resolvePages({ root, pagesArg: opts.pages, only: opts.only, includeDev: opts.includeDev, playgroundFiles: opts.playgroundPages, log });
   const quietMs = typeof opts.quiet === 'number' ? opts.quiet : (opts.quietMs ?? DEFAULT_QUIET_MS);
+  if (!Number.isInteger(quietMs) || quietMs < 0) throw new Error(`quiet must be a non-negative integer (milliseconds), got ${quietMs}`);
   const screensDir = opts.noScreens ? null : resolve(opts.screens || DEFAULT_SCREENS);
   const reportDir = resolve(opts.screens || DEFAULT_SCREENS);
   mkdirSync(reportDir, { recursive: true });
@@ -647,10 +667,10 @@ export async function runChecks(opts) {
 
     // The page's own __check.run() runs once, in the first row for that page.
     const claimSize = sizes.find((x) => sizeLabel(x) === '1440x900') || sizes[0];
-    // The full quiet wait runs once per page x theme x lang (on the first size, and on the row that runs __check);
-    // other sizes wait a shorter time. <details> are opened once per layout group.
+    // The full quiet wait runs on the first size of each group (phone, tablet, desktop) for every page x lang x theme,
+    // and on the row that runs __check; other sizes wait a shorter time. <details> are opened once per layout group.
     const firstSize = {};
-    for (const { size, theme } of cells) if (!firstSize[theme]) firstSize[theme] = sizeLabel(size);
+    for (const { size, theme } of cells) if (!firstSize[`${theme}|${size.group}`]) firstSize[`${theme}|${size.group}`] = sizeLabel(size);
     const shortQuiet = Math.min(quietMs, 500);
     const detailLabels = sizes.map(sizeLabel).filter((l) => DETAIL_SIZES.includes(l));
     if (!detailLabels.length) detailLabels.push(sizeLabel(sizes[0]));
@@ -659,7 +679,7 @@ export async function runChecks(opts) {
       playgroundWaitMs: opts.playgroundWaitMs ?? 20000,
       crashAfterLoad: !!opts._crashAfterLoad,
       pageCheckRow: (id, size, lang, theme) => sizeLabel(size) === sizeLabel(claimSize) && lang === langs[0] && theme === themes[0],
-      quietFor: (size, theme, claim) => (quietMs === 0 ? 0 : claim || sizeLabel(size) === firstSize[theme] ? quietMs : shortQuiet),
+      quietFor: (size, theme, claim) => (quietMs === 0 ? 0 : claim || sizeLabel(size) === firstSize[`${theme}|${size.group}`] ? quietMs : shortQuiet),
       detailsRow: (size) => detailLabels.includes(sizeLabel(size)),
     };
 
@@ -749,7 +769,12 @@ function parseCli(argv) {
       case '--theme': o.theme = val(); break;
       case '--dark-sizes': o.darkSizes = val(); break;
       case '--no-motion': o.noMotion = true; break;
-      case '--quiet': o.quietMs = Number(val()); break;
+      case '--quiet': {
+        const v = val();
+        if (!/^\d+$/.test(v)) throw new Error(`--quiet needs a non-negative integer (milliseconds), got "${v}"`);
+        o.quietMs = Number(v);
+        break;
+      }
       case '--playground-pages': o.playgroundPages = val().split(',').filter(Boolean); break;
       case '--only': o.only = val().split(',').filter(Boolean); break;
       case '--screens': o.screens = val(); break;

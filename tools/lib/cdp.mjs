@@ -3,9 +3,9 @@
 // browser endpoint over Node's built-in global WebSocket (flat sessions).
 
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 
 const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const OTHER_CHROMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'];
@@ -13,7 +13,13 @@ const OTHER_CHROMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chr
 export function findChrome() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
   if (existsSync(MAC_CHROME)) return MAC_CHROME;
-  return OTHER_CHROMES[0];
+  for (const dir of (process.env.PATH || '').split(delimiter)) {
+    for (const name of OTHER_CHROMES) {
+      const file = join(dir, name);
+      try { accessSync(file, constants.X_OK); return file; } catch { /* not here */ }
+    }
+  }
+  return OTHER_CHROMES[0]; // let spawn report that nothing was found
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

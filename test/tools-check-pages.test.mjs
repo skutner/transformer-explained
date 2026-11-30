@@ -16,7 +16,7 @@ const failedNames = (rows) => [...new Set(rows.flatMap((r) => r.assertions.filte
 const quiet = () => {};
 
 describe('tools/check-pages.mjs', () => {
-  let tmp; let good; let bad; let tall; let dark; let late; let play; let crash;
+  let tmp; let good; let bad; let tall; let dark; let late; let play; let crash; let narrow;
   const BAD = {
     'overflow.html': ['no-hscroll', 'resize-hscroll'],
     'console-error.html': ['console-errors'],
@@ -62,20 +62,24 @@ describe('tools/check-pages.mjs', () => {
     'worker-missing.html': ['failed-requests'],
     'worker-fetch.html': ['failed-requests'],
     'worker-modimport.html': ['console-errors', 'exceptions', 'failed-requests'],
+    'worker-nested.html': ['console-errors', 'exceptions'],
+    'worker-nested-fetch.html': ['failed-requests'],
+    'late-ro-desktop.html': ['exceptions'],
   };
   const base = { base: 'local', root: FIXTURES, log: quiet, noProgress: true, jobs: 6 };
 
   before(async () => {
     tmp = mkdtempSync(join(tmpdir(), 'tx-check-'));
     // Several browsers in parallel keep the suite short.
-    [good, bad, tall, dark, late, play, crash] = await Promise.all([
+    [good, bad, tall, dark, late, play, crash, narrow] = await Promise.all([
       runChecks({ ...base, pages: ['good.html'], sizes: 'all', lang: 'all', darkSizes: 'key', screens: join(tmp, 'good') }),
       runChecks({ ...base, pages: Object.keys(BAD), sizes: '440x956,1440x900', theme: 'light', lang: 'en', quiet: 0, screens: join(tmp, 'bad'), noScreens: true }),
       runChecks({ ...base, pages: ['tall.html'], sizes: '440x956', lang: 'en', noResize: true, noMotion: true, theme: 'light', quiet: 0, screens: join(tmp, 'tall') }),
       runChecks({ ...base, pages: ['good.html', 'inline-link.html', 'inline-term.html', 'dark-small-text.html', 'ignores-lang.html'], sizes: '440x956', lang: 'all', noResize: true, noMotion: true, quiet: 0, noScreens: true, screens: join(tmp, 'dark') }),
-      runChecks({ ...base, pages: Object.keys(LATE), sizes: '440x956,1440x900', theme: 'light', lang: 'en', noResize: true, noMotion: true, noScreens: true, screens: join(tmp, 'late') }),
+      runChecks({ ...base, pages: [...Object.keys(LATE), 'worker-nested-alive.html'], sizes: '440x956,1440x900', theme: 'light', lang: 'all', noResize: true, noMotion: true, noScreens: true, screens: join(tmp, 'late') }),
       runChecks({ ...base, pages: ['good.html', 'playground-no-check.html'], playgroundPages: ['playground-no-check.html'], playgroundWaitMs: 1500, sizes: '1440x900', theme: 'light', lang: 'en', quiet: 0, noResize: true, noMotion: true, noScreens: true, screens: join(tmp, 'play') }),
       runChecks({ ...base, pages: ['good.html'], sizes: '440x956', theme: 'light', lang: 'en', noResize: true, noMotion: true, noScreens: true, screens: join(tmp, 'crash'), _crashAfterLoad: true }),
+      runChecks({ ...base, pages: ['good.html', 'details-375.html', 'inline-switch.html'], sizes: '375x812,440x956,1440x900', theme: 'light', lang: 'en', quiet: 0, noResize: true, noMotion: true, noScreens: true, screens: join(tmp, 'narrow') }),
     ]);
   });
   after(() => rmSync(tmp, { recursive: true, force: true }));
@@ -174,6 +178,30 @@ describe('tools/check-pages.mjs', () => {
     });
   }
 
+  test('a nested worker is not left paused: its errors show, and a healthy one runs', () => {
+    assert.ok(late.rows.filter((r) => r.page === 'worker-nested-alive').every((r) => r.ok), 'inner worker ran and posted its message');
+  });
+
+  test('details are opened at 375x812 too: a table clipped only there fails only that row, and the page is restored', () => {
+    const rows = narrow.rows.filter((r) => r.page === 'details-375');
+    assert.deepEqual(rows.filter((r) => !r.ok).map((r) => r.size), ['375x812']);
+    assert.deepEqual(failedNames(rows), ['clipped-overflow']);
+    assert.ok(rows.every((r) => r.detailsOpened === 1));
+    assert.ok(narrow.rows.filter((r) => r.page === 'good').every((r) => r.ok));
+  });
+
+  test('an inline control with an interactive role (switch) is never exempt from 44x44', () => {
+    const rows = narrow.rows.filter((r) => r.page === 'inline-switch' && r.group === 'phone');
+    assert.equal(rows.length, 2);
+    assert.deepEqual(failedNames(rows), ['touch-targets']);
+    assert.match(rows[0].assertions.find((a) => a.name === 'touch-targets').detail, /2 of \d+ controls/);
+  });
+
+  test('the full quiet wait runs at the first size of each group, in every language', () => {
+    const rows = late.rows.filter((r) => r.page === 'late-ro-desktop');
+    assert.deepEqual(rows.filter((r) => !r.ok).map((r) => `${r.lang} ${r.size}`), ['ro 1440x900']);
+  });
+
   test('a playground without window.__check fails page-check; one that defines it passes', () => {
     assert.deepEqual(failedNames(play.rows.filter((r) => r.page === 'playground-no-check')), ['page-check']);
     assert.ok(play.rows.filter((r) => r.page === 'good').every((r) => r.ok));
@@ -235,6 +263,11 @@ describe('tools/check-pages.mjs', () => {
     const none = run('--pages', 'good.html', '--only', 'nothing');
     assert.equal(none.status, 2);
     assert.match(none.stderr, /unknown page id nothing/);
+    for (const bad of ['abc', '-5', '1.5']) {
+      const q = run('--pages', 'good.html', '--quiet', bad);
+      assert.equal(q.status, 2, `--quiet ${bad}`);
+      assert.match(q.stderr, /non-negative integer/);
+    }
     const mixed = run('--pages', 'good.html,overflow.html', '--only', 'good,typo');
     assert.equal(mixed.status, 2, 'an unknown id is an error even when another id matches');
     assert.match(mixed.stderr, /unknown page id typo/);

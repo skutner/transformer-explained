@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-page="worker-nested">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Uncaught error in a nested worker</title>
+  <link rel="stylesheet" href="shell.css">
+  <script>new Worker("w-outer.js");</script>
+  <script type="module" src="shell.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <h1>Uncaught error in a nested worker</h1>
+    <p>Fixture body text.</p>
+    <p>The end.</p>
+  </main>
+</body>
+</html>
