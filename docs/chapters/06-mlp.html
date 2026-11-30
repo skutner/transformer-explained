@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en" data-root="../" data-page="ch06">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>6. The MLP block · Transformers, explained</title>
+  <meta name="description" content="After attention has mixed information between tokens, the MLP transforms each token on its own: two layers and a bend in between.">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Transformers">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="icon" href="../icons/icon-512.png" sizes="512x512" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/widgets/ch06.css">
+  <script type="module" src="../assets/js/ui/page.js"></script>
+  <script type="module" src="../assets/js/widgets/ch06-mlp.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <article class="chapter">
+      <div class="where-strip" data-stage="mlp"></div>
+
+      <h1 data-i18n="ch06-title" lang="en">The MLP block</h1>
+      <div class="lead" data-i18n="ch06-goal" lang="en">
+        <p>After attention has mixed information between tokens, the MLP transforms the vector of each token on its own. It holds a large share of the model’s numbers, and researchers think it plays a big part in storing what the model has learned, though this is not fully settled.</p>
+      </div>
+
+      <h2 data-i18n="ch06-h-two" lang="en">Two layers and a non-linearity</h2>
+      <div data-i18n="ch06-two" lang="en">
+        <p><a data-chapter="ch03">Chapter 3</a> showed how attention lets each token look at the tokens before it, and at itself, and gather information from them. After attention, the vector of each token holds a blend of what its neighbours had to say. Now the model has to do something with that blend. That is the job of the second part of every block, the <strong>MLP</strong> (short for multi-layer perceptron).</p>
+        <p>The original transformer paper calls this part a “position-wise feed-forward network”, and many papers write FFN. “Position-wise” means that it works on each position, each token, separately and in the same way. Every token goes through the same weights, and the MLP of one token never looks at another token (Vaswani et al., 2017, section 3.3). So the work is split in two. Attention moves information between tokens. The MLP then transforms the vector of each token by itself.</p>
+        <p>The MLP has three steps.</p>
+        <ol>
+          <li>A <strong>linear layer</strong> multiplies the vector by a matrix of learned numbers. Each number of the result is a weighted sum of all the numbers that went in. This step makes the vector wider: from 512 numbers to 2,048 in the base model of the original paper, and from <span data-value="ch06-d"></span> to <span data-value="ch06-hidden"></span> in our small model.</li>
+          <li>An <strong>activation function</strong> is applied to every number of the wide vector, one at a time. It is a simple function, for example “keep the number if it is above zero, otherwise make it zero”. The next two sections explain why it is needed and which ones are used.</li>
+          <li>A second linear layer shrinks the vector back to the width of the model.</li>
+        </ol>
+        <p>The wide vector in the middle is called the <strong>hidden</strong> vector, because it is neither the input nor the output of the block. The result of the MLP is added to the token’s vector, which <a data-chapter="ch07">Chapter 7</a> explains. Each of the <span data-value="ch06-layers"></span> blocks of our model has its own MLP with its own weights, and so does every layer of the original transformer (Vaswani et al., 2017, section 3.3).</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch06-md1-sum" lang="en">Math details: the feed-forward formula</summary>
+        <div data-i18n="ch06-md1" lang="en">
+          <p>Write the vector of one token as a row <span class="tex">\mathbf{x}</span> with <span class="tex">d</span> numbers, the way the engine and the transformer paper do. The original MLP is</p>
+          <div class="tex display">\mathbf{h} = \varphi(\mathbf{x}W_1 + \mathbf{b}_1)</div>
+          <div class="tex display">\mathrm{FFN}(\mathbf{x}) = \mathbf{h}\,W_2 + \mathbf{b}_2</div>
+          <p>Here <span class="tex">\mathbf{h}</span> is the hidden vector and, in the original paper, <span class="tex">\varphi(z) = \max(0, z)</span> (ReLU). The shapes are <span class="tex">W_1 \in \mathbb{R}^{d \times d_{\mathrm{ff}}}</span>, <span class="tex">\mathbf{b}_1 \in \mathbb{R}^{d_{\mathrm{ff}}}</span>, <span class="tex">W_2 \in \mathbb{R}^{d_{\mathrm{ff}} \times d}</span> and <span class="tex">\mathbf{b}_2 \in \mathbb{R}^{d}</span>. The function <span class="tex">\varphi</span> acts on each number separately. In the base model of the original paper <span class="tex">d = 512</span> and <span class="tex">d_{\mathrm{ff}} = 2048</span>. In our model <span class="tex">d = </span><span data-value="ch06-d"></span> and <span class="tex">d_{\mathrm{ff}} = </span><span data-value="ch06-hidden"></span>. Our model <span data-value="ch06-bias"></span> bias vectors <span class="tex">\mathbf{b}_1, \mathbf{b}_2</span>, as in many modern models, and Shazeer (2020) left them out too, following the T5 code.</p>
+          <p>With column vectors the same thing reads <span class="tex">W_2^{\top}\varphi(W_1^{\top}\mathbf{x}^{\top} + \mathbf{b}_1^{\top}) + \mathbf{b}_2^{\top}</span>. The two forms are the same; this site uses the row form everywhere, as the engine does.</p>
+          <p>For a text of <span class="tex">T</span> tokens, the same formula is applied to every row of the <span class="tex">T \times d</span> matrix at once, with the same <span class="tex">W_1</span> and <span class="tex">W_2</span> for every row.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch06-h-why" lang="en">Why a non-linearity</h2>
+      <div data-i18n="ch06-why" lang="en">
+        <p>Why not simply multiply by two matrices, one after the other? Because two matrices applied one after the other are the same as one matrix. Matrix multiplication can be regrouped: multiplying <span class="tex">\mathbf{x}</span> by <span class="tex">W_1</span> and then by <span class="tex">W_2</span> gives exactly what you get from multiplying <span class="tex">\mathbf{x}</span> by the single matrix <span class="tex">W_1W_2</span>. Multiply the two matrices together once, and one step does the whole job. A third layer, or a tenth, makes no difference: it is still one matrix. And that matrix has the width of the model, so the wide middle layer would add nothing.</p>
+        <p>What can a single matrix do? Only straight-line relationships: double the input and the output doubles, add two inputs and their outputs add. We want the model to be able to draw curves, so something has to bend the line.</p>
+        <p>That is the job of the activation function. It sits between the two matrices and changes each number of the wide vector in a way that is not a straight line. With a bend in the middle, the two layers can no longer be merged. The first picture below shows this with small numbers. The second one trains the same small network with and without a bend, so you can watch what it can and cannot draw.</p>
+      </div>
+      <div class="widget" data-widget="ch06-collapse"></div>
+      <div data-i18n="ch06-why-after" lang="en">
+        <p>In the second picture, the network without an activation ends up as a straight line, whatever happens during training: its average squared gap to the dots is <span data-value="ch06-fit-err-none"></span> after <span data-value="ch06-fit-steps"></span> steps, which is what the best straight line through these dots achieves (<span data-value="ch06-fit-err-line"></span>). The same network with a ReLU, a GELU or a SiLU between its layers gets down to <span data-value="ch06-fit-err-relu"></span>, <span data-value="ch06-fit-err-gelu"></span> and <span data-value="ch06-fit-err-silu"></span>. This is one small experiment. With five other sets of starting numbers the activated networks ended between <span data-value="ch06-fit-err-range"></span>, and the one without an activation always ended at the same value, but it is still not a general measurement. The straight line is not a matter of luck: it follows from the regrouping above.</p>
+        <p>How does the bend help? Take the ReLU, which keeps a number if it is above zero and makes it zero otherwise. Each hidden number is then zero on one side of some point and a straight rise on the other side. The second layer adds up many of these, each with its own weight, and the sum is a curve made of straight pieces, with up to one bend per hidden number (<span data-value="ch06-fit-hidden"></span> here). GELU and SiLU bend smoothly instead of sharply, but the idea is the same. Real models do this with hundreds or thousands of numbers at once, not with one.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch06-md2-sum" lang="en">Math details: two matrices are one matrix</summary>
+        <div data-i18n="ch06-md2" lang="en">
+          <p>Matrix multiplication is associative, so for any row vector <span class="tex">\mathbf{x}</span>:</p>
+          <div class="tex display">(\mathbf{x}W_1)W_2 = \mathbf{x}(W_1W_2)</div>
+          <p>With bias vectors the result is still one matrix and one shift:</p>
+          <div class="tex display">(\mathbf{x}W_1 + \mathbf{b}_1)W_2 + \mathbf{b}_2</div>
+          <div class="tex display">= \mathbf{x}(W_1W_2) + (\mathbf{b}_1W_2 + \mathbf{b}_2)</div>
+          <p>That is a straight line (an affine map), which is why the network without an activation in the widget can only draw a line.</p>
+          <p>Worked example from the widget, drawn by the engine with a fixed seed: <span class="tex">\mathbf{x} = </span><span data-value="ch06-ex-x"></span>, <span class="tex">W_1 = </span><span data-value="ch06-ex-W1"></span> (2 × 3) and <span class="tex">W_2 = </span><span data-value="ch06-ex-W2"></span> (3 × 2). Step by step, <span class="tex">\mathbf{x}W_1 = </span><span data-value="ch06-ex-h"></span> and then <span class="tex">(\mathbf{x}W_1)W_2 = </span><span data-value="ch06-ex-y2"></span>. In one step, <span class="tex">W_1W_2 = </span><span data-value="ch06-ex-W"></span> and <span class="tex">\mathbf{x}(W_1W_2) = </span><span data-value="ch06-ex-y1"></span>. The two agree up to rounding in the last digits (the engine works with 32-bit numbers).</p>
+          <p>Now put a ReLU between the layers. It changes the hidden vector to <span data-value="ch06-ex-hrelu"></span>, because the negative numbers become 0, and the output becomes <span data-value="ch06-ex-yrelu"></span>. This output differs from the one-step output. For an input where no hidden number is negative, the ReLU changes nothing and the one-step matrix still gives the right answer. For other inputs it sets some hidden numbers to 0, which amounts to using a different matrix for them. One matrix applies the same rule to every input; the ReLU lets the rule depend on the input.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch06-h-act" lang="en">ReLU, GELU and SiLU</h2>
+      <div data-i18n="ch06-act" lang="en">
+        <p>Three activation functions matter for this chapter. Each takes one number and returns one number.</p>
+        <ul>
+          <li><strong>ReLU</strong> (rectified linear unit) returns the number if it is above zero, and 0 otherwise. The original transformer uses it (Vaswani et al., 2017, section 3.3). It is cheap to compute. Its weak point is the flat part: for a negative input the output is 0 and the slope is 0, so during training no feedback passes back through that hidden number for that input.</li>
+          <li><strong>GELU</strong> (Gaussian error linear unit) multiplies the number by a value between 0 and 1 that grows smoothly with it, so it works like a soft ReLU. The value is Φ(x), the share of a bell curve (the standard normal distribution) that lies below x. Hendrycks and Gimpel (2016) proposed it, and Devlin et al. (2019) used it in BERT, following OpenAI GPT. Computing Φ exactly costs more, so an approximation with the function tanh is often used. The engine, and the curves below, use that tanh form, which the GELU paper also gives and uses in all its experiments.</li>
+          <li><strong>SiLU</strong> (sigmoid linear unit) multiplies the number by the sigmoid function, σ(x) = 1 / (1 + e<sup>−x</sup>), a smooth step from 0 to 1. Hendrycks and Gimpel named it in the same paper. The same function, with a parameter β set to 1, was later called <em>swish</em> (Ramachandran et al., 2018), and Shazeer (2020) uses that name. Elfwing et al. (2017) had also proposed it, under the name “SiL”. Its shape is close to GELU’s.</li>
+        </ul>
+        <p>The picture below draws all three. Switch between the value and the <strong>slope</strong>: the slope tells how fast the output changes when the input changes a little. During training, the slope of each activation decides how much feedback passes through it.</p>
+      </div>
+      <div class="widget" data-widget="ch06-activations"></div>
+      <div data-i18n="ch06-act-after" lang="en">
+        <p>Things to see in the picture (the numbers come from the engine):</p>
+        <ul>
+          <li>The further right you go, the closer all three curves get to the straight line “output = input”. At x = 1 the outputs are <span data-value="ch06-relu-1"></span> (ReLU), <span data-value="ch06-gelu-1"></span> (GELU) and <span data-value="ch06-silu-1"></span> (SiLU).</li>
+          <li>ReLU is exactly 0 for every negative input, and GELU and SiLU dip a little below zero and then return towards it. At x = −1 the outputs are <span data-value="ch06-relu-m1"></span>, <span data-value="ch06-gelu-m1"></span> and <span data-value="ch06-silu-m1"></span>.</li>
+          <li>ReLU has a corner at 0, and its slope jumps from 0 to 1. GELU and SiLU bend smoothly. The fold-out below has the exact lowest points, slopes and a worked example.</li>
+        </ul>
+        <p>In practice the choice is made by experiments. Shazeer (2020) compared ReLU, GELU and SiLU (as swish) in the MLP of a T5 model and found small differences between them (his Table 1). The next section covers the change that he found helped more.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch06-md3-sum" lang="en">Math details: the three functions and their slopes</summary>
+        <div data-i18n="ch06-md3" lang="en">
+          <div class="tex display">\mathrm{ReLU}(x) = \max(0, x)</div>
+          <div class="tex display">\mathrm{GELU}(x) = x\,\Phi(x)</div>
+          <p>The tanh form, which the engine uses, is</p>
+          <div class="tex display">\mathrm{GELU}(x) \approx 0.5\,x\,(1 + \tanh u)</div>
+          <div class="tex display">u = \sqrt{\frac{2}{\pi}}\,\left(x + 0.044715\,x^{3}\right)</div>
+          <div class="tex display">\mathrm{SiLU}(x) = x\,\sigma(x), \qquad \sigma(x) = \frac{1}{1 + e^{-x}}</div>
+          <p>Slopes (derivatives). For ReLU the slope is 1 above zero and 0 below it; at exactly 0 the slope is not defined, and the engine uses <span data-value="ch06-relu-s0"></span>. For SiLU, <span class="tex">\sigma'(x) = \sigma(x)(1-\sigma(x))</span> gives</p>
+          <div class="tex display">\mathrm{SiLU}'(x) = \sigma(x) + x\,\sigma(x)\,(1-\sigma(x))</div>
+          <p>For the tanh form of GELU, write <span class="tex">t = \tanh u</span>. Then</p>
+          <div class="tex display">\mathrm{GELU}'(x) = 0.5(1 + t) + 0.5x(1 - t^{2})\,u'</div>
+          <div class="tex display">u' = \sqrt{\frac{2}{\pi}}\,\left(1 + 3 \cdot 0.044715\,x^{2}\right)</div>
+          <p>More numbers from the engine. The lowest point of GELU is about <span data-value="ch06-gelu-min"></span>, near x = <span data-value="ch06-gelu-min-x"></span>. The lowest point of SiLU is about <span data-value="ch06-silu-min"></span>, near x = <span data-value="ch06-silu-min-x"></span>. The slope at x = 0 is <span data-value="ch06-gelu-s0"></span> for GELU and <span data-value="ch06-silu-s0"></span> for SiLU. The slopes of GELU and SiLU rise a little above 1 for some inputs, up to about <span data-value="ch06-gelu-maxslope"></span> for GELU and <span data-value="ch06-silu-maxslope"></span> for SiLU in the range from −4 to 4. For a very negative input SiLU is still not quite 0 (<span data-value="ch06-silu-4"></span> at x = −4) while GELU is almost 0 (<span data-value="ch06-gelu-4"></span> at x = −4).</p>
+          <p>Worked example from the engine. At x = 1: ReLU gives <span data-value="ch06-relu-1"></span> with slope <span data-value="ch06-relu-s1"></span>; GELU gives <span data-value="ch06-gelu-1"></span> with slope <span data-value="ch06-gelu-s1"></span>; SiLU gives <span data-value="ch06-silu-1"></span> with slope <span data-value="ch06-silu-s1"></span>. At x = −1: ReLU gives <span data-value="ch06-relu-m1"></span> with slope <span data-value="ch06-relu-sm1"></span>; GELU gives <span data-value="ch06-gelu-m1"></span> with slope <span data-value="ch06-gelu-sm1"></span>; SiLU gives <span data-value="ch06-silu-m1"></span> with slope <span data-value="ch06-silu-sm1"></span>. The slopes in the widget are not typed from these formulas: the engine computes them with its backward pass (<a data-chapter="ch10">Chapter 10</a>), and the page checks them against small finite differences of the values.</p>
+          <p>Hendrycks and Gimpel also give a second approximation, <span class="tex">x\,\sigma(1.702\,x)</span>. It is built like the SiLU, but the input of the sigmoid is multiplied by 1.702, which is one way to see why GELU and SiLU look alike.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch06-h-glu" lang="en">Gated MLPs: SwiGLU</h2>
+      <div data-i18n="ch06-glu" lang="en">
+        <p>Many modern models use a variant of the MLP with a <strong>gate</strong>. Instead of one wide vector that goes through an activation, the MLP builds two wide vectors from the same input with two different matrices, <span class="tex">W_1</span> and <span class="tex">W_3</span>. It passes the first through SiLU, then multiplies the two vectors place by place (first number with first number, second with second, and so on; the symbol for this is ⊙). A third matrix, <span class="tex">W_2</span>, shrinks the product back to the width of the model. The idea comes from <em>gated linear units</em>, which Dauphin et al. (2017) introduced for language models. Shazeer (2020) tried them in the transformer MLP with several activation functions, and the version with SiLU is called <strong>SwiGLU</strong>.</p>
+        <p>The word “gate” is used loosely here. The SiLU output is not limited to the range 0 to 1: it can be a little negative and it grows without limit for large inputs. It is better to think of it as a number that scales the other side, and that depends on the input.</p>
+        <p>Does it help? In Shazeer’s experiments on a T5 model (an encoder–decoder transformer), the variants with GELU (GEGLU) and SiLU (SwiGLU) reached the lowest log-perplexity (a measure of how surprised a model is by real text) on held-out text, a little below the plain ReLU and GELU versions. This was one model family at one size, and the differences are small. Shazeer himself writes that he offers no explanation for why these architectures seem to work. LLaMA (Touvron et al., 2023) uses SwiGLU, with a reference to Shazeer, and our demo model does as well.</p>
+        <p>The picture below runs the MLP of our demo model on one token of “The cat sat on the mat.” (␣ marks the space that belongs to a token, as in <a data-chapter="ch01">Chapter 1</a>.) The model is tiny and was trained on a small made-up text where cats usually sit on mats, so do not expect to read a meaning off any single number. The input is not the embedding row from <a data-chapter="ch02">Chapter 2</a>. It is the token’s vector after the attention step of its block, passed through a normalization step (<a data-chapter="ch07">Chapter 7</a>). The numbers of each stage are shown as strips of small squares. Pick another token, or the second block.</p>
+      </div>
+      <div class="widget" data-widget="ch06-one-token"></div>
+      <div data-i18n="ch06-glu-after" lang="en">
+        <p>Look at the widths: <span data-value="ch06-d"></span> numbers go in, the two wide vectors have <span data-value="ch06-hidden"></span> each, and <span data-value="ch06-d"></span> come out again. For the token <code>␣cat</code> in block 0 (␣ marks the space), <span data-value="ch06-cat-small"></span> of the <span data-value="ch06-hidden"></span> numbers of the product are smaller than a tenth of the largest one, which is <span data-value="ch06-cat-big"></span> in size. We counted the same thing for all <span data-value="ch06-pairs"></span> pairs of a token and a block in this sentence: in <span data-value="ch06-sparse-pairs"></span> of them at least <span data-value="ch06-sparse-pct"></span> of the product numbers are that small. In the untrained model, with the same sentence, <span data-value="ch06-untrained-sparse"></span> of the pairs pass this test: the pattern is absent before training. So in this tiny model, for most tokens, a few of the middle numbers are much larger than all the rest. We did not measure how much each one contributes to the output. This is a count on one short sentence in one tiny model. It does not say how larger models behave.</p>
+        <p>As a check, the page runs the MLP stage by stage with the engine’s own operations and compares the result with what the model’s MLP gives for the same vector. For ␣cat in block 0 the largest difference between the two outputs is <span data-value="ch06-cat-diff"></span>.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch06-md4-sum" lang="en">Math details: SwiGLU and a worked example</summary>
+        <div data-i18n="ch06-md4" lang="en">
+          <div class="tex display">\mathbf{h} = \mathrm{SiLU}(\mathbf{x}W_1) \odot (\mathbf{x}W_3)</div>
+          <div class="tex display">\mathrm{SwiGLU}(\mathbf{x}) = \mathbf{h}\,W_2</div>
+          <p>In one line this is <span class="tex">\mathrm{SwiGLU}(\mathbf{x}) = (\mathrm{SiLU}(\mathbf{x}W_1) \odot \mathbf{x}W_3)\,W_2</span>, with <span class="tex">W_1, W_3 \in \mathbb{R}^{d \times d_{\mathrm{ff}}}</span> and <span class="tex">W_2 \in \mathbb{R}^{d_{\mathrm{ff}} \times d}</span>. Here <span class="tex">\odot</span> multiplies two vectors place by place, and <span class="tex">\mathrm{SiLU}</span> acts on each number separately. This is the form in Shazeer (2020), without biases, with the matrices called <span class="tex">W</span>, <span class="tex">V</span> and <span class="tex">W_2</span> there. In the engine <span class="tex">W_1</span> is called <code>gate</code>, <span class="tex">W_3</span> is called <code>up</code> and <span class="tex">W_2</span> is called <code>down</code>.</p>
+          <p>Shapes in our model: <span class="tex">\mathbf{x}</span> is 1 × <span data-value="ch06-d"></span>, <span class="tex">W_1</span> and <span class="tex">W_3</span> are <span data-value="ch06-d"></span> × <span data-value="ch06-hidden"></span>, the product <span class="tex">\mathrm{SiLU}(\mathbf{x}W_1) \odot (\mathbf{x}W_3)</span> is 1 × <span data-value="ch06-hidden"></span>, and <span class="tex">W_2</span> is <span data-value="ch06-hidden"></span> × <span data-value="ch06-d"></span>.</p>
+          <p>Worked example, token <code>␣cat</code> (position <span data-value="ch06-cat-pos"></span>) in block 0. The input vector starts <span data-value="ch06-cat-x"></span>. Its first hidden unit: <span class="tex">(\mathbf{x}W_1)_0 = </span><span data-value="ch06-cat-gate0"></span>, so <span class="tex">\mathrm{SiLU}</span> of it is <span data-value="ch06-cat-act0"></span>. The other side gives <span class="tex">(\mathbf{x}W_3)_0 = </span><span data-value="ch06-cat-up0"></span>. Their product is <span data-value="ch06-cat-hidden0"></span>. The product vector starts <span data-value="ch06-cat-hidden"></span>. Multiplying this whole vector by <span class="tex">W_2</span> gives the output, which starts <span data-value="ch06-cat-out"></span>; its first number is the sum of <span data-value="ch06-hidden"></span> terms, <span class="tex">\sum_{j=0}^{d_{\mathrm{ff}}-1} h_j\,(W_2)_{j,0} = </span><span data-value="ch06-cat-out0"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch06-h-width" lang="en">How wide is the middle?</h2>
+      <div data-i18n="ch06-width" lang="en">
+        <p>The width of the hidden vector is a choice of the designers. In the original transformer it is four times the width of the model: 2,048 against 512 in the base model, and 4,096 against 1,024 in the big one (Vaswani et al., 2017, Table 3). The same factor of 4 appears in the T5 model of Shazeer’s experiments (3,072 against 768) and in the language model Geva et al. studied (4,096 against 1,024). So “about four times wider” is a common choice for a plain MLP, but not a law. Vaswani et al. also tried other widths in their ablation: 1,024 did worse and 4,096 did better than 2,048 on their translation test, at the price of more parameters.</p>
+        <p>A gated MLP has three matrices instead of two, so the same hidden width would make it half as big again. To compare the two designs fairly, Shazeer (2020) reduced the hidden width by a factor of 2/3 for the gated versions, “to keep the number of parameters and the amount of computation constant”. Four times the width, times 2/3, is 8/3 of the width. LLaMA (Touvron et al., 2023) writes the same rule as “2/3 · 4d”.</p>
+        <p>For our model with <span class="tex">d = </span><span data-value="ch06-d"></span>, 8/3 of the width is <span data-value="ch06-8d3"></span>, and the engine rounds this to <span data-value="ch06-hidden"></span>. The three matrices of our MLP hold <span data-value="ch06-params-gated"></span> numbers. A plain MLP four times as wide (<span data-value="ch06-4d"></span>) would hold <span data-value="ch06-params-plain"></span>: almost the same, with the small difference coming from the rounding.</p>
+        <p>The MLP is where most of a block’s numbers live. In the original design the four attention matrices have <span class="tex">4d^2</span> numbers and the MLP has <span class="tex">8d^2</span>, so the MLP holds two thirds of the block (Geva et al., 2021, make the same count). In our model, which uses fewer key and value heads than query heads (<a data-chapter="ch04">Chapter 4</a>), the attention matrices are smaller, and the MLP has <span data-value="ch06-params-mlp"></span> of the <span data-value="ch06-params-block"></span> numbers of a block, about <span data-value="ch06-share-block"></span>. Across both blocks the MLPs hold about <span data-value="ch06-share-total"></span> of the <span data-value="ch06-params-total"></span> numbers of the model; the rest are mostly the embedding and output tables.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch06-md5-sum" lang="en">Math details: why 8/3</summary>
+        <div data-i18n="ch06-md5" lang="en">
+          <p>A plain MLP with hidden width <span class="tex">4d</span> has two matrices of <span class="tex">d \cdot 4d</span> numbers:</p>
+          <div class="tex display">2 \cdot d \cdot 4d = 8d^{2}</div>
+          <p>A gated MLP with hidden width <span class="tex">d_{\mathrm{ff}}</span> has three matrices of <span class="tex">d \cdot d_{\mathrm{ff}}</span> numbers. Setting the two equal gives the width:</p>
+          <div class="tex display">3 \cdot d \cdot d_{\mathrm{ff}} = 8d^{2}</div>
+          <div class="tex display">d_{\mathrm{ff}} = \frac{8}{3}\,d \approx 2.67\,d</div>
+          <p>For <span class="tex">d = </span><span data-value="ch06-d"></span> this is <span data-value="ch06-8d3"></span>; with <span data-value="ch06-hidden"></span> as the nearest whole number the gated MLP has <span data-value="ch06-params-diff"></span> more numbers than the plain one. (Biases would add <span class="tex">d_{\mathrm{ff}} + d</span> numbers for the plain MLP; our model has none.) The count of multiplications per token follows the same arithmetic, because each weight is used once per token, apart from the small extra cost of the gate (the place-by-place product and the SiLU).</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch06-h-know" lang="en">Where knowledge lives</h2>
+      <div data-i18n="ch06-know" lang="en">
+        <p>A language model that has read a lot of text can complete “The capital of France is” correctly. Where does it keep that? Nobody can point to one place, and the answers below are research results, not settled facts.</p>
+        <p>Geva et al. (2021) looked at the MLP of one trained language model (16 layers, a ReLU MLP, trained on the text of Wikipedia articles) and described it like a memory. Each column of the first matrix acts like a <em>key</em>: the hidden number it produces is large when the input vector matches some pattern. The matching row of the second matrix acts like a <em>value</em>: it is added to the output, scaled by that hidden number. They sampled 160 keys, and human readers could identify at least one pattern in the text snippets that triggered each of them most, such as text that ends with a particular word. In the lower layers the patterns were mostly about the surface form of the text, and in the upper layers more about meaning. In the upper layers, a value’s top token was the next token of its key’s top example in up to about 3.5% of cases, which is far more often than chance (their Figure 4 and the text around it).</p>
+        <p>Other work asked where a single fact sits. Meng et al. (2022) traced facts in GPT-type models, found that MLPs in the middle layers matter for recalling them, and changed facts by editing those MLP weights. But Hase et al. (2023) found that where a fact seems to sit by that tracing does not tell you which layer is best to edit it in. Taken together, it is reasonable to say that MLPs store a lot of what a model has learned, but not that each fact has a simple home in one MLP.</p>
+        <p>Our demo model is far too small and its text far too simple to look for facts. The widgets above show the machinery, not the knowledge.</p>
+      </div>
+
+      <h2 data-i18n="ch06-h-try" lang="en">Try it</h2>
+      <div data-i18n="ch06-try" lang="en">
+        <ul>
+          <li>In the activation explorer, move the dot to x = −1 and read the three outputs. Then switch to “Slope”: which function has a slope of 0 there?</li>
+          <li>In the “two matrices are one matrix” picture, move the sliders until no hidden number is below zero. What happens to the last output?</li>
+          <li>In the curve fit, press Train, choose SiLU and train again. How does the curve of the network with an activation change? What stays the same for the network without one?</li>
+          <li>In the MLP on one token, compare the token <code>␣cat</code> with <code>.</code> in block 0, then in block 1. Does the product look similar for different tokens?</li>
+          <li>Playgrounds in which you can change the width and the activation of a small model are coming soon.</li>
+        </ul>
+      </div>
+
+      <h2 data-i18n="ch06-h-sources" lang="en">Sources</h2>
+      <div data-i18n="ch06-sources" lang="en">
+        <ol class="sources">
+          <li><a href="https://arxiv.org/abs/1706.03762">Vaswani, Shazeer, Parmar et al. (2017). Attention Is All You Need. NeurIPS. arXiv:1706.03762.</a> The position-wise feed-forward network (section 3.3) and the widths in Table 3.</li>
+          <li><a href="https://arxiv.org/abs/1606.08415">Hendrycks, Gimpel (2016). Gaussian Error Linear Units (GELUs). arXiv:1606.08415.</a> GELU, its tanh approximation, and the name SiLU.</li>
+          <li><a href="https://arxiv.org/abs/1810.04805">Devlin, Chang, Lee et al. (2019). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. NAACL. arXiv:1810.04805.</a> A model that uses GELU.</li>
+          <li><a href="https://arxiv.org/abs/1710.05941">Ramachandran, Zoph, Le (2018). Searching for Activation Functions. ICLR Workshop. arXiv:1710.05941.</a> The function x·σ(βx) under the name swish.</li>
+          <li><a href="https://arxiv.org/abs/1702.03118">Elfwing, Uchibe, Doya (2017). Sigmoid-Weighted Linear Units for Neural Network Function Approximation in Reinforcement Learning. arXiv:1702.03118.</a> The same function under the name “SiL”.</li>
+          <li><a href="https://arxiv.org/abs/1612.08083">Dauphin, Fan, Auli et al. (2017). Language Modeling with Gated Convolutional Networks. ICML. arXiv:1612.08083.</a> Gated linear units.</li>
+          <li><a href="https://arxiv.org/abs/2002.05202">Shazeer (2020). GLU Variants Improve Transformer. arXiv:2002.05202.</a> SwiGLU, and the 2/3 reduction of the hidden width.</li>
+          <li><a href="https://arxiv.org/abs/2302.13971">Touvron, Lavril, Izacard et al. (2023). LLaMA: Open and Efficient Foundation Language Models. arXiv:2302.13971.</a> A model that uses SwiGLU with a hidden width of 2/3 · 4d.</li>
+          <li><a href="https://arxiv.org/abs/2012.14913">Geva, Schuster, Berant et al. (2021). Transformer Feed-Forward Layers Are Key-Value Memories. EMNLP. arXiv:2012.14913.</a> The MLP seen as a memory; one 16-layer model.</li>
+          <li><a href="https://arxiv.org/abs/2202.05262">Meng, Bau, Andonian et al. (2022). Locating and Editing Factual Associations in GPT. NeurIPS. arXiv:2202.05262.</a> Middle-layer MLPs and fact recall.</li>
+          <li><a href="https://arxiv.org/abs/2301.04213">Hase, Bansal, Kim et al. (2023). Does Localization Inform Editing? Surprising Differences in Causality-Based Localization vs. Knowledge Editing in Language Models. NeurIPS. arXiv:2301.04213.</a> A caution about where facts seem to be stored.</li>
+        </ol>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

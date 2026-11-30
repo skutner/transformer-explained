@@ -1,0 +1,77 @@
+/* Chapter 7 (Residuals and normalization) widgets: the stream diagram and its bars, the norm explorer, the
+   pre-norm against post-norm run. Uses the shared tokens and classes first; only chapter-specific pieces live here. */
+
+.ch07-widget { min-height: 8rem; }
+.ch07-error { border-left: 4px solid var(--c-backward); padding-left: var(--space-3); color: var(--ink); }
+
+/* ---------- Stream diagram and bars ---------- */
+.ch07-diagram { margin: var(--space-4) 0 var(--space-3); min-width: 0; }
+.diagram .ch07-plus { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
+.diagram .ch07-bracket { stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
+.ch07-status { margin: 0 0 var(--space-3); font-size: var(--step--1); color: var(--ink-2); line-height: 1.4; min-height: 2.8em; }
+.ch07-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.ch07-row { padding: 0.1rem 0 0.1rem var(--space-3); border-left: 4px solid var(--border-strong); }
+.ch07-row-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); margin-bottom: 0.2rem; }
+.ch07-row-name { font-weight: 650; }
+.ch07-row-lead { font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ch07-bar-line { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) 3.2rem; align-items: center; gap: var(--space-2); font-size: var(--step--1); min-height: 1.5rem; }
+.ch07-bar-key { color: var(--ink-2); }
+.ch07-bar-track { display: block; height: 0.8rem; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.ch07-bar { display: block; height: 100%; border-radius: 999px; min-width: 3px; }
+.ch07-bar-stream { background: var(--c-residual); }
+.ch07-bar-attn { background: var(--c-attn); }
+.ch07-bar-mlp { background: var(--c-mlp); }
+.ch07-bar-num { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* ---------- Norm explorer ---------- */
+.ch07-actions { margin-bottom: var(--space-4); gap: var(--space-2) var(--space-3); }
+.ch07-charts { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+/* three charts side by side only when each of the six bars keeps at least 44 px (touch size) */
+@container widget (min-width: 840px) { .ch07-charts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ch07-chart { min-width: 0; }
+.ch07-chart-title { margin: 0 0 0.4rem; font-size: var(--step-0); font-weight: 650; }
+.ch07-plot {
+  position: relative;
+  display: flex;
+  height: 12.5rem;
+  margin-top: 0.4rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+}
+.ch07-zero { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--border-strong); pointer-events: none; }
+.ch07-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; }
+.ch07-col.is-editable { cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ch07-col.is-editable:hover { background: color-mix(in srgb, var(--accent-tint) 55%, transparent); }
+.ch07-col:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.ch07-colbar { position: absolute; left: 20%; right: 20%; border-radius: 3px; pointer-events: none; min-height: 2px; }
+.ch07-colbar-input { background: var(--c-token); }
+.ch07-colbar-ln { background: var(--c-norm); }
+.ch07-colbar-rms { background: var(--c-mlp); }
+.ch07-colval { position: absolute; left: 50%; transform: translateX(-50%); padding: 0 0.2em; border-radius: 3px; background: color-mix(in srgb, var(--surface-2) 80%, transparent); text-align: center; white-space: nowrap; font-size: 0.75rem; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink); pointer-events: none; }
+.ch07-ref { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
+.ch07-ref-mean { border-top: 2px dashed var(--ink); }
+.ch07-ref-rms { border-top: 2px dotted var(--ink-2); }
+/* mean and RMS legend above each chart */
+.ch07-legend { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ch07-key { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ch07-swatch { display: inline-block; width: 1.6rem; height: 0; border-top: 2px dashed var(--ink); }
+.ch07-swatch-rms { border-top: 3px dotted var(--ink-2); }
+.ch07-stats { margin-top: var(--space-4); }
+.ch07-stats th, .ch07-stats td { padding: 0.3em 0.4em; }
+.ch07-stats thead th { text-align: right; font-weight: 600; color: var(--ink-2); }
+.ch07-stats thead th:first-child { text-align: left; }
+.ch07-compare { margin: var(--space-3) 0 0; }
+
+/* ---------- Pre-norm against post-norm ---------- */
+.ch07-pp-controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-4); }
+.ch07-pp-actions { margin-bottom: var(--space-3); gap: var(--space-2) var(--space-4); }
+.ch07-pp-progress { margin: 0; font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; flex: 1 1 14rem; min-width: 0; }
+.ch07-plot-host { min-width: 0; }
+.ch07-pp-summary { margin-top: var(--space-3); }
+.ch07-pp-table th, .ch07-pp-table td { padding: 0.3em 0.6em; }
+.ch07-pp-table th[scope="row"] { white-space: nowrap; }
+.ch07-pp-table thead th { text-align: right; font-weight: 600; color: var(--ink-2); }
+.ch07-pp-table thead th:first-child { text-align: left; }
+.ch07-verdict { margin: var(--space-3) 0 0; }

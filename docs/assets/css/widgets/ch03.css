@@ -1,0 +1,163 @@
+/* Chapter 3 (Attention) widgets: the step-through (token columns, bands, lines), the scale demonstration, the heatmap
+   controls and the matrix diagram. Uses the shared tokens and classes first; only chapter-specific pieces live here. */
+
+.ch03-widget { min-height: 8rem; }
+.ch03-error { border-left: 4px solid var(--c-backward); padding-left: var(--space-3); color: var(--ink); }
+.ch03-diagram-host { min-width: 0; }
+
+/* ---------- Step-through ---------- */
+.ch03-pick-label { margin: 0 0 var(--space-2); }
+.ch03-grid { display: grid; grid-template-columns: repeat(var(--cols, 7), minmax(0, 1fr)); }
+.ch03-arcs { min-height: 84px; }
+.ch03-arcs-svg { overflow: visible; }
+.ch03-arc.is-future .dline { stroke-dasharray: 3 5; opacity: 0.5; }
+.ch03-arc.is-weighted .dline { opacity: 0.85; }
+
+.ch03-toks { gap: 0; }
+.ch03-tok {
+  min-height: var(--touch);
+  margin: 0 1px;
+  padding: 0.2rem 0;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  transition: background var(--dur), opacity var(--dur);
+}
+.ch03-tok-text { white-space: pre; }
+.ch03-tok.is-key { background: color-mix(in srgb, var(--c-key) 13%, var(--surface)); border-color: color-mix(in srgb, var(--c-key) 60%, transparent); }
+.ch03-tok.is-query { background: color-mix(in srgb, var(--c-query) 30%, var(--surface)); border: 2.5px solid var(--c-query); }
+.ch03-tok.is-future { opacity: 0.55; border-style: dashed; }
+.ch03-tok:focus-visible, .ch03-stage:focus-visible, .ch03-cell-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.ch03-controls { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-3); margin: var(--space-4) 0 var(--space-3); }
+.ch03-stages { display: flex; flex: 1 1 18rem; gap: 4px; min-width: 0; }
+.ch03-stage {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0.2rem 0.1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+.ch03-stage-n { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.ch03-stage.is-done { background: var(--surface-2); }
+.ch03-stage.is-on { background: var(--accent-tint); border-color: var(--accent); font-weight: 650; }
+.ch03-stage.is-on .ch03-stage-n { color: var(--ink); }
+.ch03-controls .btn { flex: 0 0 auto; min-height: var(--touch); }
+
+.ch03-status { margin: 0 0 var(--space-3); min-height: 5.5em; font-size: var(--step--1); line-height: 1.5; color: var(--ink); }
+.ch03-bands { display: grid; gap: var(--space-3); }
+.ch03-band-label { margin: 0 0 0.2rem; font-size: 0.8125rem; font-weight: 650; color: var(--ink-2); }
+.ch03-cells { gap: 0; }
+.ch03-cell {
+  position: relative;
+  margin: 0 1px;
+  padding: 0.35rem 0;
+  min-width: 0;
+  min-height: 2.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+}
+.ch03-num { font-variant-numeric: tabular-nums; font-weight: 560; white-space: nowrap; }
+.ch03-cell-btn { cursor: pointer; min-height: var(--touch); }
+.ch03-cell-btn:hover { background: color-mix(in srgb, var(--c-query) 12%, var(--surface-2)); }
+.ch03-cell-btn.is-picked { border: 2.5px solid var(--ink); }
+.ch03-cell.is-masked {
+  opacity: 0.6;
+  background: repeating-linear-gradient(135deg, var(--masked) 0 5px, transparent 5px 10px), var(--surface);
+  border-style: dashed;
+}
+.ch03-cell.is-neginf .ch03-num { font-weight: 700; }
+
+.ch03-wcell { flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 5.2rem; padding: 0.3rem 0 0.35rem; }
+.ch03-bar {
+  display: block;
+  width: 60%;
+  height: calc(var(--w, 0) * 3rem);
+  min-height: 2px;
+  background: var(--c-attn);
+  border-radius: 3px 3px 0 0;
+}
+.ch03-wcell.is-masked .ch03-bar { display: none; }
+
+.ch03-work { margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); font-size: var(--step--1); line-height: 1.55; font-variant-numeric: tabular-nums; background: var(--surface-2); border-radius: var(--radius-s); min-height: 3.2em; overflow-wrap: anywhere; }
+.ch03-mult { margin-top: var(--space-4); }
+.ch03-mult-note { margin-top: var(--space-2); }
+.ch03-sumhost { margin-top: var(--space-4); }
+.ch03-sum-table, .ch03-mat-table { font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.ch03-sum-table th, .ch03-sum-table td, .ch03-mat-table th, .ch03-mat-table td { padding: 0.3em 0.5em; white-space: nowrap; text-align: right; }
+.ch03-sum-table th[scope="row"], .ch03-mat-table th[scope="row"] { text-align: left; color: var(--ink); font-family: var(--font-mono); font-weight: 600; }
+.ch03-sum-row th, .ch03-sum-row td { font-weight: 700; border-top: 2px solid var(--border-strong); }
+.ch03-mat-table tr.is-query th, .ch03-mat-table tr.is-query td { background: color-mix(in srgb, var(--c-query) 20%, var(--surface)); }
+
+.ch03-numbers { margin-top: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface); }
+.ch03-numbers > summary { cursor: pointer; padding: 0.7rem var(--space-3); min-height: var(--touch); display: flex; align-items: center; font-weight: 650; font-size: var(--step--1); }
+.ch03-numbers > p, .ch03-numbers > .ch03-mats { margin: 0; padding: 0 var(--space-3) var(--space-3); }
+.ch03-mats { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.ch03-mat { min-width: 0; }
+.ch03-mat-cap { margin-bottom: 0.2rem; font-size: 0.8125rem; font-weight: 650; color: var(--ink-2); }
+
+/* ---------- Scale demonstration ---------- */
+.ch03-sc-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
+.ch03-sc-grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+@container widget (min-width: 640px) { .ch03-sc-grid { grid-template-columns: 1fr 1fr; } }
+.ch03-card { padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); min-width: 0; }
+.ch03-card-title { margin-bottom: var(--space-2); font-size: var(--step--1); font-weight: 650; }
+.ch03-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.ch03-bcol { display: flex; flex-direction: column; align-items: stretch; text-align: center; min-width: 0; }
+.ch03-bnum { font-size: 0.8125rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ch03-btrack { display: flex; flex-direction: column; justify-content: flex-end; height: 5rem; background: var(--surface-2); border-radius: 3px; overflow: hidden; margin: 2px 0; }
+.ch03-bfill { background: var(--c-attn); min-height: 1px; }
+.ch03-bscore { font-size: 0.75rem; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.ch03-stat { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin-top: var(--space-2); font-size: var(--step--1); color: var(--ink-2); }
+.ch03-stat b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.ch03-read { margin: var(--space-3) 0 0; font-size: var(--step--1); line-height: 1.5; min-height: 4.5em; }
+
+/* ---------- Heatmap of the demo model ---------- */
+.ch03-map-controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-3); }
+.ch03-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0.25rem 0 var(--space-3);
+  padding: 0.55rem 0.7rem;
+  min-height: var(--touch);
+  font: 16px/1.45 var(--font-mono);
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+}
+.ch03-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.ch03-presets { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+.ch03-presets .btn { min-height: var(--touch); padding: 0 0.6em; font-size: 0.8125rem; }
+.ch03-note { margin: 0 0 var(--space-2); }
+.ch03-hm { margin-top: var(--space-2); }
+
+.chapter sub { font-size: max(13px, 0.8em); line-height: 0; }

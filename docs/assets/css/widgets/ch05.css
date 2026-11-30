@@ -1,0 +1,106 @@
+/* Chapter 5 (Position) widgets: the shuffle demo, the sinusoidal table and the RoPE panels.
+   Uses the shared tokens and classes first; only the pieces that are specific to this chapter live here. */
+
+.ch05-widget { min-height: 8rem; }
+.ch05-sep { border: 0; border-top: 1px solid var(--border); margin: var(--space-5) 0; }
+.ch05-lab { font-size: var(--step--1); color: var(--ink-2); }
+.ch05-num { font-size: 1.7rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ch05-pair-small { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; line-height: 1.45; }
+.ch05-pair-read { margin: var(--space-2) 0 0; font-size: var(--step--1); line-height: 1.45; font-weight: 600; }
+
+/* A word as a chip, with a stripe in its own color so the eye can follow it from one order to the other. The text says the word too. */
+.ch05-chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-weight: 650;
+  font-size: 0.95em;
+  padding: 0.1em 0.5em;
+  background: color-mix(in srgb, var(--w, var(--c-token)) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--w, var(--c-token)) 55%, transparent);
+  border-top: 4px solid var(--w, var(--c-token));
+  border-radius: var(--radius-s);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* ---------- Shuffle ---------- */
+.ch05-controls { display: grid; gap: var(--space-3) var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: end; margin-bottom: var(--space-4); }
+@container widget (min-width: 760px) { .ch05-controls { grid-template-columns: repeat(3, auto); justify-content: start; } }
+.ch05-second { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3); }
+.ch05-orders { display: grid; gap: var(--space-3); margin-bottom: var(--space-3); }
+.ch05-order-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-4); }
+.ch05-order-label { flex: none; min-width: 6.5rem; font-size: var(--step--1); font-weight: 600; color: var(--ink-2); }
+.ch05-order, .chapter ol.ch05-order { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.chapter .ch05-order li + li { margin-top: 0; }
+.ch05-slot { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
+.ch05-slot-n { font-size: 0.8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ch05-verdict { min-height: 4.4em; margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border-left: 4px solid var(--accent); background: var(--accent-tint); border-radius: var(--radius-s); font-size: var(--step--1); line-height: 1.5; color: var(--ink); }
+.ch05-maps { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+@container widget (min-width: 640px) { .ch05-maps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ch05-fig { margin: 0; min-width: 0; }
+.ch05-map-title { font-size: var(--step--1); font-weight: 650; margin-bottom: 0.3rem; }
+.ch05-map { min-width: 0; }
+.ch05-table-host { margin-top: var(--space-4); }
+.ch05-outtable th, .ch05-outtable td { padding: 0.3em 0.6em; white-space: nowrap; }
+.ch05-outtable td { text-align: right; }
+.ch05-outtable th[scope="col"] { text-align: right; }
+.ch05-outtable th[scope="col"]:first-child { text-align: left; }
+.ch05-outtable th[scope="row"] { text-align: left; position: sticky; left: 0; background: var(--surface); }
+.ch05-outtable td.ch05-flag { text-align: center; font-weight: 650; }
+.ch05-outtable tr.is-same td.ch05-flag { color: var(--ink); }
+.ch05-outtable tr.is-diff td.ch05-flag { text-decoration: underline; text-underline-offset: 3px; }
+.ch05-outtable tr.is-contrast th, .ch05-outtable tr.is-contrast td { border-top: 2px solid var(--border-strong); }
+
+.ch05-pair-pick { display: grid; gap: var(--space-3) var(--space-4); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--space-3); }
+@container widget (min-width: 520px) { .ch05-pair-pick { grid-template-columns: repeat(2, minmax(0, 16rem)); } }
+.ch05-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.ch05-select {
+  width: 100%;
+  min-height: var(--hit);
+  padding: 0 0.7em;
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: max(16px, 0.95rem);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+.ch05-pair-out { min-height: 9.5rem; padding: var(--space-3) var(--space-4); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.ch05-pair-score { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
+.ch05-pair-score > div { display: flex; flex-direction: column; }
+
+/* ---------- Sinusoidal ---------- */
+.ch05-sin { display: grid; gap: var(--space-4) var(--space-5); grid-template-columns: minmax(0, 1fr); grid-template-areas: "controls" "fig" "read"; }
+@container widget (min-width: 680px) {
+  .ch05-sin { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "fig controls" "fig read"; align-items: start; }
+}
+.ch05-sin-controls { grid-area: controls; display: grid; gap: var(--space-2); }
+.ch05-sin-fig { grid-area: fig; min-width: 0; }
+.ch05-sin-read { grid-area: read; min-width: 0; padding: var(--space-3) var(--space-4); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); min-height: 12rem; }
+.ch05-big { display: flex; flex-direction: column; margin-top: var(--space-2); }
+.ch05-axes { margin: 0 0 var(--space-2); font-size: var(--step--1); color: var(--ink-2); line-height: 1.4; }
+.ch05-sintable .hm-scroll, .ch05-strip .hm-scroll { position: relative; overflow: hidden; }
+.ch05-hl { position: absolute; pointer-events: none; box-sizing: border-box; border: 2px solid; border-radius: 2px; box-shadow: 0 0 0 1px var(--surface), inset 0 0 0 1px var(--surface); }
+.ch05-hl.is-p { border-color: var(--series-1); }
+.ch05-hl.is-q { border-color: var(--series-2); border-style: dashed; }
+.ch05-strip-label { margin: var(--space-3) 0 0.2rem; font-size: var(--step--1); font-weight: 650; padding-left: 0.25rem; border-left: 4px solid var(--series-1); }
+.ch05-strip-label.is-q { border-left-color: var(--series-2); border-left-style: dashed; }
+
+/* ---------- RoPE ---------- */
+.ch05-rope-controls { display: grid; gap: var(--space-3) var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: end; margin-bottom: var(--space-3); }
+@container widget (min-width: 640px) { .ch05-rope-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ch05-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+.ch05-leg-note { font-size: var(--step--1); color: var(--ink-2); }
+.ch05-rope-fig { min-width: 0; }
+.diagram .ch05-panel { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; }
+.diagram .ch05-ring { fill: none; stroke: var(--border-strong); stroke-width: 1; }
+.diagram .ch05-axisline { stroke: var(--border); stroke-width: 1; }
+.diagram .ch05-arc { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.diagram .ch05-faint { opacity: 0.55; }
+.diagram .ch05-faint .dline { stroke-dasharray: 4 3; }
+.ch05-rope-read { margin-top: var(--space-4); }
+.ch05-rope-cards { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--space-3); }
+@container widget (min-width: 560px) { .ch05-rope-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ch05-card { padding: var(--space-3) var(--space-4); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); min-width: 0; }
+.ch05-rope-read .data-table { margin-top: var(--space-2); }

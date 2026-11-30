@@ -360,7 +360,18 @@ function enhanceScrollX(root = document) {
       const over = box.scrollWidth > box.clientWidth + 2;
       box.classList.toggle('is-overflowing', over);
       hint.hidden = !over || box.classList.contains('has-scrolled');
-      if (over) { box.tabIndex = 0; box.setAttribute('role', 'region'); if (!box.hasAttribute('aria-label') && !box.hasAttribute('aria-labelledby')) box.setAttribute('aria-label', t(shell, 'shell-scroll-hint')); }
+      if (over && !box.dataset.sxFocus) {
+        // Focusable only while it overflows, so keyboards can scroll it.
+        box.dataset.sxFocus = '1';
+        box.tabIndex = 0;
+        box.setAttribute('role', 'region');
+        if (!box.hasAttribute('aria-label') && !box.hasAttribute('aria-labelledby')) { box.setAttribute('aria-label', t(shell, 'shell-scroll-hint')); box.dataset.sxLabel = '1'; }
+      } else if (!over && box.dataset.sxFocus) {
+        delete box.dataset.sxFocus;
+        box.removeAttribute('tabindex');
+        box.removeAttribute('role');
+        if (box.dataset.sxLabel) { box.removeAttribute('aria-label'); delete box.dataset.sxLabel; }
+      }
     };
     box.addEventListener('scroll', () => { if (box.scrollLeft > 4) box.classList.add('has-scrolled'); check(); }, { passive: true });
     const ro = new ResizeObserver(check);
@@ -373,7 +384,26 @@ function enhanceScrollX(root = document) {
 
 // ---------------------------------------------------------------- language
 
+// Cross-references between pages: <a data-chapter="ch09">Chapter 9</a> (or data-chapter="toy" / "gpt").
+// They become links once the target page is ready; until then they read as plain text.
+function resolveChapterLinks(root = document) {
+  for (const a of root.querySelectorAll('a[data-chapter]')) {
+    const page = findPage(a.dataset.chapter);
+    const ready = page && page.status === 'ready';
+    if (ready) {
+      a.setAttribute('href', ROOT + page.file);
+      a.classList.remove('xref-pending');
+      a.removeAttribute('aria-disabled');
+    } else {
+      a.removeAttribute('href');
+      a.classList.add('xref-pending');
+      a.setAttribute('aria-disabled', 'true');
+    }
+  }
+}
+
 function applyEverything() {
+  resolveChapterLinks(document);
   applyLanguage(document);
   applyLangToLinks(document);
   renderChromeText();

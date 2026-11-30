@@ -84,7 +84,7 @@ Each chapter opens with a one-line "Where we are" strip that shows this pipeline
 - **Math details:** Q = XW_Q, K = XW_K, V = XW_V; Attention(Q,K,V) = softmax(QKᵀ/√d_k + M)V; shapes [T,d]→[T,d_k]; a worked example with the toy model's real numbers.
 - **Sources:**
   - Vaswani et al. 2017
-  - Bahdanau et al. 2014 (1409.0473), the origin of attention
+  - Bahdanau et al. 2015 (1409.0473), attention in machine translation (they credit Graves 2013 for the idea)
 
 ## Ch4 Multi-head and grouped-query attention
 - **Goal:** several attention heads look for different relations in parallel; GQA lets heads share keys and values to save memory.

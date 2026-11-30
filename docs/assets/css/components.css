@@ -435,3 +435,6 @@ html:not(.shell-ready) [data-i18n][lang="ro"] { display: none; }
 /* Engine-computed numbers in prose (ui/values.js) */
 span[data-value] { font-variant-numeric: tabular-nums; }
 span[data-value].missing { color: var(--ink-2); }
+
+/* A cross-reference to a page that is not ready yet reads as plain text. */
+a.xref-pending { color: inherit; text-decoration: none; cursor: default; }

@@ -394,3 +394,12 @@ The build stays within these limits:
   - Commit `2a3699d` was verified in a clean clone: `npm test` 266/266, and `check-pages local --lang en` 54/54 rows (3 pages × 8 sizes × 2 themes, plus the resize and reduced-motion rows).
   - It was pushed to `main`, and Pages was enabled from `/docs` (HTTPS enforced). The Pages build for `2a3699d` reported "built".
   - `check-pages https://skutner.github.io/transformer-explained/ --lang en`: 54/54 rows.
+- **1 Dec 2026, M2 in progress.**
+  - **Live:** the toy step-through playground is live (`3ccd96e`, live check 72/72 rows), after the graph view's review and delta re-review.
+  - **Chapters:** 3–6 are written.
+    - Chapter 4 is fact-checked and fixed.
+    - Chapter 6 is fact-checked; fixes in progress.
+    - Chapters 3 and 5 are being fact-checked. The chapter 3 check includes a cross-check with chapter 4 on how the same heads are described (verb against "two words back").
+  - **In progress:** chapters 7 and 8, and the tiny GPT playground (M3).
+  - **Process per chapter:** a writer agent, then a fact-check against the papers, then fixes. The coordinator adds the chapter to `READY` in `docs/assets/js/ui/chapters.js`, verifies in a clean clone, pushes, and runs the live check.
+  - **New shared conventions:** `<a data-chapter>` cross-references (DEVELOPMENT.md §8); overflowing scroll boxes are touch-sized; subscripts are at least 13 px.

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" data-root="../" data-page="ch04">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>4. Multi-head and grouped-query attention · Transformers, explained</title>
+  <meta name="description" content="Attention runs several times side by side, in parts called heads, and grouped-query attention lets heads share keys and values to save memory when a model writes text.">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Transformers">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="icon" href="../icons/icon-512.png" sizes="512x512" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/widgets/ch04.css">
+  <script type="module" src="../assets/js/ui/page.js"></script>
+  <script type="module" src="../assets/js/widgets/ch04-multi-head-gqa.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <article class="chapter">
+      <div class="where-strip" data-stage="attention"></div>
+
+      <h1 data-i18n="ch04-title" lang="en">Multi-head and grouped-query attention</h1>
+      <div class="lead" data-i18n="ch04-goal" lang="en">
+        <p>Attention runs several times side by side. Each run is called a head, and each head can look for something different. Grouped-query attention lets heads share their keys and values, which saves memory when a model writes text.</p>
+      </div>
+
+      <h2 data-i18n="ch04-h-why" lang="en">Why more than one head</h2>
+      <div data-i18n="ch04-why" lang="en">
+        <p>In <a data-chapter="ch03">Chapter 3</a>, every token made one query, compared it with the keys of the earlier tokens and its own, and used the resulting weights to mix their values. That gives each token one set of weights: one answer to the question “which earlier tokens matter to me?”</p>
+        <p>One set of weights is often not enough. Take “The cat sat on the mat.” When the model reads the second “the”, it may help to know the word just before it (“on”, so a thing or place probably comes next) and also who the sentence is about (“cat”). A single set of weights has to squeeze both into one average.</p>
+        <p>The remedy is to run attention several times in parallel, each time with its own learned matrices. Each run is a <strong>head</strong>, and running several heads side by side is called <strong>multi-head attention</strong> (MHA). All heads read the same input. Each one makes its own weights and its own result, and the results are joined afterwards. Vaswani et al. (2017) describe the benefit like this: with several heads, the model can look at information from different positions, and in different ways, at the same time. With a single head, they note, averaging gets in the way of that.</p>
+        <p>Their base model used <span data-value="ch04-vas-h"></span> heads at a width of <span data-value="ch04-vas-d"></span>, so each head worked on <span data-value="ch04-vas-dk"></span> numbers. Our demo model has <span data-value="ch04-h"></span> heads in each of its <span data-value="ch04-L"></span> layers, at a width of <span data-value="ch04-d"></span>, so each of its heads works on <span data-value="ch04-dhead"></span> numbers. (A layer, also called a block, is one round of attention followed by an MLP, <a data-chapter="ch06">Chapter 6</a>. Counting starts at 0, so the heads are numbered from head 0 to head <span data-value="ch04-h-last"></span>.)</p>
+        <p>More heads is not always better. When the width is fixed, more heads means narrower heads. In the translation experiments of Vaswani et al., a single head scored 0.9 BLEU points below the best setting, and too many heads also cost some quality. (BLEU is a score for translation quality: higher is better.)</p>
+      </div>
+
+      <h2 data-i18n="ch04-h-split" lang="en">Splitting the vector into heads</h2>
+      <div data-i18n="ch04-split" lang="en">
+        <p>Here is how the heads are made. <a data-chapter="ch03">Chapter 3</a> computed a query, a key and a value for every token by multiplying the token’s vector with the matrices <span class="tex">W_Q</span>, <span class="tex">W_K</span> and <span class="tex">W_V</span>. Multi-head attention does that multiplication once and then cuts each result into equal pieces. With <span data-value="ch04-h"></span> heads, the <span data-value="ch04-d"></span> numbers of a query become <span data-value="ch04-h"></span> pieces of <span data-value="ch04-dhead"></span> numbers. Piece 0 is the query of head 0, piece 1 is the query of head 1, and so on. The keys and values are cut the same way.</p>
+        <p>Notice what is cut. It is not the input: each head still sees all <span data-value="ch04-d"></span> numbers of the token’s vector, through its own columns of the matrix. What is cut is the result of the multiplication. This is the same as giving every head its own small matrices, only done in one go, which computers do faster.</p>
+        <p>Each head then does the attention of <a data-chapter="ch03">Chapter 3</a> on its own pieces: scores from its queries and keys, the causal mask, softmax, and a weighted sum of its values. The dot products run over <span data-value="ch04-dhead"></span> numbers, not <span data-value="ch04-d"></span>, so the scaling by <span class="tex">\sqrt{d_k}</span> from <a data-chapter="ch03">Chapter 3</a> uses <span class="tex">d_k</span> = <span data-value="ch04-dhead"></span> here.</p>
+        <p>The cost stays about the same. The matrix <span class="tex">W_Q</span> has <span class="tex">d \times d</span> = <span data-value="ch04-d-sq"></span> numbers whether it makes one big query or several small ones. Vaswani et al. (2017) note that, because each head is narrower, the total computational cost is similar to that of a single head with the full width. Splitting changes how the numbers are used, not how many there are.</p>
+      </div>
+      <div class="widget" data-widget="ch04-split"></div>
+      <details class="math-details">
+        <summary data-i18n="ch04-md1-sum" lang="en">Math details: heads, shapes and a worked example</summary>
+        <div data-i18n="ch04-md1" lang="en">
+          <p>Let <span class="tex">X</span> be the matrix of input vectors, with one row per token, so its shape is <span class="tex">[T, d]</span>. Let <span class="tex">h</span> be the number of heads and <span class="tex">d_{\text{head}} = d/h</span> the width of one head. Heads are numbered from 0. Head <span class="tex">i</span> uses the <span class="tex">i</span>-th block of <span class="tex">d_{\text{head}}</span> columns of each of the three matrices; call these blocks <span class="tex">W_Q^i</span>, <span class="tex">W_K^i</span> and <span class="tex">W_V^i</span>, each of shape <span class="tex">[d, d_{\text{head}}]</span>.</p>
+          <div class="tex display">\mathrm{head}_i = \mathrm{Attention}(X W_Q^i,\; X W_K^i,\; X W_V^i)</div>
+          <p>for <span class="tex">i = 0, \ldots, h-1</span>, where</p>
+          <div class="tex display">\mathrm{Attention}(Q, K, V) = \mathrm{softmax}\left(\frac{Q K^\top}{\sqrt{d_{\text{head}}}} + M\right) V</div>
+          <p>Here <span class="tex">M</span> is the causal mask of <a data-chapter="ch03">Chapter 3</a>: 0 where a token may look and <span class="tex">-\infty</span> at later positions. The heads are then joined and multiplied by <span class="tex">W_O</span>, the output projection:</p>
+          <div class="tex display">\mathrm{MultiHead}(X) = \mathrm{Concat}(\mathrm{head}_0, \ldots, \mathrm{head}_{h-1})\, W_O</div>
+          <p>where <span class="tex">W_O</span> has the shape <span class="tex">[h \cdot d_{\text{head}}, d]</span>.</p>
+          <p>Vaswani et al. (2017, section 3.2.2) write the heads from 1 to <span class="tex">h</span>; here they start at 0, as in the code. The product with <span class="tex">W_O</span> can be read as a sum over the heads. If <span class="tex">W_O^i</span> is the block of <span class="tex">d_{\text{head}}</span> rows of <span class="tex">W_O</span> that meets head <span class="tex">i</span>, then the multiplication of the concatenation with <span class="tex">W_O</span> equals</p>
+          <div class="tex display">\sum_{i=0}^{h-1} \mathrm{head}_i\, W_O^i</div>
+          <p>Shapes, from the input to the output: <span class="tex">X</span> is <span class="tex">[T, d]</span>; <span class="tex">Q = X W_Q</span> is <span class="tex">[T, d]</span> and is cut into <span class="tex">h</span> pieces of shape <span class="tex">[T, d_{\text{head}}]</span>; the scores of one head are <span class="tex">[T, T]</span>; <span class="tex">\mathrm{head}_i</span> is <span class="tex">[T, d_{\text{head}}]</span>; the concatenation is <span class="tex">[T, h \cdot d_{\text{head}}] = [T, d]</span>; and the output is <span class="tex">[T, d]</span>. The biases are left out because the demo model has none.</p>
+          <p>Worked example, from the demo model’s layer 0 on “The cat sat on the mat.” (<span data-value="ch04-n-tokens"></span> tokens). <span class="tex">X</span> has the shape <span data-value="ch04-x-shape"></span>. <span class="tex">W_Q</span> has the shape <span data-value="ch04-wq-shape"></span>, so <span class="tex">Q</span> has the shape <span data-value="ch04-q-shape"></span> and is cut into <span data-value="ch04-h"></span> pieces of the shape <span data-value="ch04-split-shape"></span>. Each head’s scores have the shape <span data-value="ch04-scores-shape"></span>, each head’s result <span data-value="ch04-split-shape"></span>, the concatenation <span data-value="ch04-concat-shape"></span>, and <span class="tex">W_O</span> <span data-value="ch04-wo-shape"></span>.</p>
+          <p>Now follow head <span data-value="ch04-ex-head"></span> at the token <code><span data-value="ch04-ex-token"></span></code> (position <span data-value="ch04-ex-query"></span>; ␣ marks the space that belongs to the token). Its weights on the positions 0 to <span data-value="ch04-ex-query"></span> are <span data-value="ch04-ex-weights"></span>. The first numbers of its result are <span data-value="ch04-ex-z"></span>. In the concatenated vector these numbers sit in the slots <span data-value="ch04-ex-slot-from"></span> to <span data-value="ch04-ex-slot-to"></span>, and the numbers there are <span data-value="ch04-ex-concat-slot"></span>: the same. After the multiplication with <span class="tex">W_O</span>, the first numbers of the layer’s output for this token are <span data-value="ch04-ex-out"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch04-h-concat" lang="en">Concatenate and project back</h2>
+      <div data-i18n="ch04-concat" lang="en">
+        <p>Every head hands back one result per token, <span data-value="ch04-dhead"></span> numbers wide. The results of all heads are put side by side, and that makes one vector of <span data-value="ch04-h"></span> × <span data-value="ch04-dhead"></span> = <span data-value="ch04-d"></span> numbers per token. Putting vectors side by side like this is called <strong>concatenation</strong>. The new vector has the same width as the one that went in.</p>
+        <p>But side by side is not mixed. The first <span data-value="ch04-dhead"></span> slots only know what head 0 found, the next <span data-value="ch04-dhead"></span> only what head 1 found, and so on. So the model multiplies the vector by one more learned matrix, <span class="tex">W_O</span>, called the <strong>output projection</strong>. It has <span data-value="ch04-d"></span> × <span data-value="ch04-d"></span> numbers. Every number of the output is a weighted sum of all the slots, so what different heads found can be combined.</p>
+        <p>The result is the output of the attention layer: one vector of <span data-value="ch04-d"></span> numbers per token, the same shape that went in. (<a data-chapter="ch07">Chapter 7</a> shows how it is added to the token’s vector.) You can also read <span class="tex">W_O</span> as one slice per head, each turning that head’s result into a contribution that is added to the others. That view helps below, where we switch heads off one at a time.</p>
+      </div>
+
+      <h2 data-i18n="ch04-h-learn" lang="en">What heads learn</h2>
+      <div data-i18n="ch04-learn" lang="en">
+        <p>Nobody tells a head what to look for. Its matrices start as random numbers, and training changes them (<a data-chapter="ch09">Chapter 9</a> to <a data-chapter="ch12">Chapter 12</a>). So different heads can end up with different habits. Vaswani et al. (2017) printed the attention weights of a trained translation model in their appendix. They wrote that the heads clearly learn different tasks, and that many seem related to the structure of the sentence.</p>
+        <p>Later studies tried to measure this. Voita et al. (2019) looked at the encoder of a translation model. Its most important heads had roles that could be named: looking at a neighbouring word, looking at words in a particular grammatical relation, or looking at rare words. With a pruning method that keeps training the model while it learns which heads to drop, they could take away 38 of 48 encoder heads in one experiment for a loss of only 0.15 BLEU. Michel et al. (2019) went further: in trained models, many heads can simply be switched off at test time, with no more training, without much loss. In language models, researchers have found a pair of heads that work together to complete a repeated pattern, a “previous-token head” and an “induction head” (Olsson et al., 2022). Such findings come from careful study of particular models. They are not a rule that holds for every head.</p>
+        <p>Our demo model is tiny, and it learned from a small made-up text of simple English and Romanian sentences. So nothing it shows is what a big model does. The picture below shows all <span data-value="ch04-n-heads"></span> of its heads on a text you choose. Each small square grid is one head. A row is the token that is looking, a column is a token being looked at, and a stronger color means more attention (the bar under the maps shows the scale). Each row adds up to 1, and the hatched squares are later tokens, hidden by the causal mask. Under its name, each head says which key/value head it reads. The model has only <span data-value="ch04-hkv"></span> of them for its <span data-value="ch04-h"></span> heads in each layer, and we come back to that below. (␣ marks the space that belongs to a token.)</p>
+      </div>
+      <div class="widget" data-widget="ch04-heads"></div>
+      <div data-i18n="ch04-learn-after" lang="en">
+        <h3>What the heads of this model do, measured</h3>
+        <p>A map of one sentence can mislead, so we measured the heads on many sentences. In this tiny model, at the word “the”, <span data-value="ch04-m-sum-prev"></span>, <span data-value="ch04-m-sum-subj"></span> and <span data-value="ch04-m-sum-two"></span>; <span data-value="ch04-m-sum-vague"></span>. Removing any one head barely changes how often the model’s top guess for the next token is right; removing all of layer 0 costs about <span data-value="ch04-m-rm-l0-abs"></span> percentage points. And heads that share keys and values (see below) behave more alike. The tables and the details are in the fold-out.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch04-md3-sum" lang="en">Measured: what this model’s heads do</summary>
+        <div data-i18n="ch04-md3a" lang="en">
+          <p>These are averages over many sentences. We drew <span data-value="ch04-m-n-b"></span> sentences from the recipe of the training text (nearly all of them also occur in it), of the shape “The cat sat on the mat.”, with different animals, verbs and things to sit on, and asked where the second “the” of the sentence looks in each head. The table has the shares of attention. Counting starts at 0, and the name <code>L0H2</code> means layer 0, head 2.</p>
+        </div>
+        <div class="widget" data-widget="ch04-profile"></div>
+        <div data-i18n="ch04-md3b" lang="en">
+          <p>Here is what the table shows.</p>
+          <ul>
+            <li><code><span data-value="ch04-m-prev-heads"></span></code> looks at the previous word (“on”): <span data-value="ch04-m-prev-shares"></span> of its attention.</li>
+            <li><code><span data-value="ch04-m-subj-heads"></span></code> look at the subject (“cat”): <span data-value="ch04-m-subj-shares"></span> of their attention. This is not just “the second token of the text”. With another sentence put in front, they still put <span data-value="ch04-m-subj-after"></span> on the new subject and only <span data-value="ch04-m-subj-pos1"></span> on the second token of the whole text. After “ate” (“The dog ate the bone.”) the subject is closer, and they still put <span data-value="ch04-m-subj-ate"></span> on it. After “drank” they read “drank” instead (<a data-chapter="ch03">Chapter 3</a> shows this for “The cat drank the milk.”). One caution: in all these sentences the subject is also the first noun, so we cannot tell a head that finds the subject from one that finds the first noun after “The”.</li>
+            <li><code><span data-value="ch04-m-two-heads"></span></code> look two words back: <span data-value="ch04-m-two-shares"></span>. In “The cat sat on the mat.” that word is the verb. In “The dog ate the bone.” it is the subject, and they put <span data-value="ch04-m-two-ate"></span> there and almost nothing on the verb just before “the”. So at this word they seem to go by position and do not look for the verb as such. The habit is not general: after “drank” their attention is spread out, and at other words it is much weaker. That is our inference from a few sentence shapes.</li>
+            <li><code><span data-value="ch04-m-vague-heads"></span></code> have no clear habit here. <code><span data-value="ch04-m-decoy-head"></span></code> even looks like a subject head at first, with <span data-value="ch04-m-decoy-subj"></span> on the subject. But with a sentence in front, it puts only <span data-value="ch04-m-decoy-after"></span> on the new subject and <span data-value="ch04-m-decoy-pos1"></span> on the second token of the whole text. So it was not following the subject of its own sentence. Whether it watches a position or the first noun of the text, this test cannot tell.</li>
+          </ul>
+          <p>Averaged over every later word of <span data-value="ch04-m-n-all"></span> sentences, the habits get much weaker. The largest average share that any head puts on the previous word, the first word, the subject or the word itself is <span data-value="ch04-m-all-max"></span> (<code><span data-value="ch04-m-all-max-head"></span></code>), against <span data-value="ch04-m-all-base"></span> if every earlier word counted the same. The sharpest habits above belong to particular words such as “the”.</p>
+          <p>Do the habits matter? To find out, we switched heads off. The table below uses the fact that the output matrix <span class="tex">W_O</span> has one slice per head: setting a head’s slice to zero removes its contribution.</p>
+        </div>
+        <div class="widget" data-widget="ch04-removal"></div>
+        <div data-i18n="ch04-md3c" lang="en">
+          <p>With every head in place, the model’s top guess for the next token is right for <span data-value="ch04-m-acc-base"></span> of <span data-value="ch04-m-acc-tokens"></span> tokens. (That is not far from the best possible: even a guesser that knew the recipe of the made-up text would be right about as often, because many next tokens are a free choice, for example which animal comes next.) Removing one head changes this by at most <span data-value="ch04-m-rm-max"></span> points (<code><span data-value="ch04-m-rm-max-head"></span></code>), which is small: other sets of sentences give single-head changes of the same size. Removing all heads of layer 0 changes it by <span data-value="ch04-m-rm-l0"></span> points, and removing all heads of layer 1 by <span data-value="ch04-m-rm-l1"></span> points. In this test, then, the first layer’s attention matters and the second layer’s hardly does.</p>
+          <p>Be careful with what this shows. It is one tiny model, trained on very regular sentences, and measured on the same kind of sentences. Of its <span data-value="ch04-n-heads"></span> heads, <span data-value="ch04-m-n-habit"></span> have a clear habit at the word “the”, yet removing any one head changes little. Perhaps others make up for it, or perhaps each head adds little to these guesses; this test cannot tell which. We do not know why layer 1 matters so little here. Do not assume that a big model is like this one: Voita et al. and Michel et al. studied other models and found a mix of heads that matter more and heads that matter less.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch04-h-share" lang="en">Sharing keys and values: MQA and GQA</h2>
+      <div data-i18n="ch04-share" lang="en">
+        <p>So far every head had its own query, key and value. That has a cost that shows when a model writes text. A model writes one token at a time. To write the next one, every layer needs the keys and values of all the earlier tokens. They do not change once computed, so the model keeps them in memory instead of computing them again. This store is called the <strong>KV cache</strong>, and <a data-chapter="ch14">Chapter 14</a> is about it. The cache grows with every token and with every key and value head, and all of it has to be read for every new token. Shazeer (2019) pointed out that loading these keys and values from memory again for every new token is what makes writing slow. The limit is how fast memory can be read, called the <strong>memory bandwidth</strong>.</p>
+        <p>His fix was <strong>multi-query attention</strong> (MQA): keep all the query heads, but let them share one key head and one value head. With <span class="tex">h</span> query heads the cache becomes <span class="tex">h</span> times smaller. In his translation experiments the decoder needed 3.8 microseconds per token instead of 46 (on average per token, decoding 1,024 sentences at once, on a TPUv2, a chip for neural networks), while the BLEU score on the development set went from 26.7 to 26.5. To tell the two apart: in ordinary multi-head attention, every head has its own key head and value head.</p>
+        <p>Sharing one head can lose quality, and it is a big step. Ainslie et al. (2023) proposed <strong>grouped-query attention</strong> (GQA) as a middle way. The query heads are split into groups, and each group gets one key head and one value head, called a <strong>key/value head</strong> for short. With one group, GQA is MQA. With as many groups as query heads, it is MHA. The authors showed how to turn an existing multi-head model into a grouped one with a small amount of extra training. For T5 models, they report quality close to multi-head attention at a speed close to multi-query attention.</p>
+        <p>GQA is in use. The larger Llama 2 models, 34B and 70B, use it (Touvron et al., 2023, Llama 2). The Llama 2 authors compared multi-head, multi-query and grouped-query versions of a 30-billion-parameter model and found that grouped-query attention was about as good as multi-head on most tests and better than multi-query on average.</p>
+        <p>Our demo model uses GQA too. It has <span data-value="ch04-h"></span> query heads and <span data-value="ch04-hkv"></span> key/value heads, so each key/value head serves a group of <span data-value="ch04-group"></span> neighbouring query heads. Query heads 0 to <span data-value="ch04-group-last"></span> read key/value head 0, and the next <span data-value="ch04-group"></span> read key/value head 1. Sharing does not make the heads the same. Heads in a group read the same keys and values, but each has its own queries, so they can still make different weights. Use the widget to compare the three kinds on any size.</p>
+      </div>
+      <div class="widget" data-widget="ch04-kv-sharing"></div>
+      <div data-i18n="ch04-share-after" lang="en">
+        <p>Sharing also removes parameters, because the matrices <span class="tex">W_K</span> and <span class="tex">W_V</span> get narrower (in our model <span data-value="ch04-wk-shape"></span> instead of <span data-value="ch04-wq-shape"></span>). But that is not the point of it. Shazeer made the feed-forward layers wider to keep the total number of parameters equal, and the Llama 2 authors did the same to keep it about equal for their MQA and GQA versions. What sharing buys is a smaller cache.</p>
+        <h3>Do heads that share keys and values behave alike?</h3>
+        <p>We measured this on our model. The summary above says that they do, and the fold-out below has the table and the numbers.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch04-md4-sum" lang="en">Measured: do heads that share keys and values behave alike?</summary>
+        <div data-i18n="ch04-md4a" lang="en">
+          <p>For two heads of the same layer and one word, we add up how much their attention weights differ (the table explains the number), and average over many sentences.</p>
+        </div>
+        <div class="widget" data-widget="ch04-pairs"></div>
+        <div data-i18n="ch04-md4b" lang="en">
+          <p>The <span data-value="ch04-m-pair-n-shared"></span> pairs that share a key/value head differ by <span data-value="ch04-m-pair-shared"></span>. The <span data-value="ch04-m-pair-n-other"></span> pairs that do not share differ by <span data-value="ch04-m-pair-other"></span>. So in this model, sharing goes with being alike. In layer 1 both sharing pairs are clearly closer than the others. In layer 0, <span data-value="ch04-m-pair-weak-names"></span> are only a little closer (<span data-value="ch04-m-pair-weak"></span> against at least <span data-value="ch04-m-pair-weak-other"></span>). We cannot tell from one trained model, with only <span data-value="ch04-m-pair-n-all"></span> pairs, whether sharing causes this. It does fit the picture of heads in a group sharing what they can read.</p>
+        </div>
+      </details>
+      <details class="math-details">
+        <summary data-i18n="ch04-md2-sum" lang="en">Math details: grouped-query attention and the counts</summary>
+        <div data-i18n="ch04-md2" lang="en">
+          <p>Let there be <span class="tex">h</span> query heads and <span class="tex">h_{kv}</span> key/value heads, where <span class="tex">h_{kv}</span> divides <span class="tex">h</span>. Each key/value head serves a group of <span class="tex">g = h / h_{kv}</span> query heads. Query head <span class="tex">i</span> reads the key/value head with the number <span class="tex">\lfloor i / g \rfloor</span> (rounded down), which is the rule of the engine’s <code>repeatKV</code>:</p>
+          <div class="tex display">\mathrm{head}_i = \mathrm{Attention}\left(X W_Q^i,\; X W_K^{\lfloor i/g \rfloor},\; X W_V^{\lfloor i/g \rfloor}\right)</div>
+          <p>The matrices <span class="tex">W_K</span> and <span class="tex">W_V</span> now have the shape <span class="tex">[d, h_{kv} \cdot d_{\text{head}}]</span>; <span class="tex">W_Q</span> and <span class="tex">W_O</span> keep the shape <span class="tex">[d, d]</span>. With <span class="tex">h_{kv} = h</span> this is multi-head attention, and with <span class="tex">h_{kv} = 1</span> it is multi-query attention. Ainslie et al. (2023) call these GQA-<span class="tex">H</span> and GQA-1, with <span class="tex">G</span> groups in general. In the demo model, <span class="tex">h</span> = <span data-value="ch04-h"></span>, <span class="tex">h_{kv}</span> = <span data-value="ch04-hkv"></span> and <span class="tex">g</span> = <span data-value="ch04-group"></span>, so <span class="tex">W_K</span> has the shape <span data-value="ch04-wk-shape"></span>. The engine computes the keys and values of the <span class="tex">h_{kv}</span> heads once, and then copies each one <span class="tex">g</span> times before the usual attention.</p>
+          <p>Attention parameters of one layer, without biases (the demo model has none):</p>
+          <div class="tex display">d^2 + d\, h_{kv}\, d_{\text{head}} + d\, h_{kv}\, d_{\text{head}} + d^2 = 2 d^2 + 2\, d\, h_{kv}\, d_{\text{head}}</div>
+          <p>The four terms on the left belong to <span class="tex">W_Q</span>, <span class="tex">W_K</span>, <span class="tex">W_V</span> and <span class="tex">W_O</span>, in that order.</p>
+          <p>For <span class="tex">L</span> layers, multiply by <span class="tex">L</span>. The demo model has <span data-value="ch04-par-layer"></span> attention parameters in a layer and <span data-value="ch04-par-all"></span> in its <span data-value="ch04-L"></span> layers, out of <span data-value="ch04-par-total"></span> numbers in the whole model. With multi-head attention it would have <span data-value="ch04-par-layer-mha"></span> in a layer and <span data-value="ch04-par-all-mha"></span> in all. For a model with the width, heads and layers of LLaMA 65B (<span data-value="ch04-big-d"></span>, <span data-value="ch04-big-h"></span> and <span data-value="ch04-big-L"></span>) the formula gives <span data-value="ch04-big-par-layer-mha"></span> per layer with multi-head attention, and <span data-value="ch04-big-par-layer-gqa"></span> with <span data-value="ch04-big-kv-gqa"></span> key/value heads. Over all layers that is <span data-value="ch04-big-par-mha"></span> against <span data-value="ch04-big-par-gqa"></span>, which is <span data-value="ch04-big-par-saving"></span> fewer.</p>
+          <p>Numbers kept by the KV cache for one token: one key and one value, each <span class="tex">d_{\text{head}}</span> numbers wide, for every key/value head of every layer.</p>
+          <div class="tex display">\text{KV numbers per token} = 2 \cdot L \cdot h_{kv} \cdot d_{\text{head}}</div>
+          <p>The demo model: 2 × <span data-value="ch04-L"></span> × <span data-value="ch04-hkv"></span> × <span data-value="ch04-dhead"></span> = <span data-value="ch04-kv-tok"></span> numbers per token (<span data-value="ch04-kv-tok-mha"></span> with multi-head and <span data-value="ch04-kv-tok-mqa"></span> with multi-query attention). The cache keeps the keys and values before they are copied for the groups, so only the <span class="tex">h_{kv}</span> heads are counted. For <span class="tex">T</span> tokens and <span class="tex">b</span> bytes per number, the memory is <span class="tex">T \cdot b</span> times that.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch04-h-memory" lang="en">The memory cost of K and V</h2>
+      <div data-i18n="ch04-memory" lang="en">
+        <p>For every token and every layer, the cache stores a key and a value for each key/value head. Each is <span class="tex">d_{\text{head}}</span> numbers wide. So the cache keeps 2 × <span class="tex">L</span> × <span class="tex">h_{kv}</span> × <span class="tex">d_{\text{head}}</span> numbers for every token. Our demo model keeps <span data-value="ch04-kv-tok"></span>. With full multi-head attention it would keep <span data-value="ch04-kv-tok-mha"></span>, and with multi-query attention <span data-value="ch04-kv-tok-mqa"></span>.</p>
+        <p>The numbers are small here. For a big model they are not. Imagine a model with the width, heads and layers of LLaMA 65B (Touvron et al., 2023, LLaMA): a width of <span data-value="ch04-big-d"></span>, <span data-value="ch04-big-h"></span> heads and <span data-value="ch04-big-L"></span> layers, so <span class="tex">d_{\text{head}}</span> = <span data-value="ch04-big-dhead"></span>. With a key/value head for every query head, its cache keeps <span data-value="ch04-big-kv-mha"></span> numbers per token. If each number takes <span data-value="ch04-bytes-per"></span> bytes (the size of a 16-bit number, which Kwon et al. (2023) count in their own KV cache example), that is <span data-value="ch04-big-bytes-mha"></span> per token, or <span data-value="ch04-big-long-mha"></span> for a single text of <span data-value="ch04-big-long-n"></span> tokens. (MB and GB here are decimal: 1 GB is 1,000 MB.) A server that writes for many people at once needs this for each of them.</p>
+        <p>Now share: <span data-value="ch04-big-kv-gqa"></span> key/value heads, the number of key/value projections in the grouped-query versions that the Llama 2 authors compared. The cache is <span data-value="ch04-big-kv-ratio"></span> times smaller: <span data-value="ch04-big-kv-gqa-n"></span> numbers per token, <span data-value="ch04-big-bytes-gqa"></span>, and <span data-value="ch04-big-long-gqa"></span> for the same text. LLaMA 65B itself used ordinary multi-head attention. Llama 3 70B, released later, has the same width, heads and layers and uses <span data-value="ch04-big-kv-gqa"></span> key/value heads (Grattafiori et al., 2024, Llama 3), so the smaller numbers are what a real model keeps. <a data-chapter="ch14">Chapter 14</a> shows how the cache is filled step by step.</p>
+      </div>
+
+      <h2 data-i18n="ch04-h-try" lang="en">Try it</h2>
+      <div data-i18n="ch04-try" lang="en">
+        <ul>
+          <li>In the first picture, switch between 1, 2, 4 and 8 heads. What changes, and what stays the same?</li>
+          <li>In the heads widget, type “The dog ate the bone.” and then a sentence the made-up text never used, such as “Tom sat on a big red chair.” Which habits survive?</li>
+          <li>In the table of where heads look, find the head that looks at the previous word. Then find it on a map and check that the map agrees.</li>
+          <li>In the last widget, press “A big model”, then switch from multi-head to grouped-query to multi-query attention. How many numbers does the cache keep per token each time?</li>
+        </ul>
+      </div>
+
+      <h2 data-i18n="ch04-h-sources" lang="en">Sources</h2>
+      <div data-i18n="ch04-sources" lang="en">
+        <ol class="sources">
+          <li><a href="https://arxiv.org/abs/1706.03762">Vaswani, Shazeer, Parmar et al. (2017). Attention Is All You Need. NeurIPS. arXiv:1706.03762.</a> Multi-head attention (section 3.2.2), the variations in table 3, and the attention pictures of the appendix.</li>
+          <li><a href="https://arxiv.org/abs/1911.02150">Shazeer (2019). Fast Transformer Decoding: One Write-Head is All You Need. arXiv:1911.02150.</a> Multi-query attention and its speed and quality results.</li>
+          <li><a href="https://arxiv.org/abs/2305.13245">Ainslie, Lee-Thorp, de Jong et al. (2023). GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints. EMNLP. arXiv:2305.13245.</a> Grouped-query attention.</li>
+          <li><a href="https://arxiv.org/abs/2307.09288">Touvron, Martin, Stone et al. (2023, Llama 2). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv:2307.09288.</a> Grouped-query attention in the 34B and 70B models, and the comparison of the three kinds in the appendix.</li>
+          <li><a href="https://arxiv.org/abs/2302.13971">Touvron, Lavril, Izacard et al. (2023, LLaMA). LLaMA: Open and Efficient Foundation Language Models. arXiv:2302.13971.</a> Width, heads and layers of the 65B model (table 2).</li>
+          <li><a href="https://arxiv.org/abs/2407.21783">Grattafiori, Dubey, Jauhri et al. (2024). The Llama 3 Herd of Models. arXiv:2407.21783.</a> Width, heads, key/value heads and layers of the 70B model (table 3).</li>
+          <li><a href="https://arxiv.org/abs/2309.06180">Kwon, Li, Zhuang et al. (2023). Efficient Memory Management for Large Language Model Serving with PagedAttention. SOSP. arXiv:2309.06180.</a> The size of the KV cache of one token, counted with 2 bytes per 16-bit number.</li>
+          <li><a href="https://arxiv.org/abs/1905.09418">Voita, Talbot, Moiseev et al. (2019). Analyzing Multi-Head Self-Attention: Specialized Heads Do the Heavy Lifting, the Rest Can Be Pruned. ACL. arXiv:1905.09418.</a> Roles of encoder heads and pruning.</li>
+          <li><a href="https://arxiv.org/abs/1905.10650">Michel, Levy, Neubig (2019). Are Sixteen Heads Really Better than One? NeurIPS. arXiv:1905.10650.</a> Removing heads at test time.</li>
+          <li><a href="https://arxiv.org/abs/2209.11895">Olsson, Elhage, Nanda et al. (2022). In-context Learning and Induction Heads. Transformer Circuits Thread. arXiv:2209.11895.</a> Previous-token heads and induction heads.</li>
+        </ol>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

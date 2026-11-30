@@ -1,0 +1,93 @@
+/* Chapter 4 (Multi-head and grouped-query attention) widgets: the splitting diagram, the heads grid, the measured
+   tables and the key/value sharing widget. Shared tokens and classes first; only what is specific to this chapter is here. */
+
+.c4-widget { min-height: 8rem; }
+.c4-error { border-left: 4px solid var(--c-backward); padding-left: var(--space-3); color: var(--ink); }
+.chapter .tex.display { padding-block: 0.9rem; } /* a formula that scrolls sideways is a touch target: keep it at least 44 px tall */
+.c4-lede { margin: 0 0 var(--space-3); font-size: var(--step--1); color: var(--ink-2); line-height: 1.45; }
+
+/* ---------- Text field and presets ---------- */
+.c4-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0.25rem 0 var(--space-3);
+  padding: 0.55rem 0.7rem;
+  font: 16px/1.45 var(--font-mono);
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+  min-height: 44px;
+}
+.c4-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.c4-presets { gap: var(--space-2); margin: 0 0 var(--space-3); }
+.c4-status { min-height: 1.5em; margin: 0 0 var(--space-3); font-size: var(--step--1); color: var(--ink-2); line-height: 1.4; }
+.c4-pickers { margin: 0 0 var(--space-3); align-items: flex-end; }
+.c4-empty { margin: var(--space-4) 0; color: var(--ink-2); }
+
+/* ---------- Heads grid ---------- */
+.c4-view { min-width: 0; }
+.c4-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.c4-grid.c4-grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.c4-card { min-width: 0; padding: var(--space-2) var(--space-2) var(--space-1) var(--space-3); border: 1px solid var(--border); border-left-width: 5px; border-radius: var(--radius); background: var(--surface); }
+.c4-card[data-kv="0"] { border-left-color: var(--series-1); }
+.c4-card[data-kv="1"] { border-left-color: var(--series-2); }
+.c4-card[data-kv="2"] { border-left-color: var(--series-3); }
+.c4-card[data-kv="3"] { border-left-color: var(--series-5); }
+.c4-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--space-3); margin-bottom: var(--space-1); }
+.c4-card-name { font-size: var(--step--1); }
+.c4-card-kv { font-size: 0.8125rem; color: var(--ink-2); }
+.c4-card-body { min-width: 0; }
+.c4-card-body .hm-scroll { padding-bottom: 0; }
+.c4-legend { margin-top: var(--space-3); }
+.c4-ramp-wrap { max-width: 18rem; }
+.c4-ramp {
+  height: 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: linear-gradient(to right, var(--seq-0), var(--seq-1), var(--seq-2), var(--seq-3), var(--seq-4), var(--seq-5), var(--seq-6));
+  background: linear-gradient(in oklab to right, var(--seq-0), var(--seq-1), var(--seq-2), var(--seq-3), var(--seq-4), var(--seq-5), var(--seq-6));
+}
+.c4-ramp-labels { display: flex; justify-content: space-between; font-size: 0.8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-top: 0.15rem; }
+.c4-legend-note { margin: var(--space-2) 0 0; font-size: 0.8125rem; color: var(--ink-2); line-height: 1.4; }
+
+/* ---------- Splitting diagram ---------- */
+.c4-sp-diagram, .c4-kv-diagram { margin: var(--space-3) 0; min-width: 0; }
+.c4-sp-status, .c4-kv-status { margin: var(--space-3) 0 0; font-size: var(--step--1); color: var(--ink-2); line-height: 1.45; }
+.diagram .c4-frame { fill: none; stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 4 3; }
+.diagram .c4-link { stroke: var(--ink-2); opacity: 0.8; }
+
+/* ---------- Key/value sharing widget ---------- */
+.c4-kv-top { align-items: flex-end; margin-bottom: var(--space-3); }
+.c4-kv-sliders { margin-bottom: var(--space-3); }
+.c4-kv-status { min-height: 4.4em; }
+.c4-kv-table-host { margin-top: var(--space-3); }
+.c4-kv-cards { display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
+@container widget (min-width: 640px) { .c4-kv-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.c4-kv-card { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.c4-kv-card.is-current { background: var(--accent-tint); border-color: var(--accent); border-width: 2px; padding: calc(var(--space-3) - 1px); }
+.c4-kv-card-title { margin: 0 0 var(--space-2); font-size: var(--step-0); font-weight: 650; display: flex; flex-wrap: wrap; gap: 0.2rem var(--space-2); align-items: baseline; }
+.c4-kv-badge { font-size: 0.8125rem; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0 0.5em; }
+.c4-kv-dl { margin: 0; }
+.c4-kv-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); padding: 0.2em 0; border-top: 1px solid var(--border); font-size: var(--step--1); }
+.c4-kv-row:first-child { border-top: 0; }
+.c4-kv-row dt { color: var(--ink-2); }
+.c4-kv-row dd { margin: 0 0 0 auto; white-space: nowrap; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- Tables ---------- */
+.c4-table th, .c4-table td { padding: 0.3em 0.45em; white-space: nowrap; }
+.c4-table th[scope="col"] { vertical-align: bottom; font-weight: 600; text-align: right; white-space: normal; }
+.c4-table th[scope="col"]:first-child { text-align: left; }
+.c4-table th[scope="row"] { position: sticky; left: 0; background: var(--surface); text-align: left; }
+.c4-th-sub { display: block; font-weight: 400; font-size: 0.8125rem; color: var(--ink-2); }
+.c4-ex { font-weight: 500; font-size: 0.8125rem; }
+.c4-share {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c-attn) 42%, var(--surface)) var(--p, 0%), transparent var(--p, 0%));
+  font-variant-numeric: tabular-nums;
+}
+.c4-share.is-strong { font-weight: 700; }
+.c4-even td, .c4-even th { color: var(--ink-2); border-top: 1px solid var(--border-strong); }
+.c4-change { font-variant-numeric: tabular-nums; }
+.c4-shared th[scope="row"], .c4-shared td { background: var(--surface-2); }
+.c4-formulas { font-family: var(--font-mono); font-size: 0.8125rem; }

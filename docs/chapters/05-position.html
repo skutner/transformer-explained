@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-root="../" data-page="ch05">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>5. Position · Transformers, explained</title>
+  <meta name="description" content="Attention on its own hardly sees the order of the words. See why, and how position information, from learned vectors to RoPE, puts the order back.">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Transformers">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="icon" href="../icons/icon-512.png" sizes="512x512" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/widgets/ch05.css">
+  <script type="module" src="../assets/js/ui/page.js"></script>
+  <script type="module" src="../assets/js/widgets/ch05-position.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <article class="chapter">
+      <div class="where-strip" data-stage="attention"></div>
+
+      <h1 data-i18n="ch05-title" lang="en">Position</h1>
+      <div class="lead" data-i18n="ch05-goal" lang="en">
+        <p>Attention, as it has been built so far, hardly sees the order of the words: only the causal mask depends on where a word stands. The model has to be given the position of every token, and many modern models do it by rotating the queries and the keys.</p>
+      </div>
+
+      <h2 data-i18n="ch05-h-blind" lang="en">Attention is order-blind</h2>
+      <div data-i18n="ch05-blind" lang="en">
+        <p>In <a data-chapter="ch03">Chapter 3</a>, every token made a query, a key and a value. The query of a token is compared with the key of every token it may look at, and the scores decide how much of each value to mix in. Look at what this recipe uses: the words, through their queries, keys and values, and nothing else. Apart from the causal mask, which only decides which words a word may look at, nothing in it asks where a word stands.</p>
+        <p>That is a problem, because order carries meaning. “The cat sat on the mat.” and “The mat sat on the cat.” use the same six words, yet they say different things. (␣ marks the space that belongs to a token, as in <code>␣cat</code>.) And the vector of a token comes from a table, so it is the same wherever the token stands (<a data-chapter="ch02">Chapter 2</a>). Without the mask, attention that starts from these vectors gives every word the same output in both sentences.</p>
+        <p>The widget below makes this concrete. It is one head of attention built from the engine’s own parts, with made-up word vectors and seeded random weights. It reads the six words in the order of the sentence and in a second order, and puts the results side by side. You choose whether the words get <strong>position information</strong> (any extra signal that tells the model where a token stands), and whether each word may look at all words or only at itself and the words before it, which is the causal mask of <a data-chapter="ch03">Chapter 3</a>. Start with “None”; the other two options, “Added to the words” and “RoPE”, are explained later in this chapter.</p>
+      </div>
+      <div class="widget" data-widget="ch05-shuffle"></div>
+      <div data-i18n="ch05-blind-after" lang="en">
+        <h3>What the widget shows</h3>
+        <ul>
+          <li><em>No positions, every word looks at every word.</em> Shuffling changes nothing but the places of the answers: each word gets the same output vector in both orders. The score one word gives another depends only on the two words, and every word sees all six words in both orders, so the weights come out the same too: the second map is the first with its rows and columns moved around. The output is a weighted sum, and a sum does not care in which order its terms come.</li>
+          <li><em>No positions, with the causal mask.</em> Now the order matters in one way: which words a word can see depends on where it stands. But the score between any two given words never changes, and a word’s output does not depend on the order of the words it sees, only on which words they are. So a word keeps its output when the same set of words stands before it, and gets a different output when it does not.</li>
+          <li><em>With position information</em> (added vectors or RoPE), outputs change when the order changes, and the score of a given pair of words changes too: with added vectors when either word moves, with RoPE when the distance between them changes. This is what the rest of the chapter is about.</li>
+        </ul>
+        <p>The causal mask therefore leaves a trace of order: the output of a word depends on which words came before it. Haviv et al. (2022) found that language models that use this mask, trained with no position information at all, can still pick up a sense of position. They suggest that the mask is the reason: in their tests, models that read in both directions, without the mask, did not learn when given no positions. The usual way to make sure is to give the model position information on purpose. The next sections show three ways.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch05-md1-sum" lang="en">Math details: why a shuffle changes nothing</summary>
+        <div data-i18n="ch05-md1" lang="en">
+          <p>Let <span class="tex">X</span> be the matrix with one row per word (shape [<span class="tex">T</span>, <span class="tex">d</span>], <span class="tex">T = </span><span data-value="ch05-ob-T"></span> here and <span class="tex">d = </span><span data-value="ch05-ob-d"></span>). <a data-chapter="ch03">Chapter 3</a> computes <span class="tex">Q = XW_Q</span>, <span class="tex">K = XW_K</span> and <span class="tex">V = XW_V</span>, and the output</p>
+          <div class="tex display">\mathrm{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V</div>
+          <p>Putting the words in another order means multiplying <span class="tex">X</span> by a permutation matrix <span class="tex">P</span> (a matrix of zeros and ones with a single 1 in each row and column, so that <span class="tex">P^\top P = I</span>). The weights <span class="tex">W_Q</span>, <span class="tex">W_K</span> and <span class="tex">W_V</span> treat every row alone, so <span class="tex">Q, K, V</span> become <span class="tex">PQ, PK, PV</span>. With <span class="tex">S = QK^\top/\sqrt{d_k}</span>, the score matrix becomes <span class="tex">P S P^\top</span>: the same scores, with rows and columns moved. Softmax works on each row separately, so it gives the old weights with rows and columns moved too:</p>
+          <div class="tex display">\mathrm{softmax}(P S P^\top) = P\,\mathrm{softmax}(S)\,P^\top</div>
+          <p>The new values are <span class="tex">PV</span>, and <span class="tex">P^\top P = I</span>, so the new output is</p>
+          <div class="tex display">P\,\mathrm{softmax}(S)\,P^\top P\,V = P\,\mathrm{softmax}(S)\,V</div>
+          <p>The result is <span class="tex">P</span> times the old output: the same rows, in the new order. Nothing in the computation could tell the orders apart.</p>
+          <p>The causal mask adds a matrix <span class="tex">M</span> to the scores, with <span class="tex">-\infty</span> above the diagonal. Now <span class="tex">P M P^\top \ne M</span> in general, and the argument breaks. What survives: the output of the word in place <span class="tex">s</span> is a weighted sum over the words in places <span class="tex">0, \ldots, s</span>, with scores that depend only on that word and on each word it sees, one pair at a time; the softmax and the weighted sum then treat those words as a group, in any order. So it depends on the set of words it sees, and not on their order. This holds for one layer like the widget’s. In a stack of layers, later layers see outputs that already differ by position, so more order information gets through.</p>
+          <p>Worked example from the widget (no positions, all words, <code>␣cat</code> and <code>␣mat</code> swapped). The first three numbers of the output of <code>␣cat</code> are <span data-value="ch05-ob-cat-before"></span> in the first order and <span data-value="ch05-ob-cat-after"></span> in the second. Over all <span data-value="ch05-ob-T"></span> words and all <span data-value="ch05-ob-d"></span> numbers, the largest difference between the two orders is <span data-value="ch05-ob-maxdiff"></span>, which is rounding. The score of the query of <code>␣cat</code> against the key of <code>␣sat</code> is <span data-value="ch05-ob-pair-before"></span> in the first order and <span data-value="ch05-ob-pair-after"></span> in the second. With RoPE (the third section below), the same pair has the score <span data-value="ch05-ob-rope-before"></span> when <span class="tex">n - m</span> (where the key’s word stands minus where the query’s word stands) is <span data-value="ch05-ob-rope-off-before"></span>, and <span data-value="ch05-ob-rope-after"></span> when it is <span data-value="ch05-ob-rope-off-after"></span>. With the causal mask and the two neighbours <code>␣cat</code> and <code>␣sat</code> swapped, <span data-value="ch05-ob-masked-same-n"></span> of <span data-value="ch05-ob-masked-n"></span> words keep their output: the first word, and the words after the swapped pair.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch05-h-learned" lang="en">Learned position embeddings</h2>
+      <div data-i18n="ch05-learned" lang="en">
+        <p>The simplest fix is to give every place its own vector and add it to the vector of the token. The model keeps a second table, like the embedding table of <a data-chapter="ch02">Chapter 2</a>, with one row for each position 0, 1, 2 and so on, up to the longest text the model reads at once. That length is the <strong>context length</strong>. Before the first layer, the model looks up the row of the token and the row of its position, and adds them number by number. The position table starts out random and is trained with the rest of the model, just as the token table is. These vectors are called <strong>learned position embeddings</strong>. The option “Added to the words” in the widget above does this addition. It uses the vectors of the next section, not learned ones, but the way they are added is the same.</p>
+        <p>GPT-2 works this way. The code that OpenAI released for GPT-2 holds a table of position vectors, and the GPT-2 report (Radford et al., 2019) gives the context length as <span data-value="ch05-gpt2-ctx"></span> tokens. For the smallest GPT-2, whose vectors have <span data-value="ch05-gpt2-d"></span> numbers, that table has <span data-value="ch05-gpt2-pos-table"></span> numbers. The report says that GPT-2 largely follows the first GPT model (Radford et al., 2018), and that paper says it used learned position embeddings instead of the sinusoidal version of the original transformer.</p>
+        <p>Learned positions are simple and work well. Vaswani et al. (2017) tried them against the sinusoidal version of the next section and found that the two gave nearly identical results. They have two limits. The table has a fixed number of rows, so a position past the last row has no vector at all. And every row is learned separately: nothing in the design of the table says that place 5 is next to place 6.</p>
+      </div>
+
+      <h2 data-i18n="ch05-h-sin" lang="en">Sinusoidal positions</h2>
+      <div data-i18n="ch05-sin" lang="en">
+        <p>The original transformer did not learn its position vectors. It computed them with a formula (Vaswani et al., 2017). This is called a <strong>sinusoidal</strong> encoding, because it is made of sine and cosine waves. Each position gets a vector as long as a token vector, and the model adds it to the token vector, just as with learned positions.</p>
+        <p>Think of a set of clocks, one with a fast hand and the others slower and slower. Read all hands together and you know the time. The vector of a position is the reading of many such waves at once. The numbers come in pairs: in each pair, one number is a sine and the other the cosine of the same angle. The first pair completes a wave every <span data-value="ch05-sin-wave-fast"></span> positions. The waves of the later pairs grow longer and longer, up to nearly <span data-value="ch05-sin-wave-slow"></span> positions (2π × 10,000). Fast waves tell neighbouring positions apart, and slow waves tell far-away positions apart.</p>
+        <p>The widget shows the table for the first <span data-value="ch05-sin-n"></span> positions, with <span data-value="ch05-sin-d"></span> numbers each. Pick a position and look at its row, and pick a second one to compare.</p>
+      </div>
+      <div class="widget" data-widget="ch05-sinusoidal"></div>
+      <div data-i18n="ch05-sin-after" lang="en">
+        <p>Two things stand out. First, the stripes: the numbers on the left change from one position to the next, the numbers on the right hardly move over this range. Second, the dot product of two position vectors depends only on how far apart the positions are. Moving both positions by the same amount leaves it unchanged. A position with itself gives the largest value.</p>
+        <p>Vaswani et al. say they chose this formula because they hypothesized that it would let the model learn to attend by relative position, and that it might let the model handle longer texts than it saw in training. Those were hopes, not promises. The dot product above is a property of the table. The model does not use it directly, because the vectors go through the weight matrices first, and what the model does with positions is learned.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch05-md2-sum" lang="en">Math details: the sinusoidal formulas</summary>
+        <div data-i18n="ch05-md2" lang="en">
+          <p>For a position <span class="tex">p</span> and a vector of <span class="tex">d</span> numbers (<span class="tex">d</span> is the width of the model, as in <a data-chapter="ch02">Chapter 2</a>), the numbers <span class="tex">2i</span> and <span class="tex">2i+1</span>, for <span class="tex">i = 0, \ldots, d/2 - 1</span>, are</p>
+          <div class="tex display">\mathrm{PE}(p, 2i) = \sin\left(p / 10000^{2i/d}\right)</div>
+          <div class="tex display">\mathrm{PE}(p, 2i+1) = \cos\left(p / 10000^{2i/d}\right)</div>
+          <p>The wave of pair <span class="tex">i</span> has the angular speed <span class="tex">\omega_i = 10000^{-2i/d}</span> radians per position, so its wavelength is <span class="tex">2\pi \cdot 10000^{2i/d}</span>. The wavelengths run from <span class="tex">2\pi</span> to nearly <span class="tex">10000 \cdot 2\pi</span>. Vaswani et al. add the vector to the embedding of the token, and they first multiply the token embeddings by <span class="tex">\sqrt{d}</span> (their section 3.4).</p>
+          <p>Worked example with a table of <span data-value="ch05-sin-small-d"></span> numbers per position, from the engine. The speeds are <span class="tex">\omega_i = </span><span data-value="ch05-sin-omega"></span>. Position <span data-value="ch05-sin-s0"></span> is <span data-value="ch05-sin-row0"></span>, because sin 0 = 0 and cos 0 = 1 in every pair. Position <span data-value="ch05-sin-s1"></span> is <span data-value="ch05-sin-row1"></span>, and position <span data-value="ch05-sin-s2"></span> is <span data-value="ch05-sin-row5"></span>.</p>
+          <p>Why the dot product depends only on the distance. Take two positions <span class="tex">p</span> and <span class="tex">p + k</span>, and write <span class="tex">a = \omega p</span> and <span class="tex">b = \omega k</span> for one pair. The product of the two position vectors in that pair is</p>
+          <div class="tex display">\sin a \sin(a+b) + \cos a \cos(a+b)</div>
+          <div class="tex display">{} = \cos b</div>
+          <p>because <span class="tex">\cos(x - y) = \cos x \cos y + \sin x \sin y</span>. Adding the pairs gives</p>
+          <div class="tex display">\mathrm{PE}(p) \cdot \mathrm{PE}(p+k) = \sum_{i=0}^{d/2-1} \cos(\omega_i k)</div>
+          <p>The position <span class="tex">p</span> has vanished. With the table of the widget (<span data-value="ch05-sin-n"></span> positions, <span class="tex">d = </span><span data-value="ch05-sin-d"></span>): positions <span data-value="ch05-sin-pa1"></span> and <span data-value="ch05-sin-pa2"></span> give <span data-value="ch05-sin-dot-a"></span>, and positions <span data-value="ch05-sin-pb1"></span> and <span data-value="ch05-sin-pb2"></span>, the same distance apart, also give <span data-value="ch05-sin-dot-b"></span>. Positions <span data-value="ch05-sin-pc1"></span> and <span data-value="ch05-sin-pc2"></span>, which are further apart, give <span data-value="ch05-sin-dot-far"></span>. A position with itself (say position <span data-value="ch05-sin-same-pos"></span>) gives <span data-value="ch05-sin-dot-same"></span>, which is <span class="tex">d/2</span>.</p>
+          <p>The same identities give the claim of Vaswani et al. that <span class="tex">\mathrm{PE}(p+k)</span> is a linear function of <span class="tex">\mathrm{PE}(p)</span>. In each pair, <span class="tex">\sin(a+b) = \sin a \cos b + \cos a \sin b</span> and <span class="tex">\cos(a+b) = \cos a \cos b - \sin a \sin b</span>, so, with the same <span class="tex">a</span> and <span class="tex">b</span>,</p>
+          <div class="tex display">\begin{bmatrix} \sin(a+b) \\ \cos(a+b) \end{bmatrix} = G \begin{bmatrix} \sin a \\ \cos a \end{bmatrix}</div>
+          <div class="tex display">G = \begin{bmatrix} \cos b &amp; \sin b \\ -\sin b &amp; \cos b \end{bmatrix}</div>
+          <p>The matrix <span class="tex">G</span> is a rotation, and it depends only on the offset <span class="tex">k</span>. Moving along the positions rotates each pair. RoPE, in the next section, uses this rotation directly.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch05-h-rope" lang="en">RoPE: rotate by an angle that grows with position</h2>
+      <div data-i18n="ch05-rope" lang="en">
+        <p>Adding a position vector mixes position into the vector of a word before attention starts. <strong>RoPE</strong>, short for rotary position embedding (Su et al., 2021), does it differently. It leaves the vector of the word alone. It changes the query and the key, at the place where they are compared. And it does so by rotating them.</p>
+        <p>What is a rotation? Take two numbers and draw them as an arrow from the centre of a plane, the first number to the right and the second one up. A <strong>rotation</strong> turns the arrow around the centre by some angle and keeps its length. Angles are given in radians here: a full turn is about 6.28 radians.</p>
+        <p>A query has many numbers. RoPE cuts it into pairs: numbers 0 and 1, then 2 and 3, and so on. Each pair is an arrow in its own plane. For a word at position <em>m</em>, the pair number <em>i</em> is rotated by the angle <em>m</em> × θ<sub><em>i</em></sub>, so the angle grows with the position. The key is cut into pairs in the same way and rotated by <em>n</em> × θ<sub><em>i</em></sub>, where <em>n</em> is the position of the key’s word. After that, query and key are compared with the usual dot product. Only queries and keys are rotated, never the values, and it is done again inside every layer.</p>
+        <p>The speeds θ<sub><em>i</em></sub> are fixed. They are not learned. Pair 0 turns fastest. Each pair turns slower than the one before it, always by the same factor. The speeds come from a fixed number, 10000 in the RoFormer paper, called the <strong>base</strong>; the formula is in the Math details below. Here is the same idea as the clocks of the last section: some pairs turn quickly and tell near positions apart, and some turn slowly.</p>
+        <p>Below, a small query and a small key of <span data-value="ch05-rope-D"></span> numbers make <span data-value="ch05-rope-pairs"></span> pairs. Move the two positions and watch the arrows turn.</p>
+      </div>
+      <div class="widget" data-widget="ch05-rope"></div>
+      <div data-i18n="ch05-rope-after" lang="en">
+        <h3>Why only the distance counts</h3>
+        <p>The dot product of two arrows depends on their lengths and on the angle between them. A rotation does not change a length. The query is turned by <em>m</em>θ and the key by <em>n</em>θ, so the angle between the two arrows changes by (<em>n</em> − <em>m</em>)θ, whatever <em>m</em> and <em>n</em> are. This holds for every pair, so it holds for the dot product, which is the sum over the pairs. Move both words by the same number of places and both arrows turn by the same extra angle: the angle between them, and the score, stay as they were. The score depends on the two words, through the arrows before the turn, and on <em>n</em> − <em>m</em>: how far apart they stand and which of the two comes first. It does not depend on where in the text they stand.</p>
+        <p>This is the sense in which RoPE is a <em>relative</em> position scheme, although each word is rotated by its own <em>absolute</em> position. Nothing is added to the word vectors, and there is nothing new to learn: the speeds are fixed numbers.</p>
+        <p>RoPE is used in LLaMA. Its authors write that they removed the absolute positional embeddings and added rotary embeddings at each layer of the network (Touvron et al., 2023, LLaMA). Many modern models do the same. The demo model of this site uses RoPE too: its attention heads have <span data-value="ch05-demo-hd"></span> numbers, so <span data-value="ch05-demo-pairs"></span> pairs, with the base <span data-value="ch05-demo-base"></span>. Its slowest pair turns by only <span data-value="ch05-demo-theta-last"></span> radians per position, so one full turn would take about <span data-value="ch05-demo-turn-last"></span> positions. Its context length is <span data-value="ch05-demo-ctx"></span> tokens.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch05-md3-sum" lang="en">Math details: the rotation and the relative-position property</summary>
+        <div data-i18n="ch05-md3" lang="en">
+          <p>Rotating the pair (<span class="tex">a, b</span>) by the angle <span class="tex">\varphi</span> is a multiplication with a 2×2 matrix:</p>
+          <div class="tex display">R(\varphi) = \begin{bmatrix} \cos\varphi &amp; -\sin\varphi \\ \sin\varphi &amp; \cos\varphi \end{bmatrix}</div>
+          <p>so the pair becomes <span class="tex">(a', b')</span> with</p>
+          <div class="tex display">a' = a\cos\varphi - b\sin\varphi</div>
+          <div class="tex display">b' = a\sin\varphi + b\cos\varphi</div>
+          <p>Here, as in the RoFormer paper, a query is a single column vector <span class="tex">q = W_Q x</span> for a word <span class="tex">x</span>. <a data-chapter="ch03">Chapter 3</a>’s weight matrix is the transpose of this one (it multiplies rows, <span class="tex">Q = XW_Q</span>), and the arithmetic is the same. Let <span class="tex">d_k</span> be the number of numbers in a query (the head size) and <span class="tex">\theta_i = 10000^{-2i/d_k}</span> for <span class="tex">i = 0, \ldots, d_k/2 - 1</span>. (The RoFormer paper counts <span class="tex">i</span> from 1 and writes <span class="tex">10000^{-2(i-1)/d}</span>; these are the same numbers.) The number 10000 is the <em>base</em>, and a model may choose another. For a query <span class="tex">q</span> at position <span class="tex">m</span>, the pair <span class="tex">(q_{2i}, q_{2i+1})</span> is replaced by its rotation by <span class="tex">m\theta_i</span>. Together, the rotated query is <span class="tex">R_m q</span>, where <span class="tex">R_m</span> is the <span class="tex">d_k \times d_k</span> matrix with the small matrices on its diagonal and zeros elsewhere:</p>
+          <div class="tex display">R_m = \mathrm{diag}\left(R(m\theta_0), R(m\theta_1), \ldots\right)</div>
+          <p>The key at position <span class="tex">n</span> becomes <span class="tex">R_n k</span>. Two facts about rotations are enough: <span class="tex">R(\alpha)^\top = R(-\alpha)</span> (the transpose undoes the turn) and <span class="tex">R(\alpha)R(\beta) = R(\alpha + \beta)</span> (two turns add up). Block by block,</p>
+          <div class="tex display">R(m\theta)^\top R(n\theta) = R(-m\theta)\,R(n\theta)</div>
+          <div class="tex display">{} = R((n-m)\theta)</div>
+          <p>so <span class="tex">R_m^\top R_n = R_{n-m}</span>. Then</p>
+          <div class="tex display">\langle R_m q,\, R_n k \rangle = q^\top R_m^\top R_n k</div>
+          <div class="tex display">{} = q^\top R_{n-m}\, k = \langle q,\, R_{n-m} k \rangle</div>
+          <p>The position pair <span class="tex">(m, n)</span> enters only as <span class="tex">n - m</span>. Inside attention, with <span class="tex">q = W_Q x_m</span> and <span class="tex">k = W_K x_n</span>, the score before the softmax and the scale is <span class="tex">x_m^\top W_Q^\top R_{n-m} W_K x_n</span>. This is equation (16) of the RoFormer paper. Like that equation, it is the bare product; in attention it is then divided by <span class="tex">\sqrt{d_k}</span> as usual, as in the paper’s equation (2) and in <a data-chapter="ch03">Chapter 3</a>.</p>
+          <p>Worked example from the engine: a query and a key of <span data-value="ch05-rope-D"></span> numbers made from a fixed seed, so <span data-value="ch05-rope-pairs"></span> pairs, and the base <span data-value="ch05-rope-base"></span>. The speeds are <span class="tex">\theta_0 = </span><span data-value="ch05-rope-theta0"></span>, <span class="tex">\theta_1 = </span><span data-value="ch05-rope-theta1"></span> and, for the last pair, <span data-value="ch05-rope-theta-last"></span>. Take the query at <span class="tex">m = </span><span data-value="ch05-rope-m1"></span> and the key at <span class="tex">n = </span><span data-value="ch05-rope-n1"></span>. Pair 0 of the query is <span data-value="ch05-rope-q0"></span> and turns by <span data-value="ch05-rope-m1"></span><span class="tex">\theta_0</span> into <span data-value="ch05-rope-q0-rot"></span>. Pair 0 of the key is <span data-value="ch05-rope-k0"></span> and turns by <span data-value="ch05-rope-n1"></span><span class="tex">\theta_0</span> into <span data-value="ch05-rope-k0-rot"></span>. The two turned arrows add <span data-value="ch05-rope-part0"></span> to the dot product, and all <span data-value="ch05-rope-pairs"></span> pairs together give <span data-value="ch05-rope-dot-a"></span>.</p>
+          <p>Now move both words by <span data-value="ch05-rope-shift"></span> places, to <span class="tex">m = </span><span data-value="ch05-rope-m2"></span> and <span class="tex">n = </span><span data-value="ch05-rope-n2"></span>. The engine gives <span data-value="ch05-rope-dot-b"></span>, the same number. One rotation of the key by the distance <span data-value="ch05-rope-d1"></span>, followed by the plain dot product with <span class="tex">q</span>, gives <span data-value="ch05-rope-dot-rel"></span>. Moving only the key, to <span class="tex">n = </span><span data-value="ch05-rope-n3"></span>, changes the distance to <span data-value="ch05-rope-d3"></span> and the dot product to <span data-value="ch05-rope-dot-c"></span>. Without any rotation the dot product is <span data-value="ch05-rope-dot-plain"></span>. The engine’s three equal numbers agree to better than 10<sup>−5</sup>; the rest is rounding.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch05-h-long" lang="en">Long context and extending RoPE</h2>
+      <div data-i18n="ch05-long" lang="en">
+        <p>A model with learned positions is stuck at its context length: there is no row for a position past the end of the table. Sinusoidal vectors and RoPE can produce a vector or a rotation for any position, so nothing runs out. That is not the same as working well on texts longer than the ones seen in training. Vaswani et al. wrote only that the sinusoidal version “may allow” longer texts. For RoPE, Chen et al. (2023) say that models like LLaMA use position encodings that do not carry over well to positions past the trained length, and that going beyond the trained length may lead to very large attention scores that ruin attention.</p>
+        <p>A family of methods stretches a RoPE model to a longer context, usually with a short extra round of training (fine-tuning). Position Interpolation (Chen et al., 2023) squeezes the positions: it divides every position by a factor, so that the longest position falls inside the range the model knows. The authors report extending LLaMA models, which read at most 2,048 tokens, to up to 32,768 tokens with up to 1,000 steps of extra training (fine-tuning). YaRN (Peng et al., 2024) is another method, described by its authors as a compute-efficient way to extend the context window. The methods differ in details that this chapter does not cover. Reading a longer text is also not the same as using all of it well, and this chapter does not measure that.</p>
+      </div>
+
+      <h2 data-i18n="ch05-h-try" lang="en">Try it</h2>
+      <div data-i18n="ch05-try" lang="en">
+        <ul>
+          <li>In the shuffle widget, keep “None” and “All words” and try each second order. Then switch to “Itself and earlier words” and find which words keep their output.</li>
+          <li>Switch the shuffle widget to RoPE. Pick <code>␣cat</code> and <code>␣sat</code> in the pair box and compare the two scores.</li>
+          <li>In the sinusoidal widget, set p and q two places apart and compare the two dot products: the second row moves both positions 10 places. Then move p and q one at a time by the same amount.</li>
+          <li>In the RoPE widget, turn on “Move m and n together” and drag m. Then change the base from 10000 to 100.</li>
+        </ul>
+        <p>The next chapters build on this one: the whole model puts the pieces together in <a data-chapter="ch08">Chapter 8</a>.</p>
+      </div>
+
+      <h2 data-i18n="ch05-h-sources" lang="en">Sources</h2>
+      <div data-i18n="ch05-sources" lang="en">
+        <ol class="sources">
+          <li><a href="https://arxiv.org/abs/1706.03762">Vaswani, Shazeer, Parmar et al. (2017). Attention Is All You Need. NeurIPS. arXiv:1706.03762.</a> Sinusoidal positional encodings (section 3.5) and the comparison with learned ones.</li>
+          <li><a href="https://arxiv.org/abs/2104.09864">Su, Lu, Pan et al. (2021). RoFormer: Enhanced Transformer with Rotary Position Embedding. arXiv:2104.09864. Published in Neurocomputing (2024).</a> RoPE.</li>
+          <li><a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf">Radford, Narasimhan, Salimans et al. (2018). Improving Language Understanding by Generative Pre-Training. OpenAI technical report.</a> GPT uses learned position embeddings.</li>
+          <li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford, Wu, Child et al. (2019). Language Models are Unsupervised Multitask Learners. OpenAI technical report.</a> GPT-2 follows GPT; its context length is 1,024 tokens.</li>
+          <li><a href="https://github.com/openai/gpt-2/blob/master/src/model.py">OpenAI (2019). GPT-2 source code, <code>src/model.py</code>.</a> The table of learned position vectors, <code>wpe</code>.</li>
+          <li><a href="https://arxiv.org/abs/2302.13971">Touvron, Lavril, Izacard et al. (2023, LLaMA). LLaMA: Open and Efficient Foundation Language Models. arXiv:2302.13971.</a> LLaMA uses rotary embeddings in place of absolute ones.</li>
+          <li><a href="https://arxiv.org/abs/2203.16634">Haviv, Ram, Press et al. (2022). Transformer Language Models without Positional Encodings Still Learn Positional Information. Findings of EMNLP. arXiv:2203.16634.</a> Causal models with no position information.</li>
+          <li><a href="https://arxiv.org/abs/2306.15595">Chen, Wong, Chen et al. (2023). Extending Context Window of Large Language Models via Positional Interpolation. arXiv:2306.15595.</a> Position Interpolation.</li>
+          <li><a href="https://arxiv.org/abs/2309.00071">Peng, Quesnelle, Fan et al. (2024). YaRN: Efficient Context Window Extension of Large Language Models. ICLR. arXiv:2309.00071.</a> Another way to extend RoPE models.</li>
+        </ol>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

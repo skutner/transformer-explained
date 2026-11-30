@@ -173,3 +173,6 @@ math:not([display="block"]) mfrac > * { font-size: max(0.71em, 12px); }
     scroll-behavior: auto !important;
   }
 }
+
+/* Subscripts in prose and widget text (d_k, W_Q): never below the 12 px floor, and no line-height jump. */
+.chapter sub, .chapter sup { font-size: max(13px, 0.8em); line-height: 0; }

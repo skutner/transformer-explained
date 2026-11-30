@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en" data-root="../" data-page="ch03">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>3. Attention · Transformers, explained</title>
+  <meta name="description" content="Attention lets each token gather information from the tokens before it, giving more weight to the ones that matter most. Queries, keys, values, scores, softmax and the causal mask, step by step.">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Transformers">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="icon" href="../icons/icon-512.png" sizes="512x512" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/widgets/ch03.css">
+  <script type="module" src="../assets/js/ui/page.js"></script>
+  <script type="module" src="../assets/js/widgets/ch03-attention.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <article class="chapter">
+      <div class="where-strip" data-stage="attention"></div>
+
+      <h1 data-i18n="ch03-title" lang="en">Attention</h1>
+      <div class="lead" data-i18n="ch03-goal" lang="en">
+        <p>Attention lets each token gather information from the tokens before it, giving more weight to the ones that matter most to it.</p>
+      </div>
+
+      <h2 data-i18n="ch03-h-problem" lang="en">The problem: “sat” needs to know who sat</h2>
+      <div data-i18n="ch03-problem" lang="en">
+        <p>After <a data-chapter="ch02">Chapter 2</a>, every token is a vector, and that vector depends only on the token. In “The cat sat on the mat.” the vector of <code>␣sat</code> is the same in every sentence. (␣ marks the space that belongs to the token.) It does not say who sat, or where.</p>
+        <p>Yet the model needs exactly that. To guess what follows “The cat sat on the”, it must know that the one who sat was a cat. In the made-up text our small model learned from, a cat usually sits on a mat and a dog on a rug, and after this very beginning the model's best guess is <code><span data-value="ch03-next-top"></span></code>, with a probability of <span data-value="ch03-next-p"></span>.</p>
+        <p>So tokens must be able to share information with each other. The idea: when a token builds its new vector, it looks back at the tokens before it, decides how much each one matters to it, and takes a mixture of what they carry. This deciding and mixing is called <strong>attention</strong>, and every token does it for itself.</p>
+        <p>The attention used in transformers grew out of machine translation. Bahdanau, Cho and Bengio (2015) let a translation model look over the words of the sentence it was translating each time it wrote a new word, giving each of those words a weight. Vaswani et al. (2017) built a model whose only way of moving information between positions was attention, with no recurrent or convolutional layers. That model is the transformer.</p>
+        <p>The attention in this chapter is the kind that most of today's large language models use in every block: the tokens of one text look at tokens of the same text (in a model that writes text, only at the earlier ones and at themselves). It is called <strong>self-attention</strong>. We build it in small steps, and at the end we look at the real thing in a trained model.</p>
+      </div>
+
+      <h2 data-i18n="ch03-h-qkv" lang="en">Queries, keys and values</h2>
+      <div data-i18n="ch03-qkv" lang="en">
+        <p>Think of a library. You walk in with a question. Every book has a label on its spine, and it has contents inside. You compare your question with the labels. The best matches tell you which books to open. You read those books, spend more time on the best matches, and leave with a mixture of what you read.</p>
+        <p>Attention does the same with vectors. Every token makes three vectors from its own vector:</p>
+        <ul>
+          <li>the <strong>query</strong> is its question, “what am I looking for?”;</li>
+          <li>the <strong>key</strong> is its label, “what am I about?”;</li>
+          <li>the <strong>value</strong> is its contents, “what I hand over when someone picks me”.</li>
+        </ul>
+        <p>The paper uses these three names (Vaswani et al., 2017, section 3.2); the library is our picture of them.</p>
+        <p>The three vectors are made by multiplying the token's vector by three tables of numbers, W_Q, W_K and W_V. A table of numbers is called a <strong>matrix</strong>. Multiplying a vector by a matrix gives a new vector, and each of its numbers is the dot product (<a data-chapter="ch02">Chapter 2</a>) of the old vector with one column of the matrix. The three matrices are learned, like the embedding table: they start random and training moves them (<a data-chapter="ch09">Chapters 9</a> to <a data-chapter="ch12">12</a>). Nobody writes them by hand.</p>
+        <p>Why three vectors and not just the token's own vector? Because what makes a token a good match for a question is not the same as what it should hand over. The label and the contents of a book can differ. With three separate matrices, the model can learn each one separately.</p>
+        <p>To keep every number visible, the examples below use a very small version: each token has <span data-value="ch03-d"></span> numbers, and the query, key and value each have <span data-value="ch03-dk"></span> numbers. The count of numbers in a query or key is called <em>d<sub>k</sub></em>, so here d<sub>k</sub> = <span data-value="ch03-dk"></span>.</p>
+      </div>
+
+      <h2 data-i18n="ch03-h-scores" lang="en">Scores: dot products of queries and keys</h2>
+      <div data-i18n="ch03-scores" lang="en">
+        <p>How well does a query match a key? Take their dot product. Multiply the two vectors place by place and add everything up. The result is a large positive number when they agree, near zero when they are unrelated, and negative when they disagree. One query and one key give one number, the <strong>score</strong>. The query of <code>␣sat</code> gets one score for every token; step 3 below removes the ones it may not look at.</p>
+        <p>The widget below follows one token through the whole computation, in five steps. It is a small example, made so that you can follow every number. Its three matrices are drawn at random, not trained, so what it shows about <code>␣cat</code> and <code>␣sat</code> is an accident of the draw. What is real is the arithmetic: the model on this site does exactly the same operations, only with more numbers and with matrices that training has chosen. Later in the chapter you can look at the real model.</p>
+        <p>Press “Next step” to move on, or press a step to jump to it. This section explains step 1, and the next sections explain the others. The widget applies the mask (step 3) before the softmax (step 4), as a computer does, while the text explains the softmax first, because the mask is easier to understand once you know what the softmax does. At each step, tap another token to make it the query.</p>
+      </div>
+      <div class="widget" data-widget="ch03-attention-steps"></div>
+      <div data-i18n="ch03-scores-after" lang="en">
+        <p>Look at the first step. A negative score does not mean “bad”: it only means the query and the key point more than a right angle apart (<a data-chapter="ch02">Chapter 2</a>). What matters is how the scores compare with each other, and that is what the next steps work out.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch03-md1-sum" lang="en">Math details: Q, K, V and the scores</summary>
+        <div data-i18n="ch03-md1" lang="en">
+          <p>Let <span class="tex">T</span> be the number of tokens and <span class="tex">d</span> the number of numbers in each token's vector. Stack the vectors as the rows of a matrix <span class="tex">X</span>. Three learned matrices turn it into queries, keys and values:</p>
+          <div class="tex display">Q = X W_Q, \quad K = X W_K, \quad V = X W_V</div>
+          <p>The shapes are <span class="tex">X \in \mathbb{R}^{T \times d}</span>, <span class="tex">W_Q, W_K \in \mathbb{R}^{d \times d_k}</span> and <span class="tex">W_V \in \mathbb{R}^{d \times d_v}</span>, so <span class="tex">Q</span> and <span class="tex">K</span> have the shape [<span class="tex">T</span>, <span class="tex">d_k</span>] and <span class="tex">V</span> has the shape [<span class="tex">T</span>, <span class="tex">d_v</span>]. The original paper used <span class="tex">d_v = d_k</span>, and so does this chapter. Row <span class="tex">i</span> of <span class="tex">Q</span> is the query of token <span class="tex">i</span>. Positions of tokens start at 0, so the tokens are numbered <span class="tex">0, \ldots, T-1</span>. The score of query <span class="tex">i</span> and key <span class="tex">j</span> is their dot product:</p>
+          <div class="tex display">s_{ij} = \mathbf{q}_i \cdot \mathbf{k}_j = \sum_{m=1}^{d_k} q_{im}\, k_{jm}</div>
+          <p>Worked example from the widget (<span class="tex">T = </span><span data-value="ch03-T"></span>, <span class="tex">d = d_k = </span><span data-value="ch03-dk"></span>). The vector of <code>␣sat</code>, token number 2, is <span class="tex">\mathbf{x}_2 = </span><span data-value="ch03-x-sat"></span>. The first column of <span class="tex">W_Q</span> is <span data-value="ch03-wq-c1"></span>, so the first number of its query is the dot product <span data-value="ch03-q1-terms"></span> <span class="tex">=</span> <span data-value="ch03-q1"></span>. The other three numbers work the same way, and the whole query is <span class="tex">\mathbf{q}_2 = </span><span data-value="ch03-q-sat"></span>. The key of <code>␣cat</code> is <span class="tex">\mathbf{k}_1 = </span><span data-value="ch03-k-cat"></span>, so</p>
+          <p><span class="tex">s_{21} = </span><span data-value="ch03-score-terms-cat"></span> <span class="tex">=</span> <span data-value="ch03-score-cat"></span>.</p>
+          <p>The vectors of the example were drawn at random with a fixed seed and rounded to one decimal, so the numbers of <span class="tex">Q</span>, <span class="tex">K</span> and <span class="tex">V</span> are exact to two decimals, and you can redo these products by hand. The other scores are in the widget.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch03-h-scale" lang="en">Scaling by √d<sub>k</sub></h2>
+      <div data-i18n="ch03-scale" lang="en">
+        <p>Step 2 divides every score by the square root of d<sub>k</sub>. In our example d<sub>k</sub> = <span data-value="ch03-dk"></span>, so the divisor is <span data-value="ch03-sqrt"></span>. Why this helps is easier to see after the softmax, so the next section explains it and ends with a demonstration.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch03-md2-sum" lang="en">Math details: why a square root</summary>
+        <div data-i18n="ch03-md2" lang="en">
+          <p>Assume that the numbers of a query <span class="tex">\mathbf{q}</span> and a key <span class="tex">\mathbf{k}</span> are independent random variables with mean 0 and variance 1. This is the assumption of the paper's footnote. Then every product <span class="tex">q_m k_m</span> has mean 0 and variance 1, and the dot product adds <span class="tex">d_k</span> of them. The mean of a sum is the sum of the means, and for independent terms the variances add up too:</p>
+          <div class="tex display">\mathrm{mean}(\mathbf{q}\cdot\mathbf{k}) = 0, \quad \mathrm{variance}(\mathbf{q}\cdot\mathbf{k}) = d_k</div>
+          <p>so the spread (the standard deviation) is the square root of the variance:</p>
+          <div class="tex display">\text{spread}(\mathbf{q}\cdot\mathbf{k}) = \sqrt{d_k}</div>
+          <p>Dividing by <span class="tex">\sqrt{d_k}</span> divides the variance by <span class="tex">d_k</span>, so the scaled scores have variance 1 whatever <span class="tex">d_k</span> is. We measured this with the engine: for each <span class="tex">d_k</span>, <span data-value="ch03-sc-n"></span> random scores.</p>
+          <div class="scroll-x">
+            <table class="data-table">
+              <thead><tr><th>d<sub>k</sub></th><th>√d<sub>k</sub></th><th>spread of q·k</th><th>spread after dividing</th><th>largest of <span data-value="ch03-sc-keys"></span> weights, on average, without</th><th>with the division</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">4</th><td><span data-value="ch03-sqrt-4"></span></td><td><span data-value="ch03-std-4"></span></td><td><span data-value="ch03-std-sc-4"></span></td><td><span data-value="ch03-maxraw-4"></span></td><td><span data-value="ch03-maxsc-4"></span></td></tr>
+                <tr><th scope="row">16</th><td><span data-value="ch03-sqrt-16"></span></td><td><span data-value="ch03-std-16"></span></td><td><span data-value="ch03-std-sc-16"></span></td><td><span data-value="ch03-maxraw-16"></span></td><td><span data-value="ch03-maxsc-16"></span></td></tr>
+                <tr><th scope="row">64</th><td><span data-value="ch03-sqrt-64"></span></td><td><span data-value="ch03-std-64"></span></td><td><span data-value="ch03-std-sc-64"></span></td><td><span data-value="ch03-maxraw-64"></span></td><td><span data-value="ch03-maxsc-64"></span></td></tr>
+                <tr><th scope="row">256</th><td><span data-value="ch03-sqrt-256"></span></td><td><span data-value="ch03-std-256"></span></td><td><span data-value="ch03-std-sc-256"></span></td><td><span data-value="ch03-maxraw-256"></span></td><td><span data-value="ch03-maxsc-256"></span></td></tr>
+                <tr><th scope="row">1024</th><td><span data-value="ch03-sqrt-1024"></span></td><td><span data-value="ch03-std-1024"></span></td><td><span data-value="ch03-std-sc-1024"></span></td><td><span data-value="ch03-maxraw-1024"></span></td><td><span data-value="ch03-maxsc-1024"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The spread after dividing is close to 1; the small differences are chance, because the random scores are few. This is a rule of thumb, and the paper says so with its “we suspect”. The numbers of a trained model's queries and keys are not independent random numbers with variance 1, so the table shows what the division does for random vectors, not what the scores of a trained model look like.</p>
+          <p>The link to the gradients is a fact about the softmax. Writing <span class="tex">p</span> for its outputs and <span class="tex">s</span> for its inputs, the slope of output <span class="tex">i</span> with respect to input <span class="tex">j</span> is <span class="tex">p_i(\delta_{ij} - p_j)</span>, where <span class="tex">\delta_{ij}</span> is 1 when <span class="tex">i = j</span> and 0 otherwise. When one weight is close to 1 and all others close to 0, every one of these slopes is close to 0.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch03-h-softmax" lang="en">Softmax turns scores into weights</h2>
+      <div data-i18n="ch03-softmax" lang="en">
+        <p>The scores are raw numbers that can be of any size and sign. Attention needs <strong>weights</strong>: positive numbers that add up to 1, so that they can say “40 % of this, 10 % of that”. The function that makes weights out of scores is the <strong>softmax</strong>. It does two things. It raises the number e (about 2.718) to the power of each score, which makes every result positive and makes bigger scores count much more. Then it divides each result by the sum of all of them, so that the weights add up to 1.</p>
+        <p>Three properties are worth knowing. The biggest score always gets the biggest weight. Two scores that are equal get equal weights. And the gaps matter, not the sizes: adding the same number to every score changes nothing. A small gap gives similar weights. A large gap gives almost all the weight to the winner, and the rest are almost 0.</p>
+        <p>That last property is where the division by √d<sub>k</sub> comes in. The paper starts from an observation: without the division, this kind of attention did worse than another kind when d<sub>k</sub> was large. Its explanation, which it introduces with “we suspect”, is that when d<sub>k</sub> is large, a dot product adds up many products and tends to be large, and very large scores push the softmax into a region where its output barely reacts to changes in the scores. There the gradients, the signals that training uses to improve the model, become extremely small. Dividing by √d<sub>k</sub> keeps the scores at a size that does not depend on d<sub>k</sub>; the Math details in the section above give the arithmetic, from the paper's footnote.</p>
+        <p>For scale: the original transformer used d<sub>k</sub> = 64 in each of its 8 heads (Vaswani et al., 2017, section 3.2.2), so it divided by 8. In our demo model, a head's queries and keys have <span data-value="ch03-demo-dk"></span> numbers each. Now try it below: pick d<sub>k</sub>, and compare the two sets of bars. They are made from the same random scores. The first set (the upper one on a narrow screen) skips the division. The second one has it.</p>
+      </div>
+      <div class="widget" data-widget="ch03-scale"></div>
+      <div data-i18n="ch03-softmax-after" lang="en">
+        <p>With a small d<sub>k</sub> the division makes a moderate difference: at d<sub>k</sub> = 4 the largest weight is on average <span data-value="ch03-maxraw-4"></span> without it and <span data-value="ch03-maxsc-4"></span> with it. With a large d<sub>k</sub>, the undivided scores are so spread out that one weight usually takes nearly everything (on average <span data-value="ch03-maxraw-1024"></span> at d<sub>k</sub> = 1024). The divided scores stay varied. A softmax in the undivided state passes almost no signal back to the scores during training, which is the problem the paper suspected.</p>
+        <p>One more detail about our step-through. Its step 4 has a slider that multiplies the scaled scores. At ×<span data-value="ch03-nodiv-mult"></span> it shows what the example would do if the division were left out: the weights of <code>␣sat</code> over the tokens <code>The</code>, <code>␣cat</code> and <code>␣sat</code> would be <span data-value="ch03-nodiv-w"></span>, instead of <span data-value="ch03-div-w"></span>.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch03-md3-sum" lang="en">Math details: the softmax</summary>
+        <div data-i18n="ch03-md3" lang="en">
+          <p>For scores <span class="tex">s_0, \ldots, s_n</span>, the weight of score <span class="tex">j</span> is</p>
+          <div class="tex display">p_j = \frac{e^{s_j}}{\sum_{m=0}^{n} e^{s_m}}</div>
+          <p>All <span class="tex">p_j</span> are positive and they add up to 1. Adding a constant <span class="tex">c</span> to every score multiplies every <span class="tex">e^{s}</span> by <span class="tex">e^{c}</span>, and this factor cancels in the fraction. Programs use this to subtract the largest score before they exponentiate, so that <span class="tex">e^{s}</span> never overflows. The engine does the same.</p>
+          <p>Worked example: the scaled scores of <code>␣sat</code> over <code>The</code>, <code>␣cat</code> and <code>␣sat</code> are <span data-value="ch03-scaled-The"></span>, <span data-value="ch03-scaled-cat"></span> and <span data-value="ch03-scaled-sat"></span>. Their exponentials are <span data-value="ch03-exp-The"></span>, <span data-value="ch03-exp-cat"></span> and <span data-value="ch03-exp-sat"></span>, which add up to <span data-value="ch03-exp-sum"></span>. The weights are the three exponentials divided by this sum: <span data-value="ch03-w-The"></span>, <span data-value="ch03-w-cat"></span> and <span data-value="ch03-w-sat"></span>. Together they make <span data-value="ch03-w-sum"></span>. The digits shown are rounded, so your last digit may differ by one from the engine's.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch03-h-mask" lang="en">The causal mask: no peeking at the future</h2>
+      <div data-i18n="ch03-mask" lang="en">
+        <p>There is one rule we have not used yet. A language model is trained to predict the next token. If the token <code>␣sat</code> could look at <code>␣on</code>, <code>␣the</code> and <code>␣mat</code>, which come later, the task would be trivial: just copy the answer. So each token may look only at itself and at the tokens before it. This rule is called <strong>causal masking</strong>.</p>
+        <p>The mask is applied to the scores, before the softmax. The scores of the later tokens are replaced by −∞ (minus infinity). Since e raised to −∞ is 0, the softmax gives those tokens a weight of exactly 0, and the weights of the tokens that remain still add up to 1. That is step 3 of the widget, which comes just before the softmax of step 4. Choose the first token as the query and step to the softmax: it can look only at itself, so its single weight is 1.</p>
+        <p>The rule belongs to models that write text from left to right, like the one on this site. The original paper used it in the decoder of its translation model, and not in the encoder, whose tokens look at the whole input sentence (sections 3.1 and 3.2.3). Models that need to read in both directions use attention without the mask.</p>
+        <p>Because the mask hides the future, the model can compute all the tokens of a text at once, each with its own row of the mask, and no token sees what comes after it (see “The whole thing as matrices” below).</p>
+      </div>
+
+      <h2 data-i18n="ch03-h-sum" lang="en">The weighted sum of values</h2>
+      <div data-i18n="ch03-sum" lang="en">
+        <p>The weights say how much to take from each token. What is taken is its value vector. The new vector of a token is the sum of the value vectors of the tokens it can see, each multiplied by its weight. This is step 5 of the widget. The result has the same size as one value vector.</p>
+        <p>This is how information moves. If <code>␣sat</code> puts a large weight on <code>␣cat</code>, the new vector of <code>␣sat</code> contains a lot of the value of <code>␣cat</code>. In our little example, <code>␣sat</code> gives <code>␣cat</code> a weight of <span data-value="ch03-w-cat"></span>, against <span data-value="ch03-w-The"></span> for <code>The</code> and <span data-value="ch03-w-sat"></span> for itself. Do not read anything into this: the matrices of this example are random, and a different draw would give other numbers. In a trained model, training chooses the matrices so that useful patterns of this kind arise.</p>
+        <p>In a full model, the result is not the end. It goes through one more matrix and is added to the token's own vector, so the token keeps what it had and gains what it read (Chapters <a data-chapter="ch04">4</a> and <a data-chapter="ch07">7</a>).</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch03-md4-sum" lang="en">Math details: the weighted sum</summary>
+        <div data-i18n="ch03-md4" lang="en">
+          <p>With attention weights <span class="tex">A_{ij}</span> (row <span class="tex">i</span> adds up to 1 and <span class="tex">A_{ij} = 0</span> for <span class="tex">j &gt; i</span>), the output of token <span class="tex">i</span> is</p>
+          <div class="tex display">\mathbf{o}_i = \sum_{j=0}^{i} A_{ij}\, \mathbf{v}_j</div>
+          <p>Worked example for <code>␣sat</code>: the weights are <span data-value="ch03-w-The"></span>, <span data-value="ch03-w-cat"></span> and <span data-value="ch03-w-sat"></span>, and the value vectors are <span data-value="ch03-v-The"></span>, <span data-value="ch03-v-cat"></span> and <span data-value="ch03-v-sat"></span>. The first number of the output is <span data-value="ch03-out1-terms"></span> <span class="tex">=</span> <span data-value="ch03-out1"></span>. The whole output is <span class="tex">\mathbf{o}_2 = </span><span data-value="ch03-out-sat"></span>. The digits shown are rounded, so your last digit may differ by one from the engine's.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch03-h-matrices" lang="en">The whole thing as matrices</h2>
+      <div data-i18n="ch03-matrices" lang="en">
+        <p>So far we followed one token at a time. A computer does all tokens at once, with a few matrix products. Stack the queries of all tokens as the rows of a matrix Q, and the keys as the rows of K. Then one product, Q Kᵀ, holds every score: row i is the query of token i against all keys, so there are T × T = <span data-value="ch03-T2"></span> scores for our <span data-value="ch03-T"></span> tokens. (Kᵀ is K with its rows turned into columns, so that each number of the product is the dot product of one query with one key.) The table is divided by √d<sub>k</sub>, the mask is added to it, the softmax is applied to each row, and one last product with V gives the new vectors of all tokens.</p>
+        <p>The picture shows the steps and the shape of every matrix. T is the number of tokens, d is the size of a token's vector, and d<sub>k</sub> is the size of a query or key. A shape [T, d] means T rows of d numbers.</p>
+      </div>
+      <div class="widget" data-widget="ch03-qkv-diagram"></div>
+      <div data-i18n="ch03-matrices-after" lang="en">
+        <p>The T × T table of weights, called A in the picture, is the thing to look at in a trained model. It has a row for every token that asks and a column for every token it can read from. The cells above the diagonal are masked, so a row never has weight on the future.</p>
+        <p>The table grows with the square of the length of the text. Twice as many tokens means four times as many scores. This is one reason why long texts are expensive, and it comes back in Chapters <a data-chapter="ch14">14</a> and <a data-chapter="ch15">15</a>.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch03-md5-sum" lang="en">Math details: scaled dot-product attention in matrix form</summary>
+        <div data-i18n="ch03-md5" lang="en">
+          <p>Putting the steps together, with the mask written as a matrix <span class="tex">M</span>:</p>
+          <div class="tex display">A = \mathrm{softmax}\left(\frac{Q K^\top}{\sqrt{d_k}} + M\right)</div>
+          <div class="tex display">\mathrm{Attention}(Q, K, V) = A V</div>
+          <p>The softmax is applied to every row. The mask has a 0 where a token may look and −∞ where it may not. For four tokens:</p>
+          <div class="tex display">M = \begin{bmatrix} 0 &amp; -\infty &amp; -\infty &amp; -\infty \\ 0 &amp; 0 &amp; -\infty &amp; -\infty \\ 0 &amp; 0 &amp; 0 &amp; -\infty \\ 0 &amp; 0 &amp; 0 &amp; 0 \end{bmatrix}</div>
+          <p>The paper writes the same formula without <span class="tex">M</span> (equation 1, section 3.2.1) and describes the mask in words: “masking out (setting to −∞) all values in the input of the softmax which correspond to illegal connections” (section 3.2.3). We use <span class="tex">M</span> as a name for that step.</p>
+          <p>Shapes: <span class="tex">X</span> is [T, d]; <span class="tex">W_Q</span> and <span class="tex">W_K</span> are [d, d<sub>k</sub>]; <span class="tex">W_V</span> is [d, d<sub>v</sub>]; <span class="tex">Q</span> and <span class="tex">K</span> are [T, d<sub>k</sub>]; <span class="tex">V</span> is [T, d<sub>v</sub>]; <span class="tex">Q K^\top</span> and <span class="tex">M</span> are [T, T]; the weights <span class="tex">A</span> are [T, T]; and <span class="tex">A V</span> is [T, d<sub>v</sub>]. For the example: T = <span data-value="ch03-T"></span>, d = <span data-value="ch03-d"></span>, d<sub>k</sub> = d<sub>v</sub> = <span data-value="ch03-dk"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch03-h-demo" lang="en">Attention in the demo model</h2>
+      <div data-i18n="ch03-demo" lang="en">
+        <p>Now the real thing. The demo model of this site has <span data-value="ch03-demo-layers"></span> layers. In each layer, <span data-value="ch03-demo-heads"></span> attention computations run side by side, and each is called a <strong>head</strong> (<a data-chapter="ch04">Chapter 4</a> explains why). Its vectors have <span data-value="ch03-demo-d"></span> numbers. From all of them, each head makes its own queries, keys and values of <span data-value="ch03-demo-dk"></span> numbers. It reads at most <span data-value="ch03-demo-ctx"></span> tokens at a time. It is a tiny model trained on a small made-up text where cats usually sit on mats, so its attention shows patterns of that little text. It says nothing about how real language works.</p>
+        <p>The computation is the one you just followed. A few things differ. The input of each layer is normalized first (<a data-chapter="ch07">Chapter 7</a>). The queries and keys are rotated according to the position of the token (<a data-chapter="ch05">Chapter 5</a>). The result goes through one more matrix and is added to the token's own vector (Chapters <a data-chapter="ch04">4</a> and <a data-chapter="ch07">7</a>). In the second layer, the vectors have already been mixed by the first layer, so “which token” is less clear-cut there.</p>
+        <p>Pick a layer and a head, and read the heatmap. A row shows where one token looks, so the numbers of a row add up to 1. The first row has a single weight, 1.</p>
+      </div>
+      <div class="widget" data-widget="ch03-attention-map"></div>
+      <div data-i18n="ch03-demo-after" lang="en">
+        <h3>What the heads show</h3>
+        <p>At <code>␣the</code>, where the model must guess the surface, some heads look almost entirely at one earlier word: two at the animal, two at the word two places back, one at <code>␣on</code>. Here is what we measured.</p>
+        <p>We took <span data-value="ch03-f-n"></span> different sentences of the form “The animal sat (or slept, lay, stood) on the surface.”, generated like the training text but from another random draw (almost all of them also occur in the training text, which has nearly every sentence of this form), and looked at the row of the token <code>␣the</code> just before the surface word.</p>
+        <ul>
+          <li>Layer 0, heads 2 and 3 put nearly all their weight on the animal: on average <span data-value="ch03-f-l0h2-animal"></span> and <span data-value="ch03-f-l0h3-animal"></span>, and never less than <span data-value="ch03-f-l0h2-animal-min"></span> and <span data-value="ch03-f-l0h3-animal-min"></span> in any of the sentences.</li>
+          <li>Layer 1, heads 2 and 3 put nearly all their weight on the token two places back, which in these sentences is the verb: on average <span data-value="ch03-f-l1h2-verb"></span> and <span data-value="ch03-f-l1h3-verb"></span>, and never less than <span data-value="ch03-f-l1h2-verb-min"></span> and <span data-value="ch03-f-l1h3-verb-min"></span>. In “The dog ate the bone.” the token two places back is <code>␣dog</code>, and they read <code>␣dog</code>, not the verb <code>␣ate</code> just before <code>␣the</code>. So here they seem to go by position, not by the verb (<a data-chapter="ch04">Chapter 4</a> looks closer).</li>
+          <li>Layer 0, head 1 puts most of its weight on the token just before, <code>␣on</code>: on average <span data-value="ch03-f-l0h1-on"></span>, never less than <span data-value="ch03-f-l0h1-on-min"></span>.</li>
+        </ul>
+        <p>Elsewhere the weights are spread more widely: for every head, the largest weight of a row, averaged over the other rows from the third token on, lies between <span data-value="ch03-f-rowmax-lo"></span> and <span data-value="ch03-f-rowmax-hi"></span>, against about <span data-value="ch03-f-even"></span> if every row spread its weight evenly.</p>
+        <p>These are measurements of weights. What they mean is our inference. In the made-up text, the surface depends on the animal (a cat usually sits on a mat, a dog on a rug) and not on the verb. So heads that read the animal at the place of the choice are what the model needs. A test supports this for layer 0. When we switch off heads 2 and 3 of layer 0 (<a data-chapter="ch04">Chapter 4</a> shows how), the probability the model gives to the animal's favourite surface falls from <span data-value="ch03-f-abl-base"></span> to <span data-value="ch03-f-abl-l0"></span>. Switching off heads 2 and 3 of layer 1 does not lower it (<span data-value="ch03-f-abl-l1"></span>). That is one test on one tiny model, not a proof. Heads 2 and 3 share their keys and values (see the note above the heatmap), which makes it less surprising that they look at the same place, but their queries differ.</p>
+        <p>The pattern is tied to the sentence. Try “The cat drank the milk.” and “The boy ran to the park.” on layer 0, head 2: at the last <code>␣the</code> the head reads other tokens there. A weight also shows only where a head reads, not what it takes from there. That is the job of the value vectors.</p>
+      </div>
+
+      <h2 data-i18n="ch03-h-try" lang="en">Try it</h2>
+      <div data-i18n="ch03-try" lang="en">
+        <ul>
+          <li>In the step-through, choose <code>␣mat</code> as the query and go to step 4. Which token gets the largest weight? Move the slider to ×16 and then to ×0.25. What happens to the weights?</li>
+          <li>Choose <code>The</code> as the query. Why is its weight always 1?</li>
+          <li>In the scale demonstration, go from d<sub>k</sub> = 4 to 1024 and watch the undivided bars. Then press “Draw other numbers” a few times.</li>
+          <li>In the heatmap, use layer 0, head 2 on “The cat sat on the mat.” and find the row of <code>␣the</code>. Then try layer 1, head 3.</li>
+          <li>Type a sentence that is unlike the training text. Do the heads still pick sharp targets?</li>
+        </ul>
+      </div>
+
+      <h2 data-i18n="ch03-h-sources" lang="en">Sources</h2>
+      <div data-i18n="ch03-sources" lang="en">
+        <ol class="sources">
+          <li><a href="https://arxiv.org/abs/1706.03762">Vaswani, Shazeer, Parmar et al. (2017). Attention Is All You Need. NeurIPS. arXiv:1706.03762.</a> Scaled dot-product attention, the division by √d<sub>k</sub> and the mask (sections 3.2.1 to 3.2.3).</li>
+          <li><a href="https://arxiv.org/abs/1409.0473">Bahdanau, Cho, Bengio (2015). Neural Machine Translation by Jointly Learning to Align and Translate. ICLR. arXiv:1409.0473.</a> Attention in machine translation: a translation model that weighs the words of the source sentence for every word it writes.</li>
+        </ol>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

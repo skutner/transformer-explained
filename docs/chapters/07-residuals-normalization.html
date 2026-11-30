@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en" data-root="../" data-page="ch07">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>7. Residuals and normalization · Transformers, explained</title>
+  <meta name="description" content="Every block adds its result to a running vector, the residual stream, and normalization rescales what each block reads. Where the norm sits, before or after the addition, changes how training behaves.">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Transformers">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="icon" href="../icons/icon-512.png" sizes="512x512" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/widgets/ch07.css">
+  <script type="module" src="../assets/js/ui/page.js"></script>
+  <script type="module" src="../assets/js/widgets/ch07-residuals-normalization.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <article class="chapter">
+      <div class="where-strip" data-stage="norm"></div>
+
+      <h1 data-i18n="ch07-title" lang="en">Residuals and normalization</h1>
+      <div class="lead" data-i18n="ch07-goal" lang="en">
+        <p>Each block of the model adds its result to a running vector instead of replacing it, and normalization rescales the vector that each part reads, so that the numbers it works with stay in a sensible range.</p>
+      </div>
+
+      <h2 data-i18n="ch07-h-stream" lang="en">The residual stream</h2>
+      <div data-i18n="ch07-stream" lang="en">
+        <p>The <a data-chapter="ch02">embeddings</a> gave every token a vector. The next chapters looked inside the two parts of a block: attention (<a data-chapter="ch03">Chapter 3</a>), where tokens look at each other, and the MLP (<a data-chapter="ch06">Chapter 6</a>), which works on each token alone. One question is left: when a part has computed its result, what happens to it?</p>
+        <p>It does not replace the token's vector. It is added to it. The vector that travels through the model, one for each token, is called the <strong>residual stream</strong>. It starts as the token's embedding. Every attention part and every MLP part reads the stream, computes something from it and adds the result back. A part does not overwrite the stream, it writes on top of it. (It can still cancel something that is there by writing the opposite numbers.)</p>
+        <p>The word “residual” comes from He et al. (2016, ResNet). They built image networks in which each small group of layers (a residual block) learns only what to add to its input, the “residual”, instead of producing a whole new output. Transformers use the same idea.</p>
+        <p>In the demo model (a tiny model trained on a small made-up text where cats usually sit on mats) a vector has <span data-value="ch07-d"></span> numbers, and there are <span data-value="ch07-layers"></span> blocks. Each block has two parts, so every token's stream receives <span data-value="ch07-n-adds"></span> additions. Before each part there is a <strong>norm</strong>, which normalizes a copy of the stream for the part to read. The stream itself is not changed by it. The norm is explained further down. The picture below shows one token's stream, with numbers measured on the real demo model. (␣ marks the space that belongs to a token.)</p>
+      </div>
+      <div class="widget" data-widget="ch07-stream"></div>
+      <div data-i18n="ch07-stream-after" lang="en">
+        <p>In the picture, a bar is the <strong>length</strong> of a vector: the square root of the sum of its squares, the same measure as ‖a‖ in <a data-chapter="ch02">Chapter 2</a>. In the demo model the embeddings of the <span data-value="ch07-n-tokens"></span> tokens have lengths between <span data-value="ch07-emb-min"></span> and <span data-value="ch07-emb-max"></span>. The stream that reaches the final norm is longer, between <span data-value="ch07-fin-min"></span> and <span data-value="ch07-fin-max"></span>, on average <span data-value="ch07-ratio"></span> times as long as the embedding. So in this model the stream is not held to one size. It grows as the parts add to it, and only the copy that each part reads is normalized.</p>
+        <p>Lengths do not add up like pieces of string. Take <span data-value="ch07-tok-cat"></span> and the MLP of block 0. The stream it reads has length <span data-value="ch07-ex-before"></span>, and the MLP adds a vector of length <span data-value="ch07-ex-added"></span>. If the two pointed exactly the same way, the new stream would have length <span data-value="ch07-ex-sum"></span>. It has length <span data-value="ch07-ex-after"></span>, because the added vector points only partly the same way (the cosine is <span data-value="ch07-ex-cos"></span>).</p>
+        <p>Each token has its own stream. Attention is the one place where information moves between streams: to decide what to add to one token's stream, it reads the vectors of the tokens before it, and its own. The MLP and the norms work on each stream alone.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch07-md1-sum" lang="en">Math details: the stream as a sum</summary>
+        <div data-i18n="ch07-md1" lang="en">
+          <p>Write <span class="tex">x</span> for the stream before a block. In the pre-norm form that the demo model uses, a block with attention <span class="tex">A</span> and MLP <span class="tex">M</span> does this:</p>
+          <div class="tex display">y = x + A(\mathrm{Norm}(x)), \qquad x' = y + M(\mathrm{Norm}(y))</div>
+          <p>Nothing multiplies or replaces <span class="tex">x</span>. Over <span class="tex">L</span> blocks there are <span class="tex">2L</span> additions, so the stream that reaches the final norm is the embedding plus everything the parts wrote:</p>
+          <div class="tex display">x_{\mathrm{final}} = x_0 + \sum_{k=1}^{2L} f_k</div>
+          <p>Here <span class="tex">x_0</span> is the embedding and <span class="tex">f_k</span> is what part <span class="tex">k</span> added. Each <span class="tex">f_k</span> depends on the streams before it, so the terms are not independent.</p>
+          <p>Worked example for <span data-value="ch07-tok-cat"></span> (<span class="tex">L = </span><span data-value="ch07-layers"></span>, so <span class="tex">2L = </span><span data-value="ch07-n-adds"></span> additions). The embedding has length <span data-value="ch07-cat-s0"></span>. The <span data-value="ch07-n-adds"></span> additions have lengths <span data-value="ch07-cat-adds"></span>. The stream after each addition has length <span data-value="ch07-cat-streams"></span>. Adding the embedding and the <span data-value="ch07-n-adds"></span> vectors number by number gives the stream that the model hands to its final norm: the largest difference between that sum and the stream recorded by the engine, over all <span data-value="ch07-n-tokens"></span> tokens and all <span data-value="ch07-d"></span> numbers, is <span data-value="ch07-sum-err"></span> (the rounding of 32-bit numbers).</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch07-h-why" lang="en">Why residuals help</h2>
+      <div data-i18n="ch07-why" lang="en">
+        <p>Training (<a data-chapter="ch09">Chapter 9</a> to <a data-chapter="ch11">Chapter 11</a>) needs to know, for every number in the model, which way to nudge it. The backward pass works that out by sending a signal from the loss back through the model, one block after another, in reverse. Each block it passes multiplies the signal by the block's <strong>derivative</strong>: how much the block's output changes when its input changes a little.</p>
+        <p>In a deep stack of plain layers the signal is multiplied by many such factors. If they are mostly smaller than 1, the signal fades layer after layer and the first layers get almost no information about how to improve. If they are mostly larger than 1, it grows very large. He et al. (2016, ResNet) note that this problem of vanishing and exploding signals had been largely addressed by careful initialization and by normalization layers, the topic of the second half of this chapter. They found a different difficulty: when they made a plain network deeper, its error on the training data could go up, and they argued that this was unlikely to be caused by vanishing gradients. Their remedy was the shortcut, the addition <span class="tex">x + F(x)</span> that you saw above.</p>
+        <p>Addition changes the derivative. The output is <span class="tex">y = x + F(x)</span>. The derivative of <span class="tex">y</span> with respect to <span class="tex">x</span> is the identity (the “do nothing” factor, the number 1 for a single number) plus the derivative of <span class="tex">F</span>. So the signal always has a direct path through the addition, untouched, and whatever <span class="tex">F</span> does is added to it. In a pre-norm model like the demo model (more on that below), these direct paths join over many blocks into one straight line from the end of the stream back to the embedding. He et al. (2016, identity mappings) analyze this for the residual units they study: the signal can pass directly from one block to any other, forward and backward.</p>
+        <p>A small experiment shows the effect. It uses a made-up stack, not the demo model: <span data-value="ch07-toy-layers"></span> layers of <span class="tex">\tanh(xW)</span> with small random matrices <span class="tex">W</span>, on vectors of <span data-value="ch07-toy-d"></span> numbers. We measure how strongly the first input still reaches the last output, as the length of the derivative of the sum of the output numbers with respect to the input. Without the addition this length is <span data-value="ch07-toy-plain"></span>. With the addition, <span class="tex">x + \tanh(xW)</span>, it is <span data-value="ch07-toy-res"></span>. (If the input passed through unchanged, the length would be <span data-value="ch07-toy-ref"></span>.) The numbers are arbitrary, so this shows what the addition does to the derivative, not how a real model trains.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch07-md2-sum" lang="en">Math details: the derivative of x + F(x)</summary>
+        <div data-i18n="ch07-md2" lang="en">
+          <p>For a vector <span class="tex">x</span> and a function <span class="tex">F</span>, the derivative is a matrix, the Jacobian <span class="tex">J_F = \partial F / \partial x</span>. For <span class="tex">y = x + F(x)</span>:</p>
+          <div class="tex display">\frac{\partial y}{\partial x} = I + J_F</div>
+          <p>where <span class="tex">I</span> is the identity matrix. For two blocks, <span class="tex">x_1 = x_0 + F_1(x_0)</span> and <span class="tex">x_2 = x_1 + F_2(x_1)</span>, the chain rule gives</p>
+          <div class="tex display">\frac{\partial x_2}{\partial x_0} = (I + J_{F_2})(I + J_{F_1}) = I + J_{F_1} + J_{F_2} + J_{F_2} J_{F_1}</div>
+          <p>The term <span class="tex">I</span> stays however small <span class="tex">J_{F_1}</span> and <span class="tex">J_{F_2}</span> are. Without the addition, <span class="tex">x_2 = F_2(F_1(x_0))</span> and the derivative is just <span class="tex">J_{F_2} J_{F_1}</span>, a product of the factors alone; if each is small, so is the product. For <span class="tex">L</span> blocks, <span class="tex">\partial x_L / \partial x_0 = \prod_{k=1}^{L} (I + J_{F_k})</span>. In He et al. (2016, identity mappings) this appears as their equations (4) and (5): the gradient of the loss <span class="tex">E</span> at an early unit contains the gradient at a later unit directly.</p>
+          <p>The identity guarantees a direct path, not a gradient of the right size: if the <span class="tex">J_{F_k}</span> are large, the product can still grow.</p>
+          <p>Worked example (the made-up stack above, d = <span data-value="ch07-toy-d"></span>, <span data-value="ch07-toy-layers"></span> layers, random numbers from a fixed seed, <span class="tex">W</span> with standard deviation <span data-value="ch07-toy-scale"></span> divided by <span class="tex">\sqrt{d}</span>). The derivative of the output sum with respect to the input has length <span data-value="ch07-toy-plain"></span> without the addition and <span data-value="ch07-toy-res"></span> with it. For an input that passes through unchanged, every one of the <span data-value="ch07-toy-d"></span> entries of the derivative is 1, so its length is <span class="tex">\sqrt{d} = </span><span data-value="ch07-toy-ref"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch07-h-ln" lang="en">LayerNorm</h2>
+      <div data-i18n="ch07-ln" lang="en">
+        <p>The numbers in the stream can be large or small, and they change from block to block and from token to token. Attention and the MLP do a lot of multiplying, so an input of unusual size can lead to an output of unusual size. Normalization rescales a vector to a standard size before it is used. The best-known version is <strong>layer normalization</strong>, or <strong>LayerNorm</strong> (Ba, Kiros and Hinton, 2016). It uses only the numbers of one vector, with no other examples from the batch.</p>
+        <p>LayerNorm works on one token's vector at a time, so it never mixes tokens. It takes four steps:</p>
+        <ol>
+          <li>Compute the <strong>mean</strong> of the vector's numbers: add them up and divide by how many there are.</li>
+          <li>Subtract the mean from every number. The new numbers average 0.</li>
+          <li>Compute the <strong>standard deviation</strong>: the typical distance of a number from the mean (square each distance, average the squares, take the square root). Divide every number by it. Now the typical distance from the mean is 1.</li>
+          <li>Multiply each number by its own learned <strong>gain</strong> and add its own learned <strong>bias</strong>. They start at 1 and 0, and training changes them. Without this step every normalized vector would be forced to the same size. With it, the model can learn to rescale.</li>
+        </ol>
+        <p>One detail: if all the numbers are equal, the standard deviation is 0 and the division fails. So implementations add a tiny number <span class="tex">\varepsilon</span> under the square root (our engine uses <span data-value="ch07-eps"></span>). The papers' formulas leave it out. Before the gain and the bias, the output has mean 0 and standard deviation 1, up to the effect of <span class="tex">\varepsilon</span>.</p>
+      </div>
+
+      <h2 data-i18n="ch07-h-rms" lang="en">RMSNorm</h2>
+      <div data-i18n="ch07-rms" lang="en">
+        <p>Zhang and Sennrich (2019) asked whether all of this is needed. They suspected that the rescaling is what helps and the re-centering is not. <strong>RMSNorm</strong> drops steps 1 and 2: it does not subtract the mean. It divides by the <strong>root mean square</strong> of the numbers, or <strong>RMS</strong> for short: square each number, average the squares, take the square root. Then it applies a gain. When the mean of the numbers happens to be 0, the RMS equals the standard deviation, and RMSNorm gives the same result as LayerNorm (the paper says so as well).</p>
+        <p>RMSNorm needs one statistic instead of two. In their experiments it performed comparably to LayerNorm and cut the running time by 7% to 64%, depending on the model and the implementation. Our engine's RMSNorm has a gain and no bias. LLaMA uses it (Touvron et al., 2023, LLaMA), and so does the demo model of this site (<span data-value="ch07-model-norm"></span>).</p>
+        <p>Below you can edit <span data-value="ch07-nm-n"></span> numbers and see both versions side by side. The gain is 1 and the bias is 0.</p>
+      </div>
+      <div class="widget" data-widget="ch07-norms"></div>
+      <div data-i18n="ch07-norms-after" lang="en">
+        <p>Two things to see. First, LayerNorm's output has mean 0 and RMS 1 for any input whose numbers are not all equal. That is how it fixes the size of a vector. RMSNorm's output also has RMS 1 (for any input whose numbers are not all 0), but its mean can be anything, because it never touches the mean. Second, both ignore the overall scale: when every number is doubled, neither output changes, up to the tiny <span class="tex">\varepsilon</span>. Adding a constant to every number is different. LayerNorm removes it, RMSNorm does not.</p>
+        <p>Both versions work on each token's vector separately. In a real model <span class="tex">d</span> is far bigger than <span data-value="ch07-nm-n"></span>, but nothing else changes.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch07-md3-sum" lang="en">Math details: the LayerNorm and RMSNorm formulas</summary>
+        <div data-i18n="ch07-md3" lang="en">
+          <p>For one token's vector <span class="tex">x \in \mathbb{R}^{d}</span>, with learned gain <span class="tex">g \in \mathbb{R}^{d}</span> and bias <span class="tex">b \in \mathbb{R}^{d}</span> (<span class="tex">\odot</span> means multiplying place by place):</p>
+          <div class="tex display">\mu = \frac{1}{d}\sum_{j=1}^{d} x_j, \qquad \sigma^2 = \frac{1}{d}\sum_{j=1}^{d} (x_j - \mu)^2</div>
+          <div class="tex display">\mathrm{LayerNorm}(x) = g \odot \frac{x - \mu}{\sqrt{\sigma^2 + \varepsilon}} + b</div>
+          <div class="tex display">\mathrm{RMSNorm}(x) = g \odot \frac{x}{\sqrt{\frac{1}{d}\sum_{j=1}^{d} x_j^2 + \varepsilon}}</div>
+          <p>A matrix of <span class="tex">T</span> tokens, shape [<span class="tex">T</span>, <span class="tex">d</span>], is normalized row by row, with the same <span class="tex">g</span> and <span class="tex">b</span> for every row. The two are close relatives: the mean of the squares is <span class="tex">\frac{1}{d}\sum x_j^2 = \sigma^2 + \mu^2</span>, so RMSNorm divides by <span class="tex">\sqrt{\sigma^2 + \mu^2 + \varepsilon}</span> where LayerNorm divides by <span class="tex">\sqrt{\sigma^2 + \varepsilon}</span> after removing <span class="tex">\mu</span>. LayerNorm has <span class="tex">2d</span> learned numbers, RMSNorm <span class="tex">d</span>. The demo model has <span data-value="ch07-nnorm-pre"></span> norms (two per block and one final), each with <span data-value="ch07-d"></span> gains, so <span data-value="ch07-norm-params"></span> numbers in all.</p>
+          <p>Worked example with the starting numbers of the widget, computed by the engine's <code>layernorm</code> and <code>rmsnorm</code> with gain 1, bias 0 and <span class="tex">\varepsilon = </span><span data-value="ch07-eps"></span>. The input is <span data-value="ch07-nx-all"></span>. Its mean is <span class="tex">\mu = </span><span data-value="ch07-nmean"></span>, its standard deviation <span class="tex">\sigma = </span><span data-value="ch07-nstd"></span> and its RMS <span data-value="ch07-nrms"></span>. For the first number, <span data-value="ch07-nx1"></span>:</p>
+          <p>LayerNorm: (<span data-value="ch07-nx1"></span> − (<span data-value="ch07-nmean"></span>)) / <span data-value="ch07-nstd"></span> = <span data-value="ch07-nln1"></span>.<br>RMSNorm: <span data-value="ch07-nx1"></span> / <span data-value="ch07-nrms"></span> = <span data-value="ch07-nrms1"></span>.</p>
+          <p>All <span data-value="ch07-nm-n"></span> outputs: LayerNorm gives <span data-value="ch07-nln-all"></span> and RMSNorm gives <span data-value="ch07-nrmsn-all"></span>. The LayerNorm output has mean <span data-value="ch07-nln-mean"></span> and RMS <span data-value="ch07-nln-rms"></span>. The RMSNorm output has mean <span data-value="ch07-nrmsn-mean"></span> and RMS <span data-value="ch07-nrmsn-rms"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch07-h-prepost" lang="en">Pre-norm against post-norm</h2>
+      <div data-i18n="ch07-prepost" lang="en">
+        <p>Where does the norm go? The original transformer (Vaswani et al., 2017, section 3.1) wrote each sub-layer as LayerNorm(x + Sublayer(x)): add first, then normalize the sum. This is called <strong>post-norm</strong>. The stream is renormalized after every sub-layer, so the direct path from the end back to the embedding passes through a norm at every step.</p>
+        <p>Many modern models do it the other way round. <strong>Pre-norm</strong> normalizes only the copy that a sub-layer reads: x + Sublayer(Norm(x)). In a pre-norm model like the demo model, the stream itself is never normalized between the blocks, so the addition stays a clean straight line. GPT-2 moved its layer normalization to the input of each sub-block and added one more after the last block (Radford et al., 2019). LLaMA says it normalizes the input of each sub-layer instead of the output, to improve training stability, and uses RMSNorm for this (Touvron et al., 2023, LLaMA, section 2.2). Llama 2 does the same (Touvron et al., 2023, Llama 2, section 2.2). The demo model is pre-norm too, with one final norm after the last block, before the output step (<a data-chapter="ch08">Chapter 8</a>).</p>
+        <p>Why pre-norm? Xiong et al. (2020) studied this for translation models and for BERT-style pre-training. With a mathematical technique called mean field theory they showed that in a post-norm transformer, at the start of training, the expected gradients of the parameters near the output are large. A large <strong>learning rate</strong> (the size of each nudge, <a data-chapter="ch11">Chapter 11</a>) then makes training unstable. A <strong>warm-up</strong> stage, which starts with a tiny learning rate and raises it step by step, is in practice helpful for avoiding this, and post-norm transformers were trained with one (Vaswani et al., 2017; Xiong et al., 2020). For pre-norm they showed that the gradients are well-behaved at the start, and in their experiments pre-norm models trained without warm-up reached comparable results in less time.</p>
+        <p>Here is one way to picture it. He et al. (2016, identity mappings) found that in image networks, a normalization placed after the addition alters the signal on the shortcut and makes training harder. Post-norm puts a norm after every addition in the same way, so the “identity plus” derivative of the previous section is no longer exact there. That the same mechanism explains the transformer results is our reading.</p>
+        <p>Does it show in a tiny model? The widget below trains two small models for <span data-value="ch07-pp-steps"></span> steps on <span data-value="ch07-pp-chars"></span> characters of a made-up English text (<span data-value="ch07-pp-vocab"></span> different characters). Both start from the same random numbers and see the same batches. The only difference is the place of the norm. Training starts when you press the button, and the results are those of your own run.</p>
+      </div>
+      <div class="widget" data-widget="ch07-pre-post"></div>
+      <div data-i18n="ch07-prepost-after" lang="en">
+        <h3>What these runs show, and what they do not</h3>
+        <p>We ran each of the widget's <span data-value="ch07-pp-cells"></span> settings with the seeds <span data-value="ch07-pp-seed-first"></span> to <span data-value="ch07-pp-seed-last"></span>, in Node with the same code as this page. Neither placement was always better. Only post-norm ever got stuck: with <span data-value="ch07-pp-deep"></span> layers at the highest learning rate. The fold-out below lists what each setting did.</p>
+        <p>The failure also depends on size. When we tried other widths and depths at the same learning rate, it did not always happen. So read it as a small, real example of the point, not as a proof. The point is that the place of the norm can change which learning rates work, and that pre-norm tolerated all of them here. It does not show what happens in a model with billions of numbers trained for months. For that, see Xiong et al. (2020), and LLaMA's stated reason, training stability (Touvron et al., 2023, LLaMA).</p>
+        <p>When the loss stays near the gray line of letter frequencies (a loss of about <span data-value="ch07-pp-unigram"></span>, against <span data-value="ch07-pp-ln-vocab"></span> for a model that guesses every letter equally), the model has learned how often each letter occurs but not which letter follows which. That is what a stuck run looks like in the widget.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch07-md5-sum" lang="en">The runs behind this summary</summary>
+        <div data-i18n="ch07-md5" lang="en">
+          <p>Held-out loss after <span data-value="ch07-pp-steps"></span> steps, every setting of the widget, seeds <span data-value="ch07-pp-seed-first"></span> to <span data-value="ch07-pp-seed-last"></span>. “Stuck” means within 0.15 of the letter-frequency loss. The slow test <code>test/slow/ch07-prepost.test.mjs</code> reruns these settings and checks every statement below.</p>
+          <ul>
+            <li>At the gentlest learning rate (<span data-value="ch07-pp-lr-low"></span>) the pre-norm model ended a little ahead in every seed, at both depths, with and without warm-up.</li>
+            <li>At the middle learning rate (<span data-value="ch07-pp-lr-mid"></span>) with <span data-value="ch07-pp-deep"></span> layers, post-norm ended ahead in every seed, with and without warm-up.</li>
+            <li>At <span data-value="ch07-pp-shallow"></span> layers and the middle rate, post-norm was ahead without warm-up and level with it.</li>
+            <li>At the largest learning rate (<span data-value="ch07-pp-lr-high"></span>) with <span data-value="ch07-pp-deep"></span> layers and no warm-up, the post-norm run was stuck in all 5 seeds, while the pre-norm run learned normally.</li>
+            <li>With a <span data-value="ch07-pp-warm"></span>-step warm-up at the same setting, post-norm stayed behind pre-norm in every seed and was stuck in 3 of the 5.</li>
+            <li>At <span data-value="ch07-pp-shallow"></span> layers the largest learning rate did not stop post-norm, which ended ahead, with and without warm-up.</li>
+            <li>Warm-up also helped pre-norm at the two larger learning rates with <span data-value="ch07-pp-deep"></span> layers, though without it pre-norm still learned.</li>
+          </ul>
+        </div>
+      </details>
+      <details class="math-details">
+        <summary data-i18n="ch07-md4-sum" lang="en">Math details: pre-norm and post-norm, side by side</summary>
+        <div data-i18n="ch07-md4" lang="en">
+          <p>For one sub-layer <span class="tex">F</span> (attention or MLP) and the stream <span class="tex">x_l</span> before it:</p>
+          <div class="tex display">\text{post-norm: } x_{l+1} = \mathrm{Norm}\left(x_l + F(x_l)\right), \qquad \text{pre-norm: } x_{l+1} = x_l + F\left(\mathrm{Norm}(x_l)\right)</div>
+          <p>Their derivatives with respect to <span class="tex">x_l</span>, where <span class="tex">J_N</span> is the derivative of the norm and <span class="tex">J_F</span> that of <span class="tex">F</span> (each taken where it is applied):</p>
+          <div class="tex display">\text{post-norm: } J_N \,(I + J_F), \qquad \text{pre-norm: } I + J_F\, J_N</div>
+          <p>In pre-norm the identity <span class="tex">I</span> stands alone, and the norm sits inside the part that is added. In post-norm the norm multiplies the whole thing, identity included.</p>
+          <p>In the engine, the pre-norm block is <code>x = x + attn(norm1(x)); x = x + mlp(norm2(x))</code> and the post-norm block is <code>x = norm1(x + attn(x)); x = norm2(x + mlp(x))</code>. A pre-norm model has one more norm after the last block. For <span data-value="ch07-layers"></span> blocks, the pre-norm demo model has <span data-value="ch07-nnorm-pre"></span> norms and a post-norm model of the same size has <span data-value="ch07-nnorm-post"></span>.</p>
+          <p>The two models of the widget use the same random start, because the position of the norm uses no random numbers: before training, every weight they share is identical. Training uses the AdamW optimizer with gradient clipping at 1 and a learning rate that falls to a tenth of its start value.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch07-h-try" lang="en">Try it</h2>
+      <div data-i18n="ch07-try" lang="en">
+        <ul>
+          <li>In the stream picture, switch between tokens. Does the length of the final stream change much from token to token? Which part writes the longest vector for <span data-value="ch07-tok-cat"></span>?</li>
+          <li>In the norm explorer, press “Add 1 to every number” and read the last line. Which output stays the same? Then press “Double every number”.</li>
+          <li>Drag one bar far away from the others. How does each normalization react?</li>
+          <li>In the last widget, train with <span data-value="ch07-pp-deep"></span> layers, the learning rate <span data-value="ch07-pp-lr-high"></span> and no warm-up. Then add warm-up. Then change the seed.</li>
+          <li>Switch to <span data-value="ch07-pp-shallow"></span> layers and repeat. Does the picture change?</li>
+        </ul>
+      </div>
+
+      <h2 data-i18n="ch07-h-sources" lang="en">Sources</h2>
+      <div data-i18n="ch07-sources" lang="en">
+        <ol class="sources">
+          <li><a href="https://arxiv.org/abs/1512.03385">He, Zhang, Ren et al. (2016, ResNet). Deep Residual Learning for Image Recognition. CVPR. arXiv:1512.03385.</a> Residual learning and the degradation problem.</li>
+          <li><a href="https://arxiv.org/abs/1603.05027">He, Zhang, Ren et al. (2016, identity mappings). Identity Mappings in Deep Residual Networks. ECCV. arXiv:1603.05027.</a> The forward and backward signal through shortcuts (equations 4 and 5).</li>
+          <li><a href="https://arxiv.org/abs/1607.06450">Ba, Kiros, Hinton (2016). Layer Normalization. arXiv:1607.06450.</a> The LayerNorm formula.</li>
+          <li><a href="https://arxiv.org/abs/1910.07467">Zhang, Sennrich (2019). Root Mean Square Layer Normalization. NeurIPS. arXiv:1910.07467.</a> RMSNorm and its running-time savings.</li>
+          <li><a href="https://arxiv.org/abs/2002.04745">Xiong, Yang, He et al. (2020). On Layer Normalization in the Transformer Architecture. ICML. arXiv:2002.04745.</a> Why post-norm needs warm-up and pre-norm does not.</li>
+          <li><a href="https://arxiv.org/abs/1706.03762">Vaswani, Shazeer, Parmar et al. (2017). Attention Is All You Need. NeurIPS. arXiv:1706.03762.</a> Post-norm, LayerNorm(x + Sublayer(x)) (section 3.1).</li>
+          <li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford, Wu, Child et al. (2019). Language Models are Unsupervised Multitask Learners. OpenAI technical report.</a> GPT-2: layer normalization moved to the input of each sub-block.</li>
+          <li><a href="https://arxiv.org/abs/2302.13971">Touvron, Lavril, Izacard et al. (2023, LLaMA). LLaMA: Open and Efficient Foundation Language Models. arXiv:2302.13971.</a> Pre-normalization with RMSNorm (section 2.2).</li>
+          <li><a href="https://arxiv.org/abs/2307.09288">Touvron, Martin, Stone et al. (2023, Llama 2). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv:2307.09288.</a> Pre-normalization with RMSNorm (section 2.2).</li>
+        </ol>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

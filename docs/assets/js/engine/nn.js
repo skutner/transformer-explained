@@ -373,7 +373,7 @@ export class Block extends Module {
 // ---------------------------------------------------------------------------
 
 // Fixed sin/cos position table [contextLength, dim] from the 2017 paper.
-function sinusoidalTable(length, dim) {
+export function sinusoidalTable(length, dim) {
   const table = zeros([length, dim]);
   for (let pos = 0; pos < length; pos++) {
     for (let i = 0; i < dim; i++) {

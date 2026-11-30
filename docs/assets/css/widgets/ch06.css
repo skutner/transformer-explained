@@ -1,0 +1,78 @@
+/* Chapter 6 (The MLP block) widgets: activation explorer, "two matrices are one matrix" and the curve fit, MLP on one token.
+   Uses the shared tokens and classes first; only the pieces that are specific to this chapter live here. */
+
+.ch06-widget { min-height: 8rem; }
+.ch06-error { border-left: 4px solid var(--c-backward); padding-left: var(--space-3); color: var(--ink); }
+.ch06-controls { align-items: flex-end; margin-bottom: var(--space-3); }
+.ch06-grow { flex: 1 1 14rem; min-width: 0; }
+.ch06-lead { margin: 0 0 var(--space-3); color: var(--ink-2); font-size: var(--step--1); line-height: 1.45; }
+.ch06-sub { margin: var(--space-4) 0 var(--space-2); font-size: var(--step-0); font-weight: 650; }
+.ch06-sep { border: 0; border-top: 1px solid var(--border); margin: var(--space-5) 0; }
+.ch06-status { min-height: 3em; margin: 0 0 var(--space-3); font-size: var(--step--1); color: var(--ink-2); line-height: 1.4; }
+
+/* ---------- Plots (SVG) ---------- */
+.ch06-plot-stage, .ch06-fit-stage { width: 100%; min-width: 0; }
+.ch06-svg { display: block; max-width: none; overflow: visible; user-select: none; -webkit-user-select: none; }
+.ch06-plot-stage .ch06-svg { touch-action: pan-y; }
+.ch06-svg:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-s); }
+.ch06-gridline { stroke: var(--grid); stroke-width: 1; }
+.ch06-axis { stroke: var(--axis); stroke-width: 1.5; }
+.ch06-frame { stroke: var(--axis); stroke-width: 1; }
+.ch06-tick { fill: var(--ink-2); font-size: 12px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+.ch06-axis-label { fill: var(--ink-2); font-size: 12px; font-weight: 600; font-family: var(--font-sans); }
+.ch06-guide { stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 3 4; }
+.ch06-hit { cursor: ew-resize; }
+.ch06-legend, .chapter ul.ch06-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.4rem; list-style: none; margin: 0 0 var(--space-2); padding: 0; font-size: var(--step--1); }
+.ch06-legend li { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; }
+.ch06-key { display: inline-block; flex: none; width: 2.1rem; height: 0.75rem; overflow: visible; }
+.ch06-key-s { width: 1.9rem; margin-right: 0.5rem; vertical-align: middle; }
+.ch06-act-table { margin-top: var(--space-3); }
+.ch06-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ch06-table caption { text-align: left; font-size: var(--step--1); color: var(--ink-2); padding-bottom: var(--space-2); caption-side: top; }
+.ch06-table th, .ch06-table td { padding: 0.4em 0.7em; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.ch06-table th[scope="col"]:first-child, .ch06-table th[scope="row"] { text-align: left; }
+.ch06-table td.is-on { background: var(--accent-tint); font-weight: 700; }
+
+/* ---------- Matrices ---------- */
+.ch06-xsliders { margin-bottom: var(--space-3); }
+.ch06-eq { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-3); margin: 0 0 var(--space-2); }
+.ch06-eq-unit { display: flex; align-items: flex-end; gap: var(--space-3); min-width: 0; }
+.ch06-eq-block { min-width: 0; }
+.ch06-eq-label { font-size: var(--step--1); color: var(--ink-2); margin-bottom: 0.25rem; white-space: nowrap; }
+.ch06-eq-op { font-size: 1.4rem; line-height: 1; color: var(--ink-2); padding-bottom: 0.45rem; }
+.ch06-mat { border-collapse: separate; border-spacing: 0; font-family: var(--font-mono); font-size: 0.875rem; font-variant-numeric: tabular-nums; border: 1px solid var(--border-strong); border-radius: var(--radius-s); background: var(--surface); }
+.ch06-mat td { padding: 0.3em 0.55em; text-align: right; white-space: nowrap; min-width: 3.4em; }
+.ch06-mat td.is-hit { background: var(--accent-tint); font-weight: 700; }
+.ch06-verdict { margin: var(--space-3) 0 0; font-weight: 600; font-size: var(--step--1); }
+
+/* ---------- Curve fit ---------- */
+.ch06-fit-grid { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
+@container widget (min-width: 680px) { .ch06-fit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ch06-fit-panel { min-width: 0; }
+.ch06-fit-panel .ch06-sub { margin-top: 0; }
+.ch06-fit-stage { min-height: 190px; }
+.ch06-fit-numbers { margin: var(--space-2) 0 0; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.ch06-fit-note { min-height: 4.4em; }
+
+/* ---------- MLP on one token ---------- */
+.ch06-widths-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-4); }
+.ch06-width-pill { display: inline-block; min-width: 3.2rem; padding: 0.15em 0.7em; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--c-mlp) 70%, transparent); background: color-mix(in srgb, var(--c-mlp) 14%, var(--surface)); color: var(--ink); }
+.ch06-width-wide { min-width: 6rem; }
+.ch06-widths-text { font-size: var(--step--1); color: var(--ink-2); }
+.ch06-stages, .chapter ol.ch06-stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.chapter .ch06-stages li + li { margin-top: 0; }
+.ch06-stage { padding: 0.15rem 0 0.15rem var(--space-3); border-left: 4px solid color-mix(in srgb, var(--c-mlp) 60%, var(--border)); min-width: 0; }
+.ch06-stage-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem var(--space-3); }
+.ch06-stage-no { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border-strong); font-size: 0.8125rem; font-weight: 700; flex: none; align-self: center; }
+.ch06-stage-name { font-weight: 650; }
+.ch06-stage-width { font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ch06-scale { margin-left: auto; font-size: 0.8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ch06-stage-how { font-size: var(--step--1); color: var(--ink-2); margin: 0.15rem 0 0.35rem; line-height: 1.4; }
+.ch06-strip-body { min-width: 0; }
+.ch06-strip-body .hm-scroll { padding-bottom: 0; }
+.ch06-tools { margin-top: var(--space-3); }
+.ch06-numtable { max-height: 22rem; overflow: auto; margin-top: var(--space-2); }
+.ch06-numtable table { width: max-content; min-width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.875rem; }
+.ch06-numtable th, .ch06-numtable td { padding: 0.25em 0.6em; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.ch06-numtable thead th { position: sticky; top: 0; background: var(--surface); }
+.ch06-numtable th[scope="row"] { position: sticky; left: 0; background: var(--surface); color: var(--ink-2); }

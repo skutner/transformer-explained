@@ -235,6 +235,7 @@ The `where-strip` stage is one of `text, tokens, embeddings, attention, mlp, nor
 - **Space marker:** a token's leading space is shown as `␣`, e.g. `␣cat`. It is used everywhere: prose, widgets, tooltips and maps. Explain it at its first use on each page: "(␣ marks the space)". Never use `·` as a space marker. Separate two tokens in a label with " / ", e.g. `␣cat / ␣dog`.
 - **Source citations:** `Authors (year). Title. Venue. arXiv:NNNN.NNNNN.`
   - Use the year of the published venue when there is one (Sennrich et al. 2016, ACL; Press & Wolf 2017, EACL), otherwise the arXiv year.
+  - Exception: when the venue version came more than a year after a widely cited arXiv version, use the arXiv year and name the venue with its own year, e.g. `Su, Lu, Pan et al. (2021). RoFormer: … arXiv:2104.09864. Published in Neurocomputing (2024).`
   - Use up to three authors, then "et al.".
   - When two papers share a first author and year, add the model name in the prose: "Touvron et al. (2023, LLaMA)" and "Touvron et al. (2023, Llama 2)".
   - A source may have a one-line note on what it is cited for.
@@ -252,3 +253,4 @@ The `where-strip` stage is one of `text, tokens, embeddings, attention, mlp, nor
 - **Don't promise what doesn't exist yet.** A playground or translation that isn't built is "coming soon".
 - **Inferences about the demo model are labelled as inferences.** Measure before claiming a pattern (a cluster, a group, a "why"), and report what the numbers show, including weak or absent effects.
 - **Attribute ideas correctly.** Who proposed something, against who studied, recommended or popularized it (e.g. weight tying predates Press & Wolf).
+- **Cross-references:** refer to another page as `<a data-chapter="ch09">Chapter 9</a>` (ids `ch01`…`ch17`, `toy`, `gpt`, `home`), with no `href`. `page.js` turns it into a real link once that page is ready in `chapters.js`; until then it reads as plain text. Never hard-code an `href` to another chapter.
