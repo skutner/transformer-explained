@@ -1,0 +1,94 @@
+/* Chapter 14 (The KV cache) widgets: the cache animation, the memory calculator and the prefill table.
+   Shared tokens and classes first; only what is specific to this chapter is here. */
+
+.c14-widget { min-height: 8rem; }
+.c14-error { border-left: 4px solid var(--c-backward); padding-left: var(--space-3); color: var(--ink); }
+.chapter .tex.display { padding-block: 0.9rem; } /* a formula that scrolls sideways is a touch target: keep it at least 44 px tall */
+
+.c14-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0.25rem 0 var(--space-3);
+  padding: 0.55rem 0.7rem;
+  font: 16px/1.45 var(--font-mono);
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+  min-height: 44px;
+}
+.c14-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.c14-presets { gap: var(--space-2); margin: 0 0 var(--space-3); }
+.c14-controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: flex-end; margin: 0 0 var(--space-3); }
+.c14-controls > .ctl-slider { flex: 1 1 14rem; min-width: 0; }
+.c14-status { min-height: 3em; margin: 0 0 var(--space-3); font-size: var(--step--1); color: var(--ink-2); line-height: 1.45; }
+.c14-sub-title { margin: var(--space-4) 0 var(--space-2); font-size: var(--step-0); font-weight: 650; }
+
+/* ---------- Legend ---------- */
+.c14-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-3); padding: 0; list-style: none; font-size: 0.8125rem; color: var(--ink-2); }
+.c14-legend-item { display: inline-flex; align-items: center; gap: 0.45em; }
+
+/* ---------- The two grids ---------- */
+.c14-panels { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--space-3); }
+@container widget (min-width: 680px) { .c14-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.c14-panel { min-width: 0; padding: var(--space-3) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.c14-panel-title { margin: 0 0 var(--space-2); font-size: var(--step-0); font-weight: 650; }
+.c14-panel-note { margin: var(--space-2) 0 0; font-size: 0.8125rem; color: var(--ink-2); line-height: 1.4; }
+.c14-grid { border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums; }
+.c14-grid th, .c14-grid td { padding: 0; border-bottom: 0; text-align: center; }
+.c14-col { box-sizing: border-box; width: 2rem; min-width: 2rem; max-width: 2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 600; color: var(--ink); padding-bottom: 2px; }
+.c14-col.is-future { color: var(--ink-2); font-weight: 400; }
+.c14-row-head { position: sticky; left: 0; z-index: 1; background: var(--surface); box-sizing: border-box; width: 2.2rem; min-width: 2.2rem; padding-right: 4px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; text-align: right; color: var(--ink); }
+.c14-cell {
+  box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2rem; height: 1.75rem;
+  border-radius: 5px;
+  font-size: 0.8125rem; font-weight: 700; line-height: 1;
+  color: var(--ink);
+}
+td.c14-cell { display: table-cell; vertical-align: middle; }
+.c14-cell.is-future { background: transparent; border: 1px dashed var(--border-strong); }
+.c14-cell.is-kept { background: color-mix(in srgb, var(--k) 32%, var(--surface)); border: 1px solid color-mix(in srgb, var(--k) 70%, transparent); }
+.c14-cell.is-again {
+  border: 1px solid color-mix(in srgb, var(--k) 70%, transparent);
+  background-color: color-mix(in srgb, var(--k) 18%, var(--surface));
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--k) 55%, var(--surface)) 0 4px, transparent 4px 8px);
+}
+.c14-cell.is-new { background: var(--k); border: 2px solid var(--ink); color: var(--on-key); }
+.k-value .c14-cell.is-new { color: var(--on-value); }
+.c14-swatch { flex: none; width: 1.5rem; height: 1.25rem; }
+.c14-grid .is-new { animation: c14-pop 0.45s var(--ease, ease-out); }
+@keyframes c14-pop { from { transform: scale(0.7); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .c14-grid .is-new { animation: none; } }
+
+/* ---------- Counters and tables ---------- */
+.c14-counters, .c14-pf-table { width: 100%; }
+.c14-counters th, .c14-counters td, .c14-pf-table th, .c14-pf-table td { padding: 0.3em 0.4em; font-size: var(--step--1); }
+.c14-counters td, .c14-pf-table td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.c14-counters th[scope="col"], .c14-pf-table th[scope="col"] { text-align: right; vertical-align: bottom; white-space: normal; }
+.c14-counters th[scope="col"]:first-child, .c14-pf-table th[scope="col"]:first-child { text-align: left; }
+.c14-counters th[scope="row"] { text-align: left; font-weight: 500; color: var(--ink); white-space: normal; min-width: 7.5rem; }
+.c14-counters tr.c14-sub th[scope="row"] { padding-left: 1.2em; font-weight: 400; color: var(--ink-2); }
+.c14-counters tr.c14-sub td { color: var(--ink-2); }
+.c14-counters tr[data-row="total"] td, .c14-counters tr[data-row="total"] th { font-weight: 650; }
+.c14-pf-table th[scope="row"] { text-align: left; color: var(--ink); }
+.c14-pf-host { min-height: 11rem; }
+.c14-counters-host { min-height: 14rem; }
+.c14-logits, .c14-checked { margin: var(--space-3) 0 0; font-size: 0.8125rem; color: var(--ink-2); line-height: 1.45; }
+.c14-checked.c14-error { color: var(--ink); }
+
+/* ---------- Memory calculator ---------- */
+.c14-mem-sliders { margin: var(--space-3) 0; }
+.c14-mem-source { margin: 0; min-height: 3em; font-size: var(--step--1); color: var(--ink-2); line-height: 1.45; }
+.c14-mem-out { margin: var(--space-3) 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.c14-mem-dl { margin: 0; }
+.c14-mem-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-3); padding: 0.3em 0; border-top: 1px solid var(--border); font-size: var(--step--1); }
+.c14-mem-row:first-child { border-top: 0; }
+.c14-mem-row dt { color: var(--ink-2); }
+.c14-mem-row dd { margin: 0 0 0 auto; font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; }
+.c14-mem-row.is-total { font-size: var(--step-1); }
+.c14-mem-row.is-total dt { color: var(--ink); font-weight: 650; }
+.c14-mem-row.is-total dd { color: var(--accent); }
+.c14-mem-formula { margin: 0; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.5; overflow-wrap: anywhere; color: var(--ink-2); }

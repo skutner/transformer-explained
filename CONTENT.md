@@ -187,7 +187,7 @@ Each chapter opens with a one-line "Where we are" strip that shows this pipeline
 - **Widgets:**
   - **Surprise meter:** drag the probability of the right token and see −log p.
   - **Sequence loss:** the running example, per-token loss bars from the small model.
-- **Math details:** L = −(1/T) Σ log p_θ(x_t | x_<t); the softmax cross-entropy gradient (p − onehot); PPL = e^L.
+- **Math details:** L = −(1/N) Σ log p_θ(x_t | x_<t), averaged over the N = T − 1 positions that have a next token; the softmax cross-entropy gradient (p − onehot); PPL = e^L.
 - **Sources:**
   - Shannon 1948 (no arXiv; link a stable copy)
   - Goodfellow, Bengio, Courville 2016, *Deep Learning*, chapter 5 (online book)
@@ -208,7 +208,7 @@ Each chapter opens with a one-line "Where we are" strip that shows this pipeline
 - **Math details:** the chain rule; the matmul gradients dA = dC·Bᵀ and dB = Aᵀ·dC; the softmax Jacobian; the derivation of softmax + cross-entropy.
 - **Sources:**
   - Rumelhart, Hinton, Williams 1986 (Nature)
-  - Baydin et al. 2018, automatic differentiation survey (1502.05767)
+  - Baydin et al. 2015 (JMLR 2018), automatic differentiation survey (1502.05767)
 
 ## Ch11 The optimizer and the update
 - **Goal:** the optimizer turns gradients into small changes to the weights; AdamW is today's default, with a warmup-then-decay learning-rate schedule and gradient clipping.

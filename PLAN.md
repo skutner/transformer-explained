@@ -369,7 +369,7 @@ The build stays within these limits:
 - [x] Plan approved (30 Nov 2026)
 - [x] M0 responsive template and components, engine core, gradient tests, page checker at all sizes, speed measurement → presets recorded here
 - [x] M1 repo created, Pages enabled, Home + ch1 + ch2 live and checked at all sizes
-- [ ] M2 ch3–8, toy step-through, graph view live and checked at all sizes
+- [x] M2 ch3–8, toy step-through, graph view live and checked at all sizes (`718fdaf`, live 180/180 rows, 1 Dec 2026)
 - [ ] M3 ch9–12, tiny GPT playground live and checked at all sizes
 - [ ] M4 ch13–15 live and checked at all sizes
 - [ ] M5 ch16–17 live and checked at all sizes
@@ -409,3 +409,9 @@ The build stays within these limits:
   - Chapter 8 is written; its fact-check is in progress.
   - The 2017 preset now ties its embeddings, as in Vaswani §3.4.
   - The graph view numbers blocks from 0, matching chapters 3, 4 and 7.
+- **M6 to-do (collected while building):**
+  - A site-wide cross-reference pass: Home and chapters 1–2 still write some chapter references as plain text instead of `<a data-chapter>`.
+  - One cross-chapter code review of the widget code (robustness, listener leaks, accessibility), since chapters were fact-checked but their widget code was reviewed only by self-checks.
+  - The screenshot review at phone, tablet and desktop sizes.
+  - Removing "coming soon" mentions once the targets are live.
+  - Chapter 12 should say its samples are drawn at temperature 0.8.

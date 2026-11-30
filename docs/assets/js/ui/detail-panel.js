@@ -61,7 +61,10 @@ export function openDetail({ title, content, onClose, opener: openerEl } = {}) {
   }
   document.addEventListener('keydown', onKey, true);
   closeBtn.addEventListener('click', close);
-  scrim.addEventListener('click', close);
+  // On touch screens the click that follows the opening tap can land on the new scrim and close the
+  // panel at once; ignore scrim clicks in the first moments after opening.
+  const openedAt = performance.now();
+  scrim.addEventListener('click', () => { if (performance.now() - openedAt > 400) close(); });
 
   // Swipe down on the header closes the sheet (phone only; the header is the drag handle).
   let startY = null, dy = 0, startT = 0;

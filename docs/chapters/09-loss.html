@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-root="../" data-page="ch09">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>9. Loss · Transformers, explained</title>
+  <meta name="description" content="The loss is one number that says how surprised the model was by the real next token. Training means making it smaller.">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Transformers">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="icon" href="../icons/icon-512.png" sizes="512x512" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/widgets/ch09.css">
+  <script type="module" src="../assets/js/ui/page.js"></script>
+  <script type="module" src="../assets/js/widgets/ch09-loss.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <article class="chapter">
+      <div class="where-strip" data-stage="loss"></div>
+
+      <h1 data-i18n="ch09-title" lang="en">Loss</h1>
+      <div class="lead" data-i18n="ch09-goal" lang="en">
+        <p>The loss is a single number that says how surprised the model was by the real next token. Training means making that number smaller.</p>
+      </div>
+
+      <h2 data-i18n="ch09-h-compare" lang="en">Comparing the prediction with the truth</h2>
+      <div data-i18n="ch09-compare" lang="en">
+        <p>The first eight chapters followed a text through the model: tokens, vectors, blocks, and at the end a probability for every token that could come next (<a data-chapter="ch08">Chapter 8</a>). That was the forward pass. A model whose numbers are still random gives poor probabilities, so this chapter opens the part about how the numbers become good. It takes three steps. First, the model’s answer is compared with the truth, and the difference becomes one number, the <strong>loss</strong>. Then the backward pass (<a data-chapter="ch10">Chapter 10</a>) works out how much each number of the model contributed to that loss. Then the optimizer (<a data-chapter="ch11">Chapter 11</a>) changes every number a little, so that the loss gets smaller. This chapter is about the first step.</p>
+        <p>To judge a prediction you need the right answer, and for text the right answer is free: it is the next token of the text itself. Take “The cat sat on the mat.” After the token <code>The</code> the real next token is <code>␣cat</code>. After <code>␣cat</code> it is <code>␣sat</code>, and so on (␣ marks the space that belongs to a token, as in <a data-chapter="ch01">Chapter 1</a>). Every token except the last has a real next token, and nobody has to label anything. Getting the answers from the data itself is often called self-supervised learning.</p>
+        <p>At each position the model gives a probability to every token of its vocabulary. The loss uses only one of those numbers: the probability the model gave to the token that really came next. Call it <em>p</em>. A p close to 1 means the model expected the real token. A p close to 0 means the model was surprised. The probabilities of all the tokens add up to 1, so more for the real token always means less for all the others, and nothing else needs to be looked at directly.</p>
+        <p>Here is what our demo model, a tiny model trained on a small made-up text where cats usually sit on mats, says about the running example. After <code>The</code> it gave <code>␣cat</code> the probability <span data-value="ch09-p-cat"></span>. After <code>The ␣cat</code> it gave <code>␣sat</code> the probability <span data-value="ch09-p-sat"></span>, and after <code>The ␣cat ␣sat ␣on ␣the</code> it gave <code>␣mat</code> the probability <span data-value="ch09-p-mat"></span>. Three very different numbers, and we need a way to say how bad each one is.</p>
+      </div>
+
+      <h2 data-i18n="ch09-h-log" lang="en">Why the logarithm</h2>
+      <div data-i18n="ch09-log" lang="en">
+        <p>A first idea is to score a prediction by 1 − p. It is 0 when the model was sure and right, and close to 1 when the real token had almost no chance. But look at p = 0.01 and p = 0.001. The scores are <span data-value="ch09-1mp-001"></span> and <span data-value="ch09-1mp-0001"></span>, almost the same, yet the second model thought the real token ten times less likely. A good score should keep growing as the model becomes more wrong.</p>
+        <p>The score used in practice is the negative logarithm of p, written −ln p. A logarithm answers the question “to what power must a fixed base be raised to give this number?” With the base e ≈ 2.718 it is called the natural logarithm, written ln (and often log in code and in books). For a p between 0 and 1, ln p is 0 or negative, so −ln p is 0 or positive. This number is the loss of one prediction. It can be read as the <em>surprise</em> of the real token: the rarer the event, the more it tells you when it happens. Information theory calls the same quantity the self-information of an event (Goodfellow et al., 2016, section 3.13).</p>
+        <p>The picture below draws it. Drag the probability of the right token, or press one of the marks, and read the loss.</p>
+      </div>
+      <div class="widget" data-widget="ch09-surprise"></div>
+      <div data-i18n="ch09-log-after" lang="en">
+        <p>Three things to see in the picture:</p>
+        <ul>
+          <li>Certainty costs nothing. At p = 1 the loss is <span data-value="ch09-s-1"></span>.</li>
+          <li>Mistakes cost more and more. At p = 0.5 the loss is <span data-value="ch09-s-05"></span>, at p = 0.1 it is <span data-value="ch09-s-01"></span>, and at p = 0.01 it is <span data-value="ch09-s-001"></span>. Each time the probability is divided by 10, the loss grows by the same amount, <span data-value="ch09-s-gap"></span>, which is ln 10. That is the logarithm at work: a hundred times less likely costs twice as much as ten times less likely, not ten times as much.</li>
+          <li>The loss has no upper limit. As p gets closer to 0 the loss keeps growing, so a model that was confident and wrong pays a lot. A loss of exactly infinity would need p = 0. A softmax gives every token a probability above 0 in exact arithmetic, but a computer can round a tiny probability to 0. This is why the engine computes the loss straight from the scores, instead of taking the log of a stored probability (Goodfellow et al., 2016, section 6.2.2.2, make this point for the sigmoid; the softmax case is the same).</li>
+        </ul>
+        <p>There is a second reason for the logarithm, and it matters once a text has many tokens. The probability the model gives to a whole text is the product of the probabilities it gave to each token (each one given everything before it). Products of many numbers below 1 become tiny. If the model gave every token the probability 0.5, a text of 100 tokens would have probability <span data-value="ch09-half-100"></span>, and a text of 1,000 tokens <span data-value="ch09-half-1000"></span>, which the 32-bit numbers of our engine round to <span data-value="ch09-half-1000-f32"></span>. A logarithm turns a product into a sum, because ln(a · b) = ln a + ln b. So the loss of a whole text becomes the sum of the losses of its tokens, and the sum is easy to handle: for the 1,000 tokens above, each with a loss of ln 2, it is about <span data-value="ch09-half-1000-sum"></span>. Information theory asks the same of a measure of surprise: independent events should add up (Goodfellow et al., 2016, section 3.13). Shannon (1948) built information theory on a logarithmic measure of information.</p>
+        <p>The base of the logarithm only sets the unit. With the natural logarithm the unit is called a <strong>nat</strong>; one nat is the information in an event of probability 1/e (Goodfellow et al., 2016, section 3.13). With base 2 the unit is the bit, a word that Shannon (1948) credits to J. W. Tukey. One nat is <span data-value="ch09-nat-bits"></span> bits, and bits = nats / ln 2, where ln 2 is <span data-value="ch09-ln2"></span>. This site always uses nats, like the engine does.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch09-md1-sum" lang="en">Math details: surprise, nats and bits</summary>
+        <div data-i18n="ch09-md1" lang="en">
+          <p>When the model gave the real token the probability <span class="tex">p</span>, the loss of that prediction is</p>
+          <div class="tex display">-\ln p</div>
+          <p>It is 0 at <span class="tex">p = 1</span> and grows without limit as <span class="tex">p \to 0</span>. A logarithm to another base <span class="tex">b</span> differs only by a constant factor, <span class="tex">\log_b p = \ln p / \ln b</span>, so for bits:</p>
+          <div class="tex display">\text{bits} = \frac{\text{nats}}{\ln 2}</div>
+          <p>For two events with probabilities <span class="tex">p_1</span> and <span class="tex">p_2</span> that happen together and are independent, the probabilities multiply and the surprises add:</p>
+          <div class="tex display">-\ln(p_1 p_2) = -\ln p_1 - \ln p_2</div>
+          <p>If the model spread its probability evenly over <span class="tex">k</span> tokens, the real one had <span class="tex">p = 1/k</span> and the loss is <span class="tex">\ln k</span>.</p>
+          <p>Numbers from the meter: <span class="tex">p = 0.5</span> gives <span data-value="ch09-s-05"></span> nats, which is <span data-value="ch09-b-05"></span> bit. <span class="tex">p = 0.1</span> gives <span data-value="ch09-s-01"></span> nats, or <span data-value="ch09-b-01"></span> bits. <span class="tex">p = 0.01</span> gives <span data-value="ch09-s-001"></span> nats, or <span data-value="ch09-b-001"></span> bits.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch09-h-seq" lang="en">Cross-entropy over a whole sequence</h2>
+      <div data-i18n="ch09-seq" lang="en">
+        <p>A text has many positions. At each position that has something before it, the model makes a prediction, and each prediction has its own loss. The loss of the whole text is the average of those losses: add them up and divide by how many there are. Writing N for the number of predictions, the loss L is the average of −ln p over the N positions. This number is called the <strong>cross-entropy</strong> between the real text and the model’s predictions, and also the negative log-likelihood; the Math details explain both names. Taking the average means that a long text does not get a bigger loss just for being long. In real training the average is also taken over many texts at once.</p>
+        <p>A text of T tokens has N = T − 1 predictions: the first token has nothing before it, so nothing to be predicted from. Some training setups put a special start-of-text token in front (<a data-chapter="ch01">Chapter 1</a> lists such tokens), so that the first real token is predicted too. The widget lets you try this with a line break, which stood between the sentences of the text our demo model was trained on.</p>
+        <p>The widget below runs the demo model on a text and shows every prediction: the probability the model gave to the real next token (blue) and the loss for it (orange). At the top are the average loss and the perplexity, which the next section explains. Choose an example or type your own text.</p>
+      </div>
+      <div class="widget" data-widget="ch09-sequence"></div>
+      <div data-i18n="ch09-seq-after" lang="en">
+        <p>For “<span data-value="ch09-text"></span>” the text has <span data-value="ch09-n-tokens"></span> tokens and so <span data-value="ch09-n-pred"></span> predictions. Their losses add up to <span data-value="ch09-sum"></span>, and the average is <span data-value="ch09-mean"></span> nats, or <span data-value="ch09-bits"></span> bits. The token with the largest loss is <code><span data-value="ch09-worst-tok"></span></code>, at <span data-value="ch09-worst-loss"></span>. The reason is in the made-up text: <span data-value="ch09-the-n"></span> different words follow “The” there, and even the most common, <span data-value="ch09-the-top"></span>, follows it in only <span data-value="ch09-the-share"></span> of the English sentences (counted in the generated text). So even a perfect model could give <code>␣cat</code> only about that share, and ours gives it <span data-value="ch09-p-cat"></span>, which is also its top choice. With a line break in front, the first token is predicted too: <span data-value="ch09-lb-n"></span> predictions, and <code>The</code> then gets the probability <span data-value="ch09-lb-p-first"></span>.</p>
+        <p>Multiplication turns into addition here, as promised. The <span data-value="ch09-n-pred"></span> probabilities multiply to <span data-value="ch09-prod"></span>. The <span data-value="ch09-n-pred"></span> losses add up to <span data-value="ch09-sum"></span>, and e raised to minus that sum is <span data-value="ch09-exp-neg-sum"></span>, the same number.</p>
+        <p>Every position is a training example, and all of them come from one forward pass. In a decoder, the causal mask means that the vector at each position is computed only from the tokens up to that position and never from later ones (<a data-chapter="ch03">Chapter 3</a>; Vaswani et al., 2017, section 3.1), so the prediction at a position is a fair test of what the model can do from the earlier text alone. The model can therefore be run once over the whole text and be graded at every position at the same time. A text of 1,000 tokens gives about 1,000 lessons for the price of one pass. In a transformer that pass also works on all positions at the same time, where older designs (recurrent networks) had to read a text one token after another, which is one reason why transformers are fast to train (Vaswani et al., 2017, section 4).</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch09-md2-sum" lang="en">Math details: the loss of a text</summary>
+        <div data-i18n="ch09-md2" lang="en">
+          <p>Write the tokens of a text as <span class="tex">x_0, x_1, \ldots, x_{T-1}</span>. For each position <span class="tex">t \ge 1</span> the model gives the token that really came next the probability <span class="tex">p_\theta(x_t \mid x_{&lt;t})</span>, where <span class="tex">x_{&lt;t}</span> are the tokens before it and <span class="tex">\theta</span> stands for all the numbers of the model. By the chain rule of probability, the probability the model gives to the whole text (after its first token) is the product of these:</p>
+          <div class="tex display">P_\theta = \prod_{t=1}^{T-1} p_\theta(x_t \mid x_{&lt;t})</div>
+          <p>Taking −ln turns the product into a sum, and dividing by the number of predictions <span class="tex">N = T - 1</span> gives the loss:</p>
+          <div class="tex display">L = -\frac{1}{N} \sum_{t=1}^{T-1} \ln p_\theta(x_t \mid x_{&lt;t})</div>
+          <p>The logarithm is natural, so L is in nats; divide by ln 2 for bits. When something stands in front of the first token, that token is predicted too, the sum starts at <span class="tex">t = 0</span> and <span class="tex">N = T</span>.</p>
+          <p><em>Why “cross-entropy”.</em> At one position let <span class="tex">\mathbf{y}</span> be the list of V numbers that is 1 for the real token <span class="tex">c</span> and 0 for every other token, and <span class="tex">\mathbf{p}</span> the list of the model’s probabilities. The cross-entropy of <span class="tex">\mathbf{p}</span> against <span class="tex">\mathbf{y}</span> is</p>
+          <div class="tex display">H(\mathbf{y}, \mathbf{p}) = -\sum_{j=0}^{V-1} y_j \ln p_j = -\ln p_c</div>
+          <p>because every term but the one for <span class="tex">j = c</span> is 0. This is the definition of cross-entropy, H(P, Q) = −E<sub>x∼P</sub> log Q(x), with the real answer as P (Goodfellow et al., 2016, section 3.13). So the loss of one position is a cross-entropy, and L is its average over the positions. It is also called the negative log-likelihood, because the product <span class="tex">P_\theta</span> above is the likelihood the model gives to the text; Goodfellow et al. (2016, section 5.5) note that any loss that is a negative log-likelihood is a cross-entropy between the training data and the model’s distribution, and (section 6.2.1.1) that most modern neural networks are trained this way.</p>
+          <p><em>In code.</em> The engine does not take the log of a stored probability. With scores <span class="tex">z_j</span> and <span class="tex">p_j = e^{z_j} / \sum_k e^{z_k}</span>,</p>
+          <div class="tex display">-\ln p_c = \ln \sum_{k=0}^{V-1} e^{z_k} - z_c</div>
+          <p>and the sum is computed after subtracting the largest score from all of them, so that nothing overflows and a tiny probability never becomes <span class="tex">\ln 0</span> (Goodfellow et al., 2016, section 6.2.2.3, write the log of a softmax in this form, where the log cancels the exp, and subtract the largest score in the same way). Averaging over a batch is the same formula with more positions; the engine’s <code>crossEntropy</code> takes the mean over all rows and can leave some out with a mask.</p>
+          <p>Some training recipes soften the one-hot <span class="tex">\mathbf{y}</span> a little (label smoothing). The original transformer paper did this with a value of 0.1 for translation, and notes that it hurts perplexity, because the model learns to be less sure, but improves the accuracy of its translations (Vaswani et al., 2017, section 5.4). This chapter uses the plain form.</p>
+          <p><em>Worked example</em>, from the demo model: “<span data-value="ch09-text"></span>” has <span data-value="ch09-n-tokens"></span> tokens and <span class="tex">N = </span><span data-value="ch09-n-pred"></span> predictions. Numbers are rounded to three decimals.</p>
+          <div class="scroll-x">
+            <table class="data-table">
+              <caption>Predictions of the demo model on the running example</caption>
+              <thead><tr><th scope="col">t</th><th scope="col">after</th><th scope="col">real next token</th><th scope="col">p</th><th scope="col">−ln p</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">1</th><td><code><span data-value="ch09-w0-ctx"></span></code></td><td><code><span data-value="ch09-w0-tok"></span></code></td><td><span data-value="ch09-w0-p"></span></td><td><span data-value="ch09-w0-loss"></span></td></tr>
+                <tr><th scope="row">2</th><td><code><span data-value="ch09-w1-ctx"></span></code></td><td><code><span data-value="ch09-w1-tok"></span></code></td><td><span data-value="ch09-w1-p"></span></td><td><span data-value="ch09-w1-loss"></span></td></tr>
+                <tr><th scope="row">3</th><td><code><span data-value="ch09-w2-ctx"></span></code></td><td><code><span data-value="ch09-w2-tok"></span></code></td><td><span data-value="ch09-w2-p"></span></td><td><span data-value="ch09-w2-loss"></span></td></tr>
+                <tr><th scope="row">4</th><td><code><span data-value="ch09-w3-ctx"></span></code></td><td><code><span data-value="ch09-w3-tok"></span></code></td><td><span data-value="ch09-w3-p"></span></td><td><span data-value="ch09-w3-loss"></span></td></tr>
+                <tr><th scope="row">5</th><td><code><span data-value="ch09-w4-ctx"></span></code></td><td><code><span data-value="ch09-w4-tok"></span></code></td><td><span data-value="ch09-w4-p"></span></td><td><span data-value="ch09-w4-loss"></span></td></tr>
+                <tr><th scope="row">6</th><td><code><span data-value="ch09-w5-ctx"></span></code></td><td><code><span data-value="ch09-w5-tok"></span></code></td><td><span data-value="ch09-w5-p"></span></td><td><span data-value="ch09-w5-loss"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The last column adds up to <span data-value="ch09-sum"></span> (before the rows were rounded), and <span class="tex">L = </span><span data-value="ch09-sum"></span><span class="tex"> / </span><span data-value="ch09-n-pred"></span><span class="tex"> = </span><span data-value="ch09-mean"></span> nats, which is <span data-value="ch09-bits"></span> bits. The engine’s <code>crossEntropy</code> on the model’s scores gives <span data-value="ch09-mean-4"></span>. The product of the <span data-value="ch09-n-pred"></span> probabilities is <span data-value="ch09-prod"></span>, and <span class="tex">e^{-\sum}</span> of the losses is <span data-value="ch09-exp-neg-sum"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch09-h-ppl" lang="en">Perplexity</h2>
+      <div data-i18n="ch09-ppl" lang="en">
+        <p>A loss of <span data-value="ch09-mean"></span> is hard to feel. <strong>Perplexity</strong> turns it into a number you can picture: the loss L becomes e<sup>L</sup>. Suppose that at every position the model spread its probability evenly over k tokens, and the real one was among them. Each had probability 1/k, so the loss at every position is ln k, and the perplexity is e<sup>ln k</sup> = k. So a perplexity of k means that the model was, on average, as unsure as if it were choosing between k equally likely options. “On average” has an exact meaning, given in the Math details.</p>
+        <p>For the running example the loss is <span data-value="ch09-mean"></span> and the perplexity <span data-value="ch09-ppl-2"></span>: the model was about as unsure as if it chose between one and two options. The widget above shows the perplexity of whatever text you try. A model that gave all <span data-value="ch09-V"></span> tokens the same probability would have a perplexity of <span data-value="ch09-V"></span>, whatever the text. A perplexity can also be larger than the number of tokens. That happens when the model was sure of the wrong tokens, which is worse than guessing evenly: the scrambled example in the widget has a perplexity of <span data-value="ch09-ppl-scrambled"></span>.</p>
+        <p>Perplexity depends on what is predicted. A model that predicts characters chooses among a few dozen symbols, and a model that predicts tokens chooses among its whole vocabulary: <span data-value="ch09-V"></span> tokens for our demo model, tens of thousands or more for real models (<a data-chapter="ch01">Chapter 1</a>), where a token often covers several characters. So the perplexity of a character model and that of a token model, or of two models with different tokenizers, cannot be compared directly. The last section of this chapter comes back to this.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch09-md3-sum" lang="en">Math details: perplexity</summary>
+        <div data-i18n="ch09-md3" lang="en">
+          <div class="tex display">\mathrm{PPL} = e^{L}</div>
+          <p>Substituting the loss gives an exact reading:</p>
+          <div class="tex display">e^{L} = e^{-(1/N)\sum_t \ln p_t} = \left(\prod_{t} p_t\right)^{-1/N}</div>
+          <p>The perplexity is the inverse of the geometric mean of the probabilities that the model gave to the real tokens. If every <span class="tex">p_t = 1/k</span>, this is <span class="tex">k</span>. If the loss is measured in bits, the perplexity is <span class="tex">2^{L_{\text{bits}}}</span>, the same number.</p>
+          <p>Worked example: the <span data-value="ch09-n-pred"></span> probabilities of the running example multiply to <span data-value="ch09-prod"></span>. Raised to the power −1/<span data-value="ch09-n-pred"></span> this gives <span data-value="ch09-ppl"></span>, which is also <span class="tex">e^{L}</span> with <span class="tex">L = </span><span data-value="ch09-mean-4"></span>. Guessing evenly among <span data-value="ch09-V"></span> tokens gives <span class="tex">L = \ln </span><span data-value="ch09-V"></span><span class="tex"> = </span><span data-value="ch09-lnV"></span> and perplexity <span data-value="ch09-V"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch09-h-push" lang="en">Which way each score should move</h2>
+      <div data-i18n="ch09-push" lang="en">
+        <p>The loss says how wrong the model was. To get better, every number of the model needs to know which way to move, and the next chapter shows how that is worked out for all of them. The starting point is a small piece of arithmetic at the very end of the model, and it is simple enough to see now.</p>
+        <p>The last layer of the model produces one score per token, the logits of <a data-chapter="ch08">Chapter 8</a>. A softmax turns the scores into probabilities, and the loss is −ln of the probability of the real token. How does the loss change when one score changes a little? That rate of change is called the <strong>gradient</strong> of the loss with respect to the score (<a data-chapter="ch10">Chapter 10</a> explains gradients in general). For the score of token j it is</p>
+        <div class="tex display">p_j - y_j</div>
+        <p>where <span class="tex">p_j</span> is the probability the model gave to token j, and <span class="tex">y_j</span> is 1 for the real token and 0 for every other token. In words: prediction minus truth. Its sign is the opposite of the way the score should move: training raises a score whose gradient is negative and lowers one whose gradient is positive.</p>
+        <p>Read it in two cases. For the real token the gradient is p − 1, which is negative: the loss would fall if its score rose, and the less probability it had, the larger the gradient in size. For every other token the gradient is its own probability, which is positive: the loss would fall if its score fell, and the more the model believed in a wrong token, the larger its gradient. If the model was sure and right, p for the real token is close to 1 and every gradient is close to 0, so there is nothing to fix. The gradients always add up to 0. The gradient of the real token, −(1 − p), is balanced by the gradients of all the others, which together are 1 − p. That has to be so: adding the same amount to every score changes no probability and so no loss, which means the gradients must add up to 0.</p>
+        <p>The log of the loss and the exp inside the softmax cancel, which is why the result is so clean (Goodfellow et al., 2016, section 6.2.2.3). Pick a position below and see the gradients.</p>
+      </div>
+      <div class="widget" data-widget="ch09-gradient"></div>
+      <div data-i18n="ch09-push-after" lang="en">
+        <p>For the position after <code><span data-value="ch09-g-ctx"></span></code> the real token is <code><span data-value="ch09-g-tok"></span></code>, with p = <span data-value="ch09-g-p"></span>. Its gradient is <span data-value="ch09-g-p"></span> − 1 = <span data-value="ch09-g-push"></span>. The next most probable token, <code><span data-value="ch09-g-w1-tok"></span></code>, has p = <span data-value="ch09-g-w1-p"></span> and so a gradient of <span data-value="ch09-g-w1-push"></span>; the widget lists five more. The remaining <span data-value="ch09-g-rest-n"></span> tokens, in the widget’s last row, share a probability of <span data-value="ch09-g-rest-p"></span>. These gradients come from the engine’s backward pass, applied to one row of scores, and the widget compares them with p − y.</p>
+        <p>One more detail. The loss of a text is an average, so each position counts for 1/N of it, and the gradient on a score is (p − y)/N. In the example above, with N = <span data-value="ch09-n-pred"></span>, the gradient on the score of <code><span data-value="ch09-g-tok"></span></code> inside the average loss is <span data-value="ch09-g-push-mean"></span>.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch09-md4-sum" lang="en">Math details: the gradient of softmax and cross-entropy</summary>
+        <div data-i18n="ch09-md4" lang="en">
+          <p>For one position, with scores <span class="tex">z_0, \ldots, z_{V-1}</span>, probabilities <span class="tex">p_j = e^{z_j} / S</span> with <span class="tex">S = \sum_{k=0}^{V-1} e^{z_k}</span>, and the real token <span class="tex">c</span>, the loss is</p>
+          <div class="tex display">L_t = -\ln p_c = -z_c + \ln S</div>
+          <p>Differentiate with respect to the score <span class="tex">z_j</span>. The first term is −1 when <span class="tex">j = c</span> and 0 otherwise, which is <span class="tex">-y_j</span>. The second term gives <span class="tex">\frac{1}{S}\,\frac{\partial S}{\partial z_j} = \frac{e^{z_j}}{S} = p_j</span>. So</p>
+          <div class="tex display">\frac{\partial L_t}{\partial z_j} = p_j - y_j</div>
+          <p>Sum over j: <span class="tex">\sum_j p_j = 1</span> and <span class="tex">\sum_j y_j = 1</span>, so the gradients add up to 0. For the average loss over N positions, each position’s loss has the weight 1/N:</p>
+          <div class="tex display">\frac{\partial L}{\partial z_{t,j}} = \frac{p_{t,j} - y_{t,j}}{N}</div>
+          <p>This is what the engine’s <code>crossEntropy</code> does in its backward step: for each counted row it takes p − y and multiplies it by the incoming gradient divided by the number of counted rows.</p>
+          <p>Worked example, from the engine: after <code><span data-value="ch09-g-ctx"></span></code> the real token <code><span data-value="ch09-g-tok"></span></code> has <span class="tex">p = </span><span data-value="ch09-g-p"></span>, so <span class="tex">p - y = </span><span data-value="ch09-g-push"></span>, and the loss of the position is <span data-value="ch09-g-loss"></span>. The engine’s backward pass on this row gives the same gradient for every one of the <span data-value="ch09-V"></span> scores, and the gradients add up to 0 up to rounding (in our run the sum is about <span data-value="ch09-g-sum"></span> in size, from rounding). A finite-difference check: raising the score of <code><span data-value="ch09-g-tok"></span></code> by <span data-value="ch09-g-eps"></span> changes the loss by about <span data-value="ch09-g-fd"></span> times <span data-value="ch09-g-eps"></span>, matching the gradient <span data-value="ch09-g-push"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch09-h-good" lang="en">What a good loss looks like</h2>
+      <div data-i18n="ch09-good" lang="en">
+        <p>There is no loss that is good in itself. A loss number means something only next to the text it was measured on, the unit (tokens or characters) and the size of the vocabulary. Three yardsticks help.</p>
+        <p>The first is zero, a model that is always right and always sure. It is a limit, not a goal: natural text has real choices in it. In the made-up text of our demo model, for example, the text itself decides at random between several verbs after “The cat”, so even a perfect model could not be sure. The second is guessing. A model that gives all <span data-value="ch09-V"></span> tokens the same probability has the loss ln <span data-value="ch09-V"></span> = <span data-value="ch09-lnV"></span> and the perplexity <span data-value="ch09-V"></span>. The demo model before any training sits near that level: on the running example its loss is <span data-value="ch09-untrained"></span>, a little above ln <span data-value="ch09-V"></span> (the page measured this on a freshly built model with the demo model’s sizes and seed). Any useful model must get well below this level.</p>
+        <p>The third is a trained model measured on text it has not seen. At the end of its training the demo model’s loss on held-out text was <span data-value="ch09-val"></span> nats per token, a perplexity of <span data-value="ch09-val-ppl"></span>: on average as unsure as a choice between about two or three tokens. “Held out” means the text was set aside before training and never used to change the model. Here it is the last tenth of the generated text, and the number is the average over <span data-value="ch09-val-windows"></span> random windows of <span data-value="ch09-ctxlen"></span> tokens taken from it. Our made-up text repeats itself, though: <span data-value="ch09-val-seen"></span> of the <span data-value="ch09-val-sentences"></span> sentences in that last tenth also occur earlier in it, so for the demo model this number cannot tell learning from remembering. On real text, where sentences rarely repeat, it can. The loss on held-out text is often called the validation loss, and it is the number people watch. A model can lower its loss on the text it trains on partly by remembering that text, which says little about new text. One sentence, such as our running example (<span data-value="ch09-mean"></span>), says little either, and the average over many sentences is the better guide.</p>
+        <p>The <a data-chapter="gpt">tiny GPT playground</a>, which is coming soon, trains a model that predicts single characters rather than tokens. Its text, Tiny Shakespeare, has <span data-value="ch09-C"></span> different characters, so guessing evenly costs ln <span data-value="ch09-C"></span> = <span data-value="ch09-lnC"></span> nats per character. In the speed tests we ran while building this site (five runs of five minutes each, in Node on a 10-core Mac, with widths from 32 to 96 numbers per character), the held-out loss ended between <span data-value="ch09-char-lo"></span> and <span data-value="ch09-char-hi"></span> nats per character, a perplexity of about <span data-value="ch09-char-ppl-lo"></span> to <span data-value="ch09-char-ppl-hi"></span>. How far a run gets in five minutes depends on the device. This is a measurement from this project on one text, and not a general figure.</p>
+      </div>
+      <div class="widget" data-widget="ch09-ruler"></div>
+      <div data-i18n="ch09-good-after" lang="en">
+        <p>Do not compare numbers across the two rulers. A loss per character and a loss per token are measured in different units, on different texts, with different models. We do not quote losses of real large models here: they depend on the text they were measured on and on the tokenizer, and they can be compared only when both are the same. When you meet such a number, look for those two things. And a low loss on text is not a measurement of everything that makes a model useful: it says how well the model predicts text like its training text.</p>
+      </div>
+
+      <h2 data-i18n="ch09-h-try" lang="en">Try it</h2>
+      <div data-i18n="ch09-try" lang="en">
+        <ul>
+          <li>In the surprise meter, set p to 0.5, then to 0.01. How much did the loss grow? Switch the axis to “Logarithmic” and see why the curve becomes a straight line.</li>
+          <li>Turn on “Compare with 1 − p” and move p between 0.01 and 0.001. How much does 1 − p change, and how much does the loss?</li>
+          <li>In the loss of a whole text, press each example in turn. Which has the lowest loss, and which the highest? Look at the loss of the last words of “The cat sat on the moon.” The text our model was trained on has no moon in it.</li>
+          <li>Type a short sentence of your own, then the same words in another order. What happens to the loss and the perplexity?</li>
+          <li>Switch on “Start with a line break” and compare the first row.</li>
+          <li>In “Gradient of the loss with respect to each score”, choose <code>␣cat</code> first and then <code>␣on</code>. Which has the larger gradients, and why?</li>
+          <li>In the <a data-chapter="toy">toy step-through</a>, find the step where the loss is computed.</li>
+          <li>The <a data-chapter="gpt">tiny GPT playground</a>, which plots the loss while a model learns, is coming soon.</li>
+        </ul>
+      </div>
+
+      <h2 data-i18n="ch09-h-sources" lang="en">Sources</h2>
+      <div data-i18n="ch09-sources" lang="en">
+        <ol class="sources">
+          <li><a href="https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf">Shannon (1948). A Mathematical Theory of Communication. Bell System Technical Journal, 27, 379–423 and 623–656.</a> The logarithmic measure of information (which Shannon credits to Hartley, 1928), and the word “bit” (which he credits to J. W. Tukey). A copy hosted at Harvard (reprint with corrections); there is no arXiv version.</li>
+          <li><a href="https://www.deeplearningbook.org/">Goodfellow, Bengio, Courville (2016). Deep Learning. MIT Press.</a> Self-information, nats and cross-entropy (chapter 3, section 3.13); the negative log-likelihood as a cross-entropy (chapter 5, section 5.5); the cross-entropy cost and the softmax output (chapter 6, sections 6.2.1.1, 6.2.2.2 and 6.2.2.3). The book is free to read online.</li>
+          <li><a href="https://arxiv.org/abs/1706.03762">Vaswani, Shazeer, Parmar et al. (2017). Attention Is All You Need. NeurIPS. arXiv:1706.03762.</a> The decoder’s mask (section 3.1), why self-attention can be computed in parallel (section 4) and label smoothing (section 5.4).</li>
+        </ol>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

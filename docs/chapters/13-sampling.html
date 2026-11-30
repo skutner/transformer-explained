@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en" data-root="../" data-page="ch13">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>13. Sampling · Transformers, explained</title>
+  <meta name="description" content="The model gives a probability to every token. How we choose one of them, always the best, or at random with limits such as temperature, top-k and top-p, shapes the text.">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Transformers">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="icon" href="../icons/icon-512.png" sizes="512x512" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/widgets/ch13.css">
+  <script type="module" src="../assets/js/ui/page.js"></script>
+  <script type="module" src="../assets/js/widgets/ch13-sampling.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <article class="chapter">
+      <div class="where-strip" data-stage="generate"></div>
+
+      <h1 data-i18n="ch13-title" lang="en">Sampling</h1>
+      <div class="lead" data-i18n="ch13-goal" lang="en">
+        <p>The model gives a probability to every token. How we pick one of them, always the best one, or at random with some limits, decides what the text looks like.</p>
+      </div>
+
+      <h2 data-i18n="ch13-h-greedy" lang="en">Greedy</h2>
+      <div data-i18n="ch13-greedy" lang="en">
+        <p><a data-chapter="ch08">Chapter 8</a> ended with one probability for each of the <span data-value="ch13-V"></span> tokens of the vocabulary. That is not yet a text. To write one, something has to <em>choose</em> a token, add it to the text, and ask the model again, over and over. This chapter is about the choosing. It is not part of the model: no learned number is involved, and the same model can be used with any rule.</p>
+        <p>The simplest rule is <strong>greedy decoding</strong>: always take the most probable token. It is “greedy” because it takes the best-looking choice at every step and never looks ahead. The picture below runs it on the demo model, a tiny model trained on a small made-up text where cats usually sit on mats. That text mixes English and Romanian sentences, so you will see both. Each bar is the probability of one token, from the most probable down, and the last row adds up all the other tokens. (␣ marks the space that belongs to a token, and ↵ marks a new line.)</p>
+      </div>
+      <div class="widget" data-widget="ch13-greedy"></div>
+      <div data-i18n="ch13-greedy-after" lang="en">
+        <p>For “The cat sat on the”, the model gives <span data-value="ch13-cat-top1"></span> the probability <span data-value="ch13-cat-p1"></span>, far ahead of the next token, <span data-value="ch13-cat-top2"></span>, with <span data-value="ch13-cat-p2"></span>. Greedy takes <span data-value="ch13-cat-top1"></span> every time you ask. It uses no random numbers, so the same text always gets the same answer.</p>
+        <p>For “The girl” the picture is different. The best verb, <span data-value="ch13-girl-top1"></span> (<span data-value="ch13-girl-p1"></span>), is hardly ahead of <span data-value="ch13-girl-top2"></span> (<span data-value="ch13-girl-p2"></span>), and <span data-value="ch13-girl-n"></span> tokens have a probability of at least 0.01. Greedy still returns <span data-value="ch13-girl-top1"></span>, and the verbs just behind it never get a turn.</p>
+        <p>That is the trade: greedy is predictable and reproducible, but it always takes the favourite, even when the favourite is hardly ahead, and it never shows what else the model was ready to say. Later in the chapter we measure where always taking the favourite leads on this model.</p>
+      </div>
+
+      <h2 data-i18n="ch13-h-temp" lang="en">Temperature</h2>
+      <div data-i18n="ch13-temp" lang="en">
+        <p>To get variety, we can <strong>sample</strong>: pick the next token at random, each token with a chance equal to its probability. Picture a roulette wheel on which every token has a slice as wide as its probability. In code this is a random number between 0 and 1 and a running total of the probabilities, token by token, until the total passes the number. A computer's random numbers come from a generator that starts from a number called the <strong>seed</strong>. The same seed gives the same random numbers, so the same settings and the same seed give the same text again (in the same browser; other browsers can differ in the last digits of the model's arithmetic).</p>
+        <p>For “The cat sat on the”, sampling picks <span data-value="ch13-cat-top1"></span> with the probability <span data-value="ch13-cat-p1"></span> and some other token the rest of the time. But sampling can also pick a token the model finds very unlikely. The probabilities of all the tokens together, which add up to 1, are called the <strong>distribution</strong> of the next token. <strong>Temperature</strong> is a knob for how much to trust the favourite. Before the softmax turns the scores into probabilities, every score is divided by a number <span class="tex">T</span>, the temperature. <a data-chapter="ch08">Chapter 8</a> showed that only the <em>differences</em> between scores matter, and dividing by <span class="tex">T</span> changes those differences:</p>
+        <ul>
+          <li><span class="tex">T = 1</span> changes nothing. These are the probabilities the model gave.</li>
+          <li><span class="tex">T &lt; 1</span> makes the differences bigger. The favourite pulls further ahead. As <span class="tex">T</span> gets closer to 0, the favourite takes almost all of the probability, and sampling comes to behave like greedy decoding. Our engine treats a temperature of 0 or below, or one under 0.000001, as greedy, because dividing by 0 is not possible.</li>
+          <li><span class="tex">T &gt; 1</span> makes the differences smaller. The distribution flattens. As <span class="tex">T</span> grows very large, every token gets almost the same probability, 1 / <span data-value="ch13-V"></span>.</li>
+        </ul>
+        <p>Temperature never changes the order of the tokens. The most probable token stays the most probable. It only changes how far ahead it is. The idea of a temperature is older than language models: Holtzman et al. (2020) cite Ackley, Hinton and Sejnowski (1985) for it.</p>
+        <p>To see how spread out a distribution is, we use its <strong>entropy</strong>. It is the average surprise (<a data-chapter="ch09">Chapter 9</a>) of the token you draw: add up −p · log<sub>2</sub> p over all tokens. We count it in bits, not in the nats that the rest of the site uses (bits = nats / ln 2, <a data-chapter="ch09">Chapter 9</a>), because a bit is easy to picture. If one token has all the probability, the entropy is 0 bits. If two tokens share it equally, it is 1 bit, like one flip of a fair coin. If all <span data-value="ch13-V"></span> tokens were equally likely, it would be <span data-value="ch13-hmax"></span> bits, the most possible. So a low entropy means a confident model, and a high entropy means a spread-out one. The picture below redraws one distribution at five temperatures.</p>
+      </div>
+      <div class="widget" data-widget="ch13-temperature"></div>
+      <div data-i18n="ch13-temp-after" lang="en">
+        <p>For “The cat sat on the”, the probability of <span data-value="ch13-cat-top1"></span> goes from <span data-value="ch13-cat-t05-top"></span> at <span class="tex">T = 0.5</span> to <span data-value="ch13-cat-p1"></span> at <span class="tex">T = 1</span>, <span data-value="ch13-cat-t2-top"></span> at <span class="tex">T = 2</span> and <span data-value="ch13-cat-t4-top"></span> at <span class="tex">T = 4</span>. The entropy goes <span data-value="ch13-cat-t05-h"></span>, <span data-value="ch13-cat-t1-h"></span>, <span data-value="ch13-cat-t2-h"></span>, <span data-value="ch13-cat-t4-h"></span> bits.</p>
+        <p>Look at the last bar. At <span class="tex">T = 1</span> the <span data-value="ch13-cat-others"></span> tokens that are not among the ten bars share only <span data-value="ch13-cat-t1-tail"></span> of the probability. At <span class="tex">T = 2</span> they share <span data-value="ch13-cat-t2-tail"></span>, and at <span class="tex">T = 4</span> they share <span data-value="ch13-cat-t4-tail"></span>. Among them are tokens such as <span data-value="ch13-cat-r11"></span>, a word from the Romanian part of the training text, which makes no sense after “The cat sat on the”. Each of them is very unlikely, but there are many, so once the distribution is flattened a draw often lands on one. This is the “unreliable tail” that Holtzman et al. (2020) blame for the incoherent text that sampling from the full distribution can produce. In the large model they study, that tail has tens of thousands of tokens, and it causes trouble even at <span class="tex">T = 1</span>.</p>
+        <p>Not every distribution reacts the same way. For “The girl”, even at <span class="tex">T = 0.25</span> the best token has only <span data-value="ch13-girl-t025-top"></span>. The scores of the two best verbs differ by only <span data-value="ch13-girl-gap"></span>, and dividing a small difference by 0.25 still gives a small difference. Holtzman et al. (2020) add, citing other studies, that lowering the temperature improves quality but costs diversity.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch13-md1-sum" lang="en">Math details: softmax with a temperature, and entropy</summary>
+        <div data-i18n="ch13-md1" lang="en">
+          <p>Let the model's scores for the <span class="tex">V</span> tokens be <span class="tex">z_0, \ldots, z_{V-1}</span>. With temperature <span class="tex">T &gt; 0</span> the probability of token <span class="tex">j</span> is</p>
+          <div class="tex display">p_j(T) = \frac{e^{z_j / T}}{\sum_{k=0}^{V-1} e^{z_k / T}}</div>
+          <p><span class="tex">T = 1</span> is the ordinary softmax of <a data-chapter="ch08">Chapter 8</a>. For two tokens <span class="tex">a</span> and <span class="tex">b</span> the sum in the denominator cancels:</p>
+          <div class="tex display">\frac{p_a(T)}{p_b(T)} = e^{(z_a - z_b)/T} = \left(\frac{p_a(1)}{p_b(1)}\right)^{1/T}</div>
+          <p>So the ratio of two probabilities is raised to the power <span class="tex">1/T</span>. If <span class="tex">T &lt; 1</span> the power is above 1 and a ratio above 1 grows. If <span class="tex">T &gt; 1</span> it is below 1 and the ratio shrinks toward 1. When <span class="tex">T \to 0</span> the largest score takes all the probability. When <span class="tex">T \to \infty</span> every <span class="tex">e^{z_j / T}</span> tends to 1 and every <span class="tex">p_j</span> to <span class="tex">1/V</span>.</p>
+          <p>The entropy of a distribution <span class="tex">p</span>, in bits, is</p>
+          <div class="tex display">H(p) = -\sum_{j=0}^{V-1} p_j \log_2 p_j</div>
+          <p>where a term with <span class="tex">p_j = 0</span> counts as 0. It is 0 when one token has probability 1, and it is largest, <span class="tex">\log_2 V</span>, when all tokens are equally likely. With the natural logarithm it is in nats, the unit used in <a data-chapter="ch09">Chapter 9</a>, and bits = nats / ln 2.</p>
+          <p>Worked example, “The cat sat on the”, numbers from the engine. The scores of <span data-value="ch13-cat-top1"></span> and <span data-value="ch13-cat-top2"></span> are <span data-value="ch13-md-za"></span> and <span data-value="ch13-md-zb"></span>, a difference <span class="tex">\Delta</span> of <span data-value="ch13-md-delta"></span>. At <span class="tex">T = 1</span>, <span class="tex">e^{\Delta}</span> is <span data-value="ch13-md-e1"></span>, and the engine's probabilities have the ratio <span data-value="ch13-md-r1"></span>. At <span class="tex">T = 2</span>, <span class="tex">e^{\Delta/2}</span> is <span data-value="ch13-md-e2"></span>, and the engine's ratio is <span data-value="ch13-md-r2"></span>: the ratio at <span class="tex">T = 1</span> to the power <span class="tex">1/2</span>, the square root.</p>
+          <p>The entropy at <span class="tex">T = 1</span> is <span data-value="ch13-cat-t1-h"></span> bits. The terms of the sum for the three most probable tokens, <span data-value="ch13-cat-top1"></span>, <span data-value="ch13-cat-top2"></span> and <span data-value="ch13-cat-top3"></span>, are <span data-value="ch13-md-terms"></span>. The other <span data-value="ch13-md-rest-n"></span> terms add up to <span data-value="ch13-md-rest"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch13-h-topk" lang="en">Top-k</h2>
+      <div data-i18n="ch13-topk" lang="en">
+        <p>A flatter distribution brings the unreliable tail into play. <strong>Top-k sampling</strong> removes it with a simple rule: sort the tokens by probability, keep only the <span class="tex">k</span> most probable, throw the rest away, and draw from what is left. Because the kept probabilities no longer add up to 1, they are divided by their sum, so that they do again. This is called <strong>renormalizing</strong>. Fan, Lewis and Dauphin (2018) used it, with <span class="tex">k = 10</span>, to generate stories, and found it more effective for that purpose than <strong>beam search</strong>, a rule that keeps several of the most probable partial texts at each step instead of one and aims for the most probable text overall.</p>
+        <p>With <span class="tex">k = 1</span>, only the best token is left, and top-k is greedy decoding. With <span class="tex">k</span> as large as the vocabulary, nothing is cut.</p>
+        <p>On the demo model, for “The cat sat on the”, the ten most probable tokens hold <span data-value="ch13-cat-top10"></span> of the probability at <span class="tex">T = 1</span>, so <span class="tex">k = 10</span> cuts almost nothing. At <span class="tex">T = 2</span> they hold only <span data-value="ch13-cat-t2-top10"></span>, and <span class="tex">k = 10</span> then removes the rest of the tail.</p>
+        <p>The weakness is that <span class="tex">k</span> is the same for every position, but the model is not equally sure everywhere. After “The dog ate the”, the five most probable tokens already hold <span data-value="ch13-dog-top5"></span>, so <span class="tex">k = 10</span> keeps five more tokens, each with a probability below <span data-value="ch13-dog-lowmax"></span>: tokens that the model gives almost no chance. After “The girl”, <span class="tex">k = 5</span> holds <span data-value="ch13-girl-top5"></span> and removes <span data-value="ch13-girl-r6"></span> (<span data-value="ch13-girl-r6p"></span>) and <span data-value="ch13-girl-r7"></span> (<span data-value="ch13-girl-r7p"></span>), verbs nearly as likely as <span data-value="ch13-girl-r5"></span> (<span data-value="ch13-girl-r5p"></span>), which it keeps. Holtzman et al. (2020) make the same point about real models: a small <span class="tex">k</span> can make text bland where many words fit, and a large <span class="tex">k</span> lets in bad candidates where only one or two fit.</p>
+      </div>
+
+      <h2 data-i18n="ch13-h-topp" lang="en">Top-p (nucleus)</h2>
+      <div data-i18n="ch13-topp" lang="en">
+        <p>Holtzman et al. (2020) proposed a rule that adapts: keep not a fixed number of tokens but the smallest group of most probable tokens whose probabilities add up to at least <span class="tex">p</span>. They call it <strong>nucleus sampling</strong>, and it is also called <strong>top-p sampling</strong>. Add the tokens from the most probable down, and stop as soon as the total reaches <span class="tex">p</span>. Then renormalize and draw, as in top-k. Their examples use <span class="tex">p = 0.95</span>.</p>
+        <p>The group adjusts itself. When the model is confident, the favourite alone may reach <span class="tex">p</span>. When it is not, many tokens are needed. With <span class="tex">p = 0.5</span> on the demo model, “The cat sat on the” keeps <span data-value="ch13-p5-cat"></span> token, <span data-value="ch13-cat-top1"></span> alone, while “The girl” keeps <span data-value="ch13-p5-girl"></span>. With <span class="tex">p = 0.9</span>, “The dog ate the” keeps <span data-value="ch13-p9-dog"></span> tokens (<span data-value="ch13-p9-dog-list"></span>) and “The girl” keeps <span data-value="ch13-p9-girl"></span>. (“The cat sat on the” also keeps <span data-value="ch13-p9-cat"></span>. Its favourite, <span data-value="ch13-cat-top1"></span>, has <span data-value="ch13-cat-p1"></span>, but the next token has only <span data-value="ch13-cat-p2"></span>, so <span data-value="ch13-p9-cat-more"></span> more tokens are needed to get from there to 0.9. The size of the group is not a measure of confidence by itself.)</p>
+        <p>Top-k and top-p can be used together, and with a temperature. The engine applies them in this order: divide the scores by the temperature, keep the <span class="tex">k</span> best, turn them into probabilities, then apply top-p to those and renormalize. The lab below does exactly that. The thin bar of each row is the probability after the temperature alone. The thick bar is what is left after the cuts and the renormalizing, and a cut token is greyed and tagged with the step that cut it. Underneath, “Generate 50 tokens” runs the engine's <code>generate</code> with these settings and a seed.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch13-md2-sum" lang="en">Math details: the definitions of top-k and top-p</summary>
+        <div data-i18n="ch13-md2" lang="en">
+          <p>Sort the tokens so that <span class="tex">p_{(0)} \ge p_{(1)} \ge \ldots \ge p_{(V-1)}</span>. (Tokens with the same probability keep the order of their ids, as in the engine.) These are the probabilities after the temperature.</p>
+          <p>Top-k. The kept set <span class="tex">K</span> is the <span class="tex">k</span> tokens with the highest probabilities. The new probabilities are</p>
+          <div class="tex display">p'_j = \frac{p_j}{\sum_{i \in K} p_i} \text{ if } j \in K, \qquad p'_j = 0 \text{ otherwise}</div>
+          <p>This gives the same result as keeping the <span class="tex">k</span> highest scores and running the softmax over only those.</p>
+          <p>Top-p. The kept set <span class="tex">N</span> is the smallest set of tokens with</p>
+          <div class="tex display">\sum_{j \in N} p_j \ge p</div>
+          <p>Because the most probable tokens add the most, this set is the first <span class="tex">m</span> tokens of the sorted list, where <span class="tex">m</span> is the smallest number for which <span class="tex">p_{(0)} + \ldots + p_{(m-1)} \ge p</span>. The probabilities are renormalized as above, with <span class="tex">N</span> in place of <span class="tex">K</span>. The last token added can carry the total well past <span class="tex">p</span>. With both rules on, top-p works on the probabilities that top-k has already renormalized. The engine counts a total within 10<sup>−12</sup> of <span class="tex">p</span> as reaching it, so that rounding cannot add a token.</p>
+          <p>Worked example, “The girl”, <span class="tex">T = 1</span>, numbers from the engine. The sorted probabilities of the first <span data-value="ch13-md2-n"></span> tokens are <span data-value="ch13-md2-probs"></span>, and their running totals are <span data-value="ch13-md2-cum"></span>.</p>
+          <p><span class="tex">k = 3</span> keeps <span data-value="ch13-md2-k3-list"></span>, with the total <span data-value="ch13-md2-k3-mass"></span> before renormalizing. Dividing by it gives <span data-value="ch13-md2-k3-new"></span>, which add up to <span data-value="ch13-md2-k3-sum"></span>.</p>
+          <p><span class="tex">p = 0.9</span>: after <span data-value="ch13-md2-nm1"></span> tokens the total is <span data-value="ch13-md2-cum-prev"></span>, which is below 0.9. Token number <span data-value="ch13-md2-n"></span> takes it to <span data-value="ch13-md2-cum-n"></span>, so <span data-value="ch13-md2-n"></span> tokens are kept, and the renormalized probabilities are <span data-value="ch13-md2-p9-new"></span>.</p>
+        </div>
+      </details>
+
+      <h3 data-i18n="ch13-h-lab" lang="en">Putting the rules together</h3>
+      <div data-i18n="ch13-lab-intro" lang="en">
+        <p>Change one setting at a time and watch the bars. Then generate text and compare. Run the same settings with different seeds to see how much the text varies, and switch greedy on to see what happens without any randomness. The model reads at most <span data-value="ch13-ctx"></span> tokens, so once the text is longer than that it forgets the beginning.</p>
+      </div>
+      <div class="widget" data-widget="ch13-lab"></div>
+      <div data-i18n="ch13-lab-after" lang="en">
+        <p>The generated texts mix English and Romanian because the training text does. A � or an odd symbol means that the model produced a piece of a character that is not valid text on its own: the tokenizer works with bytes (<a data-chapter="ch01">Chapter 1</a>). This tends to happen when the temperature is high and the tail of unlikely tokens is let in.</p>
+        <p>Under the hood, “Generate 50 tokens” uses a <strong>KV cache</strong>, a store of what the model has already worked out for the earlier tokens, so that it does not redo that work for every new token. <a data-chapter="ch14">Chapter 14</a> explains it. The cache only covers text that fits in the window of <span data-value="ch13-ctx"></span> tokens that the model reads. Once the text is longer, the engine feeds the model the last <span data-value="ch13-ctx"></span> tokens again at every step and rebuilds the cache from them.</p>
+        <p>The settings that work well depend on the model and on the task. The lab shows how the rules behave on a tiny model, not which values suit a large one.</p>
+      </div>
+
+      <h2 data-i18n="ch13-h-repeat" lang="en">Repetition and other tricks</h2>
+      <div data-i18n="ch13-repeat" lang="en">
+        <p>Press “Generate 50 tokens” in the lab with greedy on and the text repeats itself. Is that a fluke of one prompt? The table below measures it. It continues <span data-value="ch13-rp-prompts"></span> short prompts by 50 tokens each and counts the complete lines that are exactly the same as an earlier line of the same text. Greedy needs one run for each prompt. The other rows use <span data-value="ch13-rp-seeds"></span> seeds for each prompt, so each of them is <span data-value="ch13-rp-sampled-runs"></span> runs. The table fills in a few seconds after you scroll to it.</p>
+      </div>
+      <div class="widget" data-widget="ch13-repeat"></div>
+      <div data-i18n="ch13-repeat-after" lang="en">
+        <p>In these runs, <span data-value="ch13-rp-greedy-share"></span> of the complete lines of greedy text were repeats (<span data-value="ch13-rp-greedy-rep"></span> of <span data-value="ch13-rp-greedy-lines"></span>), against <span data-value="ch13-rp-plain-share"></span> for plain sampling at <span class="tex">T = 1</span>. The text of greedy decoding ends in a loop of one sentence, <span data-value="ch13-rp-sentence"></span>, in <span data-value="ch13-rp-loop-n"></span> of the <span data-value="ch13-rp-greedy-runs"></span> runs. A low temperature behaves much like greedy: <span data-value="ch13-rp-cold-share"></span> of the lines at <span class="tex">T = 0.25</span>. Top-p 0.9 gave <span data-value="ch13-rp-nucleus-share"></span>. With this few runs, that is not clearly different from plain sampling.</p>
+        <p>Why does greedy loop? Not because the model grows more sure of the sentence each time. We asked the model for the probability of the whole sentence <span data-value="ch13-rp-sentence"></span> each time greedy wrote it out in full (the first line, which finishes the prompt, is not counted). The first time it was <span data-value="ch13-ln-p1"></span>, the second time <span data-value="ch13-ln-p2"></span> and the third time <span data-value="ch13-ln-p3"></span>. That is about the same each time, and only a small chance in itself: plain sampling, from the same text, would write this sentence about one time in <span data-value="ch13-ln-once-in"></span>. But at every step the next token of the sentence is the best one, so greedy takes it every time.</p>
+        <p>Our reading: when a new line starts, the probabilities hardly change with the lines before it (at least when those lines are copies of each other), so the same favourites win again. The training text points the same way: <span data-value="ch13-rp-sentence"></span> is <span data-value="ch13-corpus-n"></span> of its <span data-value="ch13-corpus-total"></span> sentences (<span data-value="ch13-corpus-share"></span>), close to the model's <span data-value="ch13-ln-p1"></span>. Holtzman et al. (2020) report that, for most phrases they tested, the probability of a repeated phrase rises with each repetition (their Figure 4). We did not see that for whole sentences on this tiny model.</p>
+        <p>Greedy decoding is not the only rule that behaves this way. Holtzman et al. (2020) found that decoding that aims for the most probable text, such as beam search, gives bland and repetitive text even with large models, and they also note that sampling methods repeat when their settings are so tight that they behave like greedy search. That matches the low-temperature row. Common remedies:</p>
+        <ul>
+          <li>Sample, with a cut-off for the tail. Temperature, top-k and top-p, as above. Holtzman et al. (2020) judged nucleus sampling the best overall of the methods they compared with GPT-2: it was the only method that met all their statistical tests for human-like text, and it got the best score in an evaluation that combines people's judgments with statistics.</li>
+          <li>A repetition penalty. Keskar et al. (2019) discount the score of every token that has already been generated: in their formula that score is divided by a number <span class="tex">\theta</span>, slightly above 1, before the softmax. They found that greedy decoding with <span class="tex">\theta \approx 1.2</span> gave a good balance between truthful text and little repetition, and they note that this works only if the model has learned a sufficiently reliable distribution. (Dividing lowers a score above 0 but raises a score below 0; the paper does not discuss that case.) We did not test it on the demo model.</li>
+          <li>Stopping rules. A real system also needs to know when to stop: a maximum length, or a special end-of-text token (<a data-chapter="ch01">Chapter 1</a>) that the model learns to produce. The demo model has no such token, so the lab always runs for the full 50.</li>
+        </ul>
+        <p>None of these changes the model. They change only how its probabilities are turned into a token, which is why the same model can be made to write text of very different character. Picking at random after reshaping the probabilities with rules like these is common: Holtzman et al. (2020) describe temperature and top-k sampling as widely used for generating text.</p>
+      </div>
+
+      <h2 data-i18n="ch13-h-try" lang="en">Try it</h2>
+      <div data-i18n="ch13-try" lang="en">
+        <ul>
+          <li>In the first picture, press “Add 10 tokens” a few times. What does greedy write after the first full stop?</li>
+          <li>In the temperature picture, move to <span class="tex">T = 4</span>. Which tokens fill the bars? Then choose “The girl” and compare the five rows of the table with those of “The cat sat on the”.</li>
+          <li>In the lab, set top-p to 0.9 with top-k off. Compare how many tokens are kept for “The cat sat on the”, “The girl” and “The dog ate the”.</li>
+          <li>Set top-k to 3 on “The girl”. Which verbs are cut, and how do the kept probabilities change?</li>
+          <li>With the defaults (temperature 1, no cuts), press “Generate with the next seed” four times. How different are the texts? Then press “Generate 50 tokens” twice with the same seed.</li>
+          <li>Turn greedy on and generate. Then switch greedy off, set the temperature to 0.25 and generate. Which lines repeat?</li>
+          <li>Set the temperature to 2, generate with and without top-p 0.9, and compare.</li>
+        </ul>
+      </div>
+
+      <h2 data-i18n="ch13-h-sources" lang="en">Sources</h2>
+      <div data-i18n="ch13-sources" lang="en">
+        <ol class="sources">
+          <li><a href="https://arxiv.org/abs/1904.09751">Holtzman, Buys, Du et al. (2020). The Curious Case of Neural Text Degeneration. ICLR. arXiv:1904.09751.</a> Nucleus (top-p) sampling, the unreliable tail, why maximizing probability gives repetitive text.</li>
+          <li><a href="https://arxiv.org/abs/1805.04833">Fan, Lewis, Dauphin (2018). Hierarchical Neural Story Generation. ACL. arXiv:1805.04833.</a> Top-k sampling with k = 10 for story generation (section 5.4).</li>
+          <li><a href="https://arxiv.org/abs/1909.05858">Keskar, McCann, Varshney et al. (2019). CTRL: A Conditional Transformer Language Model for Controllable Generation. arXiv:1909.05858.</a> The repetition penalty, called penalized sampling (section 4.1).</li>
+          <li><a href="https://doi.org/10.1207/s15516709cog0901_7">Ackley, Hinton, Sejnowski (1985). A Learning Algorithm for Boltzmann Machines. Cognitive Science 9(1), 147–169.</a> Cited by Holtzman et al. (2020) for the use of a temperature.</li>
+        </ol>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

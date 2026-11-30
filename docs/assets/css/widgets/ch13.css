@@ -1,0 +1,83 @@
+/* Chapter 13 (Sampling) widgets: the bar chart of next-token probabilities, the temperature picture, the sampling
+   lab and the repetition table. Uses the shared tokens and classes first; only chapter-specific pieces live here. */
+
+.ch13-widget { min-height: 8rem; }
+.ch13-error { border-left: 4px solid var(--c-backward); padding-left: var(--space-3); color: var(--ink); }
+.ch13-widget .widget-controls, .ch13-controls { margin-bottom: var(--space-3); }
+.ch13-bars-title { margin: var(--space-3) 0 var(--space-2); }
+.ch13-field { margin: var(--space-3) 0; }
+.ch13-actions { margin: var(--space-3) 0; gap: var(--space-2) var(--space-3); }
+.ch13-status { margin: var(--space-3) 0 0; font-size: var(--step--1); color: var(--ink-2); line-height: 1.4; min-height: 2.8em; font-variant-numeric: tabular-nums; }
+.ch13-note { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--ink-2); min-height: 1.4em; }
+
+/* ---------- Bars ---------- */
+.ch13-rows, .chapter ol.ch13-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.chapter .ch13-rows > li + li, .chapter .ch13-runs > li + li { margin-top: 0; }
+.ch13-row {
+  display: grid;
+  grid-template-columns: minmax(4rem, 6.5rem) minmax(0, 1fr) 6rem;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.1rem;
+  padding: 0.1rem 0 0.1rem var(--space-2);
+  border-left: 4px solid transparent;
+  font-size: var(--step--1);
+}
+.ch13-row.is-winner { border-left-color: var(--c-norm); background: var(--accent-tint); }
+.ch13-tok { font-weight: 650; overflow-wrap: anywhere; line-height: 1.2; }
+.ch13-row-other .ch13-tok { font-weight: 500; color: var(--ink-2); }
+.ch13-track { position: relative; display: block; height: 1.3rem; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.has-cuts .ch13-track { height: 1.5rem; }
+.ch13-bar { position: absolute; left: 0; display: block; min-width: 0; }
+.ch13-bar-final { top: 0; bottom: 0; background: var(--c-norm); border-radius: 0 3px 3px 0; }
+.has-cuts .ch13-bar-final { top: 0.45rem; bottom: 0; }
+.ch13-bar-base { top: 0; height: 0.3rem; background: var(--c-token); border-radius: 0 3px 3px 0; }
+.ch13-row.is-cut .ch13-bar-base { background: repeating-linear-gradient(135deg, var(--c-token) 0 3px, transparent 3px 6px); height: 0.45rem; }
+.ch13-row.is-cut .ch13-tok { color: var(--ink-2); font-weight: 500; }
+.ch13-row.is-winner .ch13-bar-final { background: var(--c-attn); }
+.ch13-nums { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; text-align: right; font-variant-numeric: tabular-nums; }
+.ch13-val { font-weight: 650; }
+.ch13-tag { font-size: 0.8125rem; color: var(--ink-2); }
+.ch13-row.is-winner .ch13-tag { color: var(--ink); font-weight: 600; }
+
+/* ---------- Greedy text ---------- */
+.ch13-greedy-text, .ch13-runtext {
+  margin: 0; padding: var(--space-2) var(--space-3);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s);
+  white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5;
+}
+.ch13-greedy-text { min-height: 4.8em; }
+.ch13-new { color: var(--accent); font-weight: 600; }
+.ch13-line.is-repeat { background: var(--accent-tint); border-radius: 3px; }
+.ch13-repeat-mark { font-weight: 700; color: var(--ink-2); }
+
+/* ---------- Temperature table ---------- */
+.ch13-table { margin-top: var(--space-3); }
+.ch13-table th, .ch13-table td { padding: 0.3em 0.5em; }
+.ch13-table thead th { text-align: right; font-weight: 600; color: var(--ink-2); }
+.ch13-table thead th:first-child { text-align: left; }
+.ch13-table tr.is-current { background: var(--accent-tint); }
+.ch13-table tr.is-current th, .ch13-table tr.is-current td { font-weight: 700; }
+.ch13-rp-table th[scope="row"] { white-space: nowrap; }
+
+/* ---------- Lab ---------- */
+.ch13-lab-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+@container widget (min-width: 700px) { .ch13-lab-grid { grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr); gap: var(--space-5); } }
+.ch13-controls { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.ch13-chart { min-width: 0; }
+.ch13-generate { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.ch13-seedrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ch13-seed {
+  width: 7rem; min-height: var(--touch, 44px); padding: 0 var(--space-3);
+  font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-s);
+}
+.ch13-seed:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.ch13-seed:disabled { opacity: 0.5; }
+.ch13-runs-wrap { margin-top: var(--space-4); }
+.ch13-runs-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ch13-runs, .chapter ol.ch13-runs { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.ch13-run-head { font-size: var(--step--1); font-weight: 650; margin-bottom: var(--space-1); font-variant-numeric: tabular-nums; }
+.ch13-run-foot { margin: var(--space-1) 0 0; font-size: var(--step--1); color: var(--ink-2); }
+
+.ch13-controls .ctl-slider:has(input:disabled) { opacity: 0.55; }
