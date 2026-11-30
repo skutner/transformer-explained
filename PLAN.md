@@ -141,7 +141,7 @@ The model in the playground has a "2017 style" switch (LayerNorm, learned positi
   - Backward: gradients flow back the other way, and nodes are colored by gradient size.
   - Selecting a node shows its tensor as a heatmap with exact numbers; in the toy, every number is visible.
 - **The layout adapts to the space:**
-  - **Desktop:** the architecture view and the computation graph sit side by side, and the graph runs left to right. Hovering a node or cell shows its value. Click selects, the mouse wheel zooms, dragging pans, and the keyboard can step through the nodes. The node's heatmap opens in a side panel.
+  - **Desktop:** the architecture view and the computation graph sit side by side when the container is wide enough (always in full screen), and the graph runs left to right when it has the width; in a narrower panel it runs top to bottom. The layout follows the space the graph actually has, not the device. Hovering a node or cell shows its value. Click selects, the mouse wheel zooms, dragging pans, and the keyboard can step through the nodes. The node's heatmap opens in a side panel.
   - **Phone:** one view at a time, drawn top to bottom, with a switch between them. Tap selects. Pan with one finger and zoom with a pinch. The heatmap opens in a bottom sheet. There are "fit" and "full screen" buttons, and turning the phone sideways gives the graph the full width.
 - The same component is used in chapter 10 (backward pass), in the toy and in the tiny GPT.
 

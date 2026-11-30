@@ -169,8 +169,9 @@ export class ToyTrainer {
 }
 
 /**
- * The step list of a trace: every operation of the forward pass, the loss, the same operations in reverse for the
- * backward pass, and one step per parameter for the update. `index` of a forward or backward step counts in tapeOps(tape),
+ * The step list of a trace: every operation of the forward pass, the loss, the same operations in reverse order for the
+ * backward pass (the engine's own backward() visits them in another, equally valid order: an operation after everything
+ * that used its output), and one step per parameter for the update. `index` of a forward or backward step counts in tapeOps(tape),
  * the same list GraphView.showForward and showBackward use.
  */
 export function buildSteps(trace) {

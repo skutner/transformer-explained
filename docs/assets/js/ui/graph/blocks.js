@@ -33,6 +33,8 @@ export function groupBlocks(tape, { attention = 'merged' } = {}) {
     blockOf.set(node.id, id);
   };
 
+  const deferredIds = new Set(); // ids of those leaves
+  const deferred = []; // leaves with the root path: they join the block of the operation that uses them
   for (const node of tape.nodes) {
     const p = attentionPart(node, parts);
     if (p) parts.set(node.id, p);
@@ -60,12 +62,22 @@ export function groupBlocks(tape, { attention = 'merged' } = {}) {
       else place(node, `block${layer}.${sub}`, 'other', layer, 'forward');
       continue;
     }
-    // The learned-position add sits at the root path ''; it takes the embedding's block when it adds embeddings.
-    if (node.op === 'add' && node.path === '' && node.inputs.some((i) => blockOf.get(i) === 'embedding')) {
+    // Root-path nodes: a leaf (the sinusoidal position table) joins its user's block, decided after the loop. An
+    // operation whose inputs all come from the embedding (the learned-position add, the embedding scale of the 2017
+    // preset) is part of the embedding; anything else root-level is "other".
+    if (first === '' && isLeaf(node)) { deferred.push(node); deferredIds.add(node.id); continue; }
+    if (first === '' && node.inputs.length && node.inputs.some((i) => blockOf.get(i) === 'embedding')
+      && node.inputs.every((i) => blockOf.get(i) === 'embedding' || deferredIds.has(i))) {
       place(node, 'embedding', 'embedding', null, 'embed');
       continue;
     }
     place(node, `other.${first || 'root'}`, 'other', null, 'forward');
+  }
+  for (const leaf of deferred) {
+    const user = tape.nodes.find((n) => n.inputs.includes(leaf.id));
+    const id = user && blockOf.get(user.id);
+    if (id && infoOf.has(id)) blockOf.set(leaf.id, id);
+    else place(leaf, 'other.root', 'other', null, 'forward');
   }
 
   const byId = new Map(tape.nodes.map((n) => [n.id, n]));

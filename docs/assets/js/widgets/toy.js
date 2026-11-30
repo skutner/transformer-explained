@@ -5,7 +5,7 @@
 import { h, onResize, prefersReducedMotion, uid } from '../ui/util.js';
 import { t, onLangChange } from '../ui/i18n.js';
 import { button, slider, toggle, segmented } from '../ui/controls.js';
-import { StableLinePlot } from './toy/stable-plot.js';
+import { LinePlot } from '../ui/plot.js';
 import { icon } from '../ui/icons.js';
 import { registerShortcut } from '../ui/shortcuts.js';
 import { GraphView } from '../ui/graph-view.js';
@@ -75,10 +75,15 @@ class ToyPage {
     this.trainer.restoreState(old.stateBefore);
     const trace = this.trainer.runCycle();
     this.traces = [...this.traces.slice(0, this.ti), trace];
-    this.shown.delete(old.cycle);
-    this.lossPoints.delete(old.cycle);
+    this._dropLossesFrom(old.cycle); // this training step and every later one were discarded
     this._setSteps(trace);
     this._plotLosses();
+  }
+
+  /** Forget the revealed losses of training step `cycle` and every later one. */
+  _dropLossesFrom(cycle) {
+    for (const c of [...this.shown]) if (c >= cycle) this.shown.delete(c);
+    for (const c of [...this.lossPoints.keys()]) if (c >= cycle) this.lossPoints.delete(c);
   }
 
   reset({ seed, rope } = {}) {
@@ -160,6 +165,7 @@ class ToyPage {
     if (resume) this.trainer.restoreState(resume);
     const from = this.trainer.evaluate();
     const first = this.trainer.cycle + 1;
+    this._dropLossesFrom(first); // the curve only keeps what these n steps now produce
     const losses = this.trainer.train(n);
     losses.forEach((l, i) => this.lossPoints.set(first + i, l));
     const to = this.trainer.evaluate();
@@ -238,6 +244,7 @@ class ToyPage {
     // settings
     this.seedInput = h('input', { type: 'number', class: 'toy-seed', id: `${this.id}-seed`, min: '0', max: '9999', step: '1', inputmode: 'numeric', value: String(TOY_DEFAULTS.seed) });
     const applySeed = () => {
+      if (this.seedInput.value.trim() === '') { this.seedInput.value = String(this.trainer.options.seed); return; } // empty is not seed 0
       const v = Math.max(0, Math.min(9999, Math.round(Number(this.seedInput.value))));
       if (!Number.isFinite(v)) return;
       this.seedInput.value = String(v);
@@ -264,7 +271,7 @@ class ToyPage {
         h('div', { class: 'toy-train-row' }, this.trainBtn, this.trainStatus),
         h('p', { class: 'toy-note', text: t(strings, 'toy-train-note') }),
         this.plotHost));
-    this.plot = new StableLinePlot(this.plotHost, {
+    this.plot = new LinePlot(this.plotHost, {
       series: [{ id: 'loss', label: t(strings, 'toy-loss-series') }], xLabel: t(strings, 'toy-loss-x'), yLabel: t(strings, 'toy-loss-y'),
       ariaLabel: t(strings, 'toy-loss-plot'), height: 190, yMin: 0,
     });
@@ -442,6 +449,10 @@ function mount() {
   resolveReady(page);
 }
 
+// An architecture block is lit when the graph's active operation belongs to one of the blocks of this very tape.
+const archActive = (g) => g.panes.arch.items.some((it) => it.g.classList.contains('is-active'))
+  && g.groups.blockOf.has(g._activeNode().id);
+
 // The checker calls this once. It drives the same code path as the buttons: step through one whole training step,
 // then train, and look at what the page and the model did.
 window.__check = {
@@ -465,6 +476,7 @@ window.__check = {
       if (s.phase === 'forward' || s.phase === 'loss') expect(g.progress.phase === 'forward' && g.ops[g.progress.index].id === s.nodeId, `graph does not follow forward step ${s.number}`);
       if (s.phase === 'backward') expect(g.progress.phase === 'backward' && g.ops[g.progress.index].id === s.nodeId, `graph does not follow backward step ${s.number}`);
       expect(p.numbersHost.children.length > 0, `no numbers for step ${s.number}`);
+      if (s.phase === 'forward' || s.phase === 'loss' || s.phase === 'backward') expect(archActive(g), `no architecture block is active at step ${s.number}`);
     }
     details.phases = phases.join('>');
     expect(phases.join('>') === 'forward>loss>backward>update', `phases ${phases.join('>')}`);
@@ -476,11 +488,27 @@ window.__check = {
     expect(Number.isFinite(p.trainer.evaluate()), 'the loss after the update is not finite');
     const afterOne = p.trainer.evaluate();
     expect(afterOne < trace.loss, `one training step did not lower the loss (${trace.loss} -> ${afterOne})`);
+    // The groups are made again for every tape: a block must be active also in training step 2 and after training
+    for (let i = 0; i < 6; i++) p.step(1);
+    expect(p.trace.cycle === 2 && archActive(p.graph), 'no architecture block is active in training step 2');
     const r = p.train(50);
+    for (let i = 0; i < 6; i++) p.step(1);
+    expect(archActive(p.graph), 'no architecture block is active after training');
     details.train = `${r.from.toFixed(3)} -> ${r.to.toFixed(3)}`;
     expect(Number.isFinite(r.to) && r.to < r.from, `50 training steps did not lower the loss (${r.from} -> ${r.to})`);
     expect(r.losses.every(Number.isFinite), 'a loss during training is not finite');
     expect(p.lossPoints.size >= 50, 'the loss curve has no points');
+    // Going back and changing the example discards the later training steps, and their losses leave the curve
+    p.reset();
+    const lossNo = p.steps.find((x) => x.phase === 'loss').number;
+    while (!(p.trace.cycle === 3 && p.cur >= lossNo)) p.step(1);
+    expect(p.lossPoints.size === 3, `three losses were shown (${p.lossPoints.size})`);
+    while (!(p.ti === 0 && p.cur === 10)) p.step(-1);
+    p.trainer.setExample('mat');
+    p._recompute();
+    p.render();
+    expect(p.lossPoints.size === 0 && p.shown.size === 0, `losses of discarded training steps stayed on the curve (${[...p.lossPoints.keys()]})`);
+    p.trainer.setExample('cat'); // leave the page on the example its control shows
     p.reset();
     return { ok: problems.length === 0, details: problems.length ? { problems, ...details } : details };
   },

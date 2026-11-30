@@ -30,6 +30,8 @@ export function openDetail({ title, content, onClose, opener: openerEl } = {}) {
   const scrim = h('div', { class: 'dp-scrim' });
   const root = h('div', { class: 'dp-root' }, scrim, panel);
   document.body.append(root);
+  // Another overlay (e.g. a full-screen graph) may already hold the page lock; keep it on close.
+  const hadOverlay = document.documentElement.classList.contains('has-overlay');
   document.documentElement.classList.add('has-overlay');
 
   // Everything behind the panel is inert for keyboards and screen readers
@@ -48,7 +50,7 @@ export function openDetail({ title, content, onClose, opener: openerEl } = {}) {
     root.classList.remove('is-open');
     const done = () => {
       root.remove();
-      document.documentElement.classList.remove('has-overlay');
+      if (!hadOverlay) document.documentElement.classList.remove('has-overlay');
     };
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) done(); else setTimeout(done, 240);
     if (opener && opener.isConnected && typeof opener.focus === 'function') opener.focus({ preventScroll: true });

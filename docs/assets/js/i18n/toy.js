@@ -83,7 +83,7 @@ export default {
   'toy-explain-add': { en: 'Adds the two inputs number by number. This is the residual connection: the block adds its result to what came in.' },
   'toy-explain-crossEntropy': { en: 'Softmax turns the scores into probabilities; the loss is the average of −log(probability of the right next word).' },
   'toy-explain-default': { en: 'One operation on the tape.' },
-  'toy-explain-backward': { en: 'Going backwards: the gradient says how much the loss changes if this number changes a little. Each operation passes the gradient on to its inputs by the chain rule.' },
+  'toy-explain-backward': { en: 'Going backwards: the gradient says how much the loss changes if this number changes a little. The operations are visited in the reverse order of the forward pass (any order works, as long as an operation comes after everything that used its output). Each one passes the gradient on to its inputs by the chain rule.' },
   'toy-back-matmul': { en: 'For C = A·B the gradients are dA = dC·Bᵀ and dB = Aᵀ·dC.' },
   'toy-back-add': { en: 'Addition passes the gradient unchanged to both inputs.' },
   'toy-back-softmax': { en: 'Softmax: each input is pushed up or down according to how it compares with the other numbers in its row.' },

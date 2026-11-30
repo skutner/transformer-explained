@@ -51,7 +51,7 @@ export const CHAPTERS = [
 ];
 
 export const PLAYGROUNDS = [
-  { id: 'toy', file: 'playground/toy.html', title: { en: 'Toy step-through', ro: 'Modelul-jucărie, pas cu pas' }, status: 'planned' },
+  { id: 'toy', file: 'playground/toy.html', title: { en: 'Toy step-through', ro: 'Modelul-jucărie, pas cu pas' }, status: 'ready' },
   { id: 'gpt', file: 'playground/gpt.html', title: { en: 'Tiny GPT', ro: 'GPT în miniatură' }, status: 'planned' },
 ];
 

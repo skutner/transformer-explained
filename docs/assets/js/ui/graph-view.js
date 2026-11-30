@@ -84,9 +84,10 @@ export class GraphView {
     this.opIndex = new Map(this.ops.map((n, i) => [n.id, i]));
     this.roles = nodeRoles(tape);
     this._computeStats();
+    // The groups hold this tape's node ids, which change with every recorded tape, so they are made again each time.
+    this.groups = groupBlocks(tape, { attention: this.opts.attention });
     if (!same) {
       this.signature = signature;
-      this.groups = groupBlocks(tape, { attention: this.opts.attention });
       this.filter = null;
       this.selectedIndex = null;
       this.selectedBlock = null;
@@ -173,7 +174,9 @@ export class GraphView {
     this._exitFullScreen();
     for (const s of this._stops) s();
     this._stops = [];
-    cancelAnimationFrame(this._raf);
+    document.removeEventListener('keydown', this._onDocKey);
+    this._stopFlow();
+    for (const pane of Object.values(this.panes)) cancelAnimationFrame(pane._tweenRaf || 0);
     hideTooltip(this);
     this._detail?.close();
     this.root.remove();
@@ -225,7 +228,10 @@ export class GraphView {
     this._stops.push(onResize(this.root, (w) => this._setWide(w >= WIDE_AT)));
     this._stops.push(onThemeChange(() => { this._applyState(); }));
     this._stops.push(onLangChange(() => this._relabel()));
-    this.root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this._full) { e.preventDefault(); e.stopPropagation(); this._exitFullScreen(); } });
+    // Escape leaves full screen. It is handled on the document and is not stopped, so the shared tooltip closes too;
+    // an open detail panel handles Escape first (it listens in the capture phase) and closes alone.
+    this._onDocKey = (e) => { if (e.key === 'Escape' && this._full && !e.defaultPrevented) { e.preventDefault(); this._exitFullScreen(); } };
+    document.addEventListener('keydown', this._onDocKey);
     this._setWide(this.container.clientWidth >= WIDE_AT);
   }
 
@@ -366,9 +372,9 @@ export class GraphView {
       pane.items.push(item);
       pane.itemById.set(b.id, item);
     });
-    pane.hasView = pane.hasView && !resetView;
+    // A new language only changes the labels: the reader's zoom and pan stay
     if (resetView) pane.hasView = false;
-    if (pane.size.w > 0) this._initialView(pane);
+    if (!pane.hasView && pane.size.w > 0) this._initialView(pane);
   }
 
   _rebuildComp({ resetView }) {
@@ -419,6 +425,8 @@ export class GraphView {
   /** Same structure, new numbers: refresh what depends on the tape's nodes. */
   _rebindNodes() {
     this._labelNodes(this.panes.comp);
+    const byId = new Map(this.groups.blocks.map((b) => [b.id, b]));
+    for (const item of this.panes.arch.items) item.block = byId.get(item.key) || item.block;
   }
 
   _labelNodes(pane) {
@@ -673,6 +681,8 @@ export class GraphView {
   }
 
   _stopFlow() {
+    cancelAnimationFrame(this._raf);
+    this._raf = 0;
     if (this._anim) for (const d of this._anim.dots) d.dot.remove();
     this._anim = null;
   }
@@ -801,6 +811,7 @@ export class GraphView {
   _clearSelection() {
     this.selectedIndex = null;
     this.selectedBlock = null;
+    for (const pane of Object.values(this.panes)) pane.svg.removeAttribute('aria-activedescendant');
     this._applyState();
   }
 
@@ -851,7 +862,10 @@ export class GraphView {
   _openDetail(node) {
     hideTooltip(this);
     const title = `${node.op}${node.path ? ` · ${node.path}` : ''}`;
-    this._detail = openDetail({ title, content: this._detailContent(node), opener: this.panes.comp.svg });
+    this._detail = openDetail({
+      title, content: this._detailContent(node), opener: this.panes.comp.svg,
+      onClose: () => { if (this._full) this._setPageInert(true); }, // the panel un-hides the page; full screen still needs it hidden
+    });
   }
 
   /** Open the detail panel of a node from code (a button of the host page). */
@@ -994,7 +1008,7 @@ export class GraphView {
       if (!current) return;
       e.preventDefault();
       if (pane.key === 'arch') this._selectBlock(current.key, { user: true });
-      else this._afterUserSelect(this.tape.nodes[current.i], current);
+      else this._selectNode(current.i, { user: true });
     } else if (e.key === '+' || e.key === '=') {
       e.preventDefault();
       this._tweenTo(pane, zoomAt(this._goal(pane), pane.size.w / 2, pane.size.h / 2, 1.35));
@@ -1033,6 +1047,14 @@ export class GraphView {
     if (this._full) this._exitFullScreen(); else this._enterFullScreen();
   }
 
+  // The page behind the overlay must not take focus or be read by a screen reader (the same set the detail panel hides).
+  _setPageInert(on) {
+    for (const sel of ['#site-content', '#site-sidebar', '#page-outline', '.top-bar', '.skip-link']) {
+      const n = document.querySelector(sel);
+      if (n) n.inert = on;
+    }
+  }
+
   _enterFullScreen() {
     if (this._full) return;
     const marker = document.createComment('graph-view');
@@ -1041,6 +1063,7 @@ export class GraphView {
     document.body.append(this.root);
     this.root.classList.add('is-full');
     document.documentElement.classList.add('has-overlay');
+    this._setPageInert(true);
     this.fullBtn.setAttribute('aria-pressed', 'true');
     this.fullBtn.querySelector('span').textContent = t(strings, 'gv-exit-full');
     this.fullBtn.focus({ preventScroll: true });
@@ -1054,6 +1077,7 @@ export class GraphView {
     marker.replaceWith(this.root);
     this.root.classList.remove('is-full');
     document.documentElement.classList.remove('has-overlay');
+    this._setPageInert(false);
     this.fullBtn.setAttribute('aria-pressed', 'false');
     this.fullBtn.querySelector('span').textContent = t(strings, 'gv-full');
     this.fullBtn.focus({ preventScroll: true });

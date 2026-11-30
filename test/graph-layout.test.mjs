@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ToyTrainer } from '../docs/assets/js/model/toy-model.js';
+import { GPT, ARCH, record } from '../docs/assets/js/engine/index.js';
 import { layoutGraph, isotonic, boxSize } from '../docs/assets/js/ui/graph/layout.js';
 import { groupBlocks, subgraph, wholeGraph } from '../docs/assets/js/ui/graph/blocks.js';
 import { nodeLines, nodeRoles, tapeOps, matrixDims, rowIndex, tensorStats, shapeText } from '../docs/assets/js/ui/graph/tape.js';
@@ -282,4 +283,52 @@ test('arrow keys: the nearest node in the direction, none when there is nothing 
   assert.equal(neighborInDirection(nodes, at('b'), 'right').id, 'd');
   assert.equal(neighborInDirection(nodes, at('a'), 'left'), null);
   assert.equal(neighborInDirection(nodes, at('d'), 'down'), null);
+});
+
+test('a second tape of the same structure gets its own groups: node ids change with every recorded tape', () => {
+  const t1 = sampleTape();
+  const t2 = sampleTape(); // same structure, new ids
+  const ids1 = new Set(t1.nodes.map((n) => n.id));
+  assert.ok(t2.nodes.every((n) => !ids1.has(n.id)), 'the second tape has other ids');
+  const g1 = groupBlocks(t1), g2 = groupBlocks(t2);
+  assert.deepEqual(g2.blocks.map((b) => b.id), g1.blocks.map((b) => b.id));
+  const ids2 = new Set(t2.nodes.map((n) => n.id));
+  for (const b of g2.blocks) for (const id of [...b.nodeIds, ...b.opIds]) assert.ok(ids2.has(id), `${b.id} holds a node of the second tape`);
+  assert.deepEqual([...g2.blockOf.keys()].sort((a, b) => a - b), [...ids2].sort((a, b) => a - b));
+  // every operation of the second tape is in some block (an architecture block can light up), and a block's graph is not empty
+  for (const op of tapeOps(t2)) assert.ok(g2.blockOf.has(op.id));
+  for (const b of g2.blocks) assert.equal(subgraph(t2, b.nodeIds).nodes.length, subgraph(t1, g1.blocks.find((x) => x.id === b.id).nodeIds).nodes.length, b.id);
+  // the old groups against the new tape would find nothing: this is what setTape must not keep
+  assert.equal(subgraph(t2, g1.blocks.find((b) => b.id === 'block0.attn').nodeIds).nodes.length, 0);
+});
+
+test('all three architecture presets (and an embedding scale) group into blocks and lay out without a cycle', () => {
+  const sizes = { vocabSize: 6, contextLength: 4, dModel: 4, nLayers: 2, nHeads: 2, mlpHidden: 8, seed: 1 };
+  const variants = [
+    ['original2017', { ...ARCH.original2017 }], ['gpt2', { ...ARCH.gpt2 }], ['modern', { ...ARCH.modern }],
+    ['gpt2 with embedScale', { ...ARCH.gpt2, embedScale: 'sqrt' }], ['modern with learned positions', { ...ARCH.modern, positions: 'learned' }],
+  ];
+  for (const [name, cfg] of variants) {
+    const model = new GPT({ ...cfg, ...sizes });
+    const { tape } = record(() => model.loss(Int32Array.from([0, 1, 2, 3]), Int32Array.from([1, 2, 3, 0]), 1, 4));
+    for (const attention of ['merged', 'parts']) {
+      const g = groupBlocks(tape, { attention });
+      assert.ok(!g.blocks.some((b) => b.id.startsWith('other.')), `${name}/${attention}: nothing is left in "other" (${g.blocks.map((b) => b.id).filter((i) => i.startsWith('other'))})`);
+      assert.equal(g.blocks.flatMap((b) => b.nodeIds).length, tape.nodes.length, `${name}: every node is in one block`);
+      assert.equal(g.frames.length, 2, `${name}: two transformer blocks`);
+      assert.ok(!g.edges.some((e) => e.from === e.to));
+      const spec = g.blocks.map((b) => ({ id: b.id, inputs: g.edges.filter((e) => e.to === b.id).map((e) => e.from), w: 150, h: 44 }));
+      const L = layoutGraph(spec, { direction: 'tb' }); // throws on a cycle
+      assert.equal(L.nodes.length, g.blocks.length);
+    }
+    const L = layoutGraph(specOf(tape));
+    assert.equal(L.nodes.length, tape.nodes.length, `${name}: the whole tape lays out`);
+    // embedding scale and the sinusoidal table belong to the embedding
+    const g = groupBlocks(tape);
+    const emb = g.blocks.find((b) => b.id === 'embedding');
+    const byId = new Map(tape.nodes.map((n) => [n.id, n]));
+    const embOps = emb.nodeIds.map((id) => byId.get(id));
+    if (cfg.embedScale === 'sqrt' || name === 'original2017') assert.ok(embOps.some((n) => n.op === 'mulScalar'), `${name}: the embedding scale is in the embedding`);
+    if (name === 'original2017') assert.ok(embOps.some((n) => n.op === 'input' && n.path === ''), 'the sinusoidal table is in the embedding');
+  }
 });

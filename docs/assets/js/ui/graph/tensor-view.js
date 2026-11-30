@@ -58,8 +58,6 @@ export function mountTensor(container, { data, shape, rowLabels, colLabels, dive
     rows, cols, values: data, rowLabels: rl, colLabels: colLabels || (cols > 1 ? Array.from({ length: cols }, (_, i) => String(i)) : null),
     diverging, format, ariaLabel, showNumbers: wantNumbers, minCell, maxCell: Math.max(64, minCell), legend: true, tools,
   });
-  // If the numbers still do not fit (very wide labels, huge matrices), show the table twin, which always has them.
-  if (wantNumbers && !hm.numbersFit && !hm.tableOn) hm.tableBtn.click();
   return hm;
 }
 

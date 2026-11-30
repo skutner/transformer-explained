@@ -362,6 +362,11 @@ a.pager-link:hover { border-color: var(--accent); background: var(--accent-tint)
     radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.22), transparent) right center / 14px 100% no-repeat scroll;
 }
 .scroll-x:focus-visible { outline-offset: -3px; }
+/* An overflowing box is focusable (page.js gives it tabindex 0 so keyboards can scroll it),
+   which makes it a touch target too: keep it at least --touch tall. */
+.scroll-x.is-overflowing { min-height: var(--touch); box-sizing: border-box; }
+.tex.display.scroll-x.is-overflowing { display: flex; align-items: center; }
+.tex.display.scroll-x.is-overflowing > math { flex: 0 0 auto; }
 .scroll-hint {
   display: flex;
   align-items: center;
