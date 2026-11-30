@@ -350,7 +350,7 @@ export class GraphView {
       const y0 = Math.min(...rs.map((r) => r.y)) - 30, y1 = Math.max(...rs.map((r) => r.y + r.h)) + 14;
       const g = el('g', { class: 'gv-frame' }, [
         el('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 14, class: 'gv-frame-box' }),
-        el('text', { x: x0 + 12, y: y0 + 16, class: 'gv-frame-label', 'data-frame': f.layer, text: t(strings, 'gv-frame', { n: f.layer + 1 }) }),
+        el('text', { x: x0 + 12, y: y0 + 16, class: 'gv-frame-label', 'data-frame': f.layer, text: t(strings, 'gv-frame', { n: f.layer }) /* blocks count from 0, like the chapters and the module paths */ }),
       ]);
       pane.frames.append(g);
     }

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en" data-root="../" data-page="ch08">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>8. The whole model · Transformers, explained</title>
+  <meta name="description" content="Stack blocks, add a final norm and an unembedding, and a transformer turns a list of tokens into a probability for every possible next token. Then count its numbers and compare the 2017 design with GPT-2 and with many modern models.">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Transformers">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="icon" href="../icons/icon-512.png" sizes="512x512" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/widgets/ch08.css">
+  <script type="module" src="../assets/js/ui/page.js"></script>
+  <script type="module" src="../assets/js/widgets/ch08-whole-model.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <article class="chapter">
+      <div class="where-strip" data-stage="output"></div>
+
+      <h1 data-i18n="ch08-title" lang="en">The whole model</h1>
+      <div class="lead" data-i18n="ch08-goal" lang="en">
+        <p>Stack blocks, add one last norm and an unembedding, and a transformer turns a list of tokens into a probability for every possible next token. This chapter puts the parts together, counts the numbers inside a model, and compares the 2017 design with GPT-2 and with many modern models.</p>
+      </div>
+
+      <h2 data-i18n="ch08-h-block" lang="en">One block, end to end</h2>
+      <div data-i18n="ch08-block" lang="en">
+        <p>The parts are all there now. <a data-chapter="ch01">Chapter 1</a> turned text into token ids and <a data-chapter="ch02">Chapter 2</a> turned the ids into vectors. A <strong>block</strong> is the unit that does the thinking, and it repeats. It has two parts: attention, where each token reads the tokens before it (<a data-chapter="ch03">Chapters 3</a>, <a data-chapter="ch04">4</a> and <a data-chapter="ch05">5</a>), and the MLP, which works on each token alone (<a data-chapter="ch06">Chapter 6</a>). Around each part sits the machinery of <a data-chapter="ch07">Chapter 7</a>: a norm that rescales a copy of the vector for the part to read, and an addition that writes the part’s result back onto the running vector, the residual stream.</p>
+        <p>In the order they run, the six steps of a block in the demo model are:</p>
+        <ol>
+          <li>Norm: rescale a copy of each token’s vector.</li>
+          <li>Attention: every token reads the tokens up to itself and computes what to add.</li>
+          <li>Add: the result is added to the original, un-normalized vector.</li>
+          <li>Norm: rescale a copy again.</li>
+          <li>MLP: every token, on its own, widens its vector to <span data-value="ch08-f"></span> numbers, applies the gate and narrows it back to <span data-value="ch08-d"></span>.</li>
+          <li>Add: the result is added again.</li>
+        </ol>
+        <p>That is the whole block. A model that normalizes before each part, as this one does, is called <strong>pre-norm</strong> (<a data-chapter="ch07">Chapter 7</a>). Written as two lines, with <span class="tex">x</span> for the vectors that come in:</p>
+        <div class="tex display">y = x + \mathrm{Attention}(\mathrm{Norm}(x)), \qquad x' = y + \mathrm{MLP}(\mathrm{Norm}(y))</div>
+        <p>One thing about the shapes makes everything below possible. For a text of <span class="tex">T</span> tokens, a block takes a table of <span class="tex">T</span> vectors of <span class="tex">d</span> numbers each and gives back a table of exactly the same size. The number <span class="tex">d</span> is the <strong>width</strong> of the model. In the demo model (a tiny model trained on a small made-up text where cats usually sit on mats) it is <span data-value="ch08-d"></span>.</p>
+      </div>
+
+      <h2 data-i18n="ch08-h-stack" lang="en">Stacking blocks</h2>
+      <div data-i18n="ch08-stack" lang="en">
+        <p>Because a block returns a table of the same size that it received, the output of one block can be the input of the next. The model is a stack of blocks. The demo model has <span data-value="ch08-L"></span>. GPT-2 small, the smallest model of the GPT-2 report, has <span data-value="ch08-gpt2-L"></span> (Radford et al., 2019, Table 2), and LLaMA 7B has <span data-value="ch08-llama-L"></span> (Touvron et al., 2023, LLaMA, Table 2).</p>
+        <p>The blocks have the same design but not the same numbers. Each block has its own matrices, which start random and are set by training. Nothing in the design tells block 1 to do a different job from block 0. Whatever difference there is between them, training has put there.</p>
+        <p>Before the stack comes the embedding of <a data-chapter="ch02">Chapter 2</a>. After the stack come two more steps, which the next sections explain: one last norm, and the unembedding that turns each vector into scores. The picture below is the whole demo model, drawn from a real recording of it reading “The cat sat on the”. The recording lists every operation the engine did, <span data-value="ch08-tape-ops"></span> of them. The graph view groups them into boxes. Press “Next” to follow one token through the model, or tap a box to see the operations inside it. (␣ marks the space that belongs to a token.)</p>
+      </div>
+      <div class="widget" data-widget="ch08-architecture"></div>
+      <div data-i18n="ch08-stack-after" lang="en">
+        <p>Three things to look for. First, the same six boxes appear in every frame, and the stream runs past them: the arrows that skip over a part are the residual stream. Second, the shape under each box, such as <span data-value="ch08-shape-stream"></span>, stays the same from the embedding to the final norm: one text, <span data-value="ch08-T"></span> tokens, <span data-value="ch08-d"></span> numbers each. Only the unembedding changes it. Third, the walk follows the last token, <span data-value="ch08-last-token"></span>, but the picture shows all <span data-value="ch08-T"></span> tokens at once, because that is how the engine computes them. Only attention lets a token see the others, and a token only ever sees the tokens before it and itself (<a data-chapter="ch03">Chapter 3</a>, the causal mask).</p>
+      </div>
+
+      <h2 data-i18n="ch08-h-logits" lang="en">From the last vector to scores</h2>
+      <div data-i18n="ch08-logits" lang="en">
+        <p>After the last block the model has one vector for each token, and it passes through one more norm. This is the <strong>final norm</strong>. Why it is there is the same reason as for the norms inside the blocks (<a data-chapter="ch07">Chapter 7</a>): the stream was never normalized, so one norm at the end gives the next step numbers of a steady size. (A post-norm model, as in the 2017 paper, ends each block with a norm and has no extra one at the end.)</p>
+        <p>Now the model has to answer its one question: which token comes next? To predict what follows “The cat sat on the”, it uses the last of the vectors, the one that belongs to <span data-value="ch08-last-token"></span>. By now that vector has read the earlier tokens through <span data-value="ch08-L"></span> rounds of attention. During training, every position’s vector is used at once to predict its own next token (<a data-chapter="ch09">Chapter 9</a> comes to that). When the model writes text, only the last vector matters, because the earlier tokens’ next words are already known.</p>
+        <p>To turn a vector of <span data-value="ch08-d"></span> numbers into one score for each of the <span data-value="ch08-V"></span> tokens of the vocabulary, the model needs a second table, the <strong>unembedding</strong> (<a data-chapter="ch02">Chapter 2</a> showed its shape). It holds one vector of <span data-value="ch08-d"></span> numbers for every token. The score of a token is the dot product of the final vector with that token’s vector: multiply them place by place and add everything up. A high score means the two vectors point in much the same direction, or are long, or both (<a data-chapter="ch02">Chapter 2</a>). The scores are called <strong>logits</strong>.</p>
+        <p>As one multiplication, the whole step is a table of vectors times a matrix. The engine stores the matrix as <span class="tex">d \times V</span>, so each token’s vector is a column of it. A <span data-value="ch08-T"></span> by <span data-value="ch08-d"></span> table becomes a <span data-value="ch08-T"></span> by <span data-value="ch08-V"></span> table: <span data-value="ch08-n-logits"></span> scores for the running example, of which only the last row, <span data-value="ch08-V"></span> scores, is used to pick the next token.</p>
+        <p>The unembedding can be a table of its own, as in the demo model, or the same table as the embedding of <a data-chapter="ch02">Chapter 2</a> used a second time. That is called <strong>weight tying</strong>. GPT-2 does it (its released code multiplies by the transpose of the embedding table) and so does the 2017 paper (Vaswani et al., 2017, section 3.4). LLaMA 7B has a separate output layer (Meta’s released code).</p>
+        <p>Logits are not probabilities. They can be negative or larger than 1, and they do not add up to anything in particular. The next step fixes that.</p>
+      </div>
+
+      <h2 data-i18n="ch08-h-softmax" lang="en">Softmax gives probabilities</h2>
+      <div data-i18n="ch08-softmax" lang="en">
+        <p>The same function that turned attention scores into weights in <a data-chapter="ch03">Chapter 3</a> turns the logits into probabilities. This is the <strong>softmax</strong>. For scores <span class="tex">z_0, \ldots, z_{V-1}</span>, the probability of token <span class="tex">j</span> is</p>
+        <div class="tex display">p_j = \frac{e^{z_j}}{\sum_{k=0}^{V-1} e^{z_k}}</div>
+        <p>The exponential <span class="tex">e^{z}</span> makes every number positive, and a higher score gets a bigger share. Dividing by the sum makes the <span data-value="ch08-V"></span> shares add up to exactly 1. So the result is a probability for every token. Only the differences between scores matter: add the same number to every score and the probabilities do not change (in the engine, the largest difference we found after adding 5 to every score is <span data-value="ch08-shift-err"></span>).</p>
+        <p>The widget below shows the last step for the running example. The grid at the top shows the vector the final norm produced for <span data-value="ch08-last-token"></span>, one cell for each of its numbers. Below it are the tokens with the highest scores, each with its logit and its probability. Choose a row to see the multiplication and the division behind it.</p>
+      </div>
+      <div class="widget" data-widget="ch08-output"></div>
+      <div data-i18n="ch08-softmax-after" lang="en">
+        <p>For “The cat sat on the” the model gives <span data-value="ch08-top1"></span> a score of <span data-value="ch08-top1-logit"></span> and the probability <span data-value="ch08-top1-p"></span>. The next token, <span data-value="ch08-top2"></span>, has a score of <span data-value="ch08-top2-logit"></span>, which is <span data-value="ch08-gap"></span> lower and is worth only <span data-value="ch08-top2-p"></span>: a gap of <span data-value="ch08-gap"></span> in the scores is a factor of <span data-value="ch08-gap-ratio"></span> in the exponentials. The five most likely tokens are <span data-value="ch08-top-list"></span>. All five are among the ten surfaces that the training text lets a cat sit on, and in that text cats usually sit on mats, so the model’s favourite is no surprise.</p>
+        <p>This comes back to a question left open in <a data-chapter="ch02">Chapter 2</a>. Its input table hardly separates surfaces from places such as parks and houses, yet the ten most likely tokens here are exactly the ten surfaces of the training text, and together they share <span data-value="ch08-top10-p"></span> of the probability. Our reading, with one quick test: even without the blocks, the vector of <span data-value="ch08-last-token"></span> sent straight to the final norm and the unembedding already favours surfaces (about <span data-value="ch08-skip-surfaces"></span> of the probability), because in the training text a surface is what most often follows “the”. The blocks then sharpen this, and change it when the earlier words call for something else: after “The cat ran to the”, the most likely tokens are places (<span data-value="ch08-ran-top"></span>). The unembedding can do this because, unlike the input table, it tells the groups apart (<a data-chapter="ch02">Chapter 2</a>).</p>
+        <p>Not every question has one good answer. For “The girl”, the model’s best guess is <span data-value="ch08-girl-top"></span> with the probability <span data-value="ch08-girl-p"></span>, and many other verbs follow close behind. The same machinery gives a sharp answer when the text leaves little room and a spread-out one when it leaves a lot.</p>
+        <p>What the model does with the probabilities is a separate question. The simplest way to write a text is to take the most probable token, add it to the text and run the model again. Other ways to pick are the subject of <a data-chapter="ch13">Chapter 13</a>. During training, the probability of the token that really came next is turned into a single number, the loss (<a data-chapter="ch09">Chapter 9</a>).</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch08-md3-sum" lang="en">Math details: one logit and one probability, with numbers</summary>
+        <div data-i18n="ch08-md3" lang="en">
+          <p>Let <span class="tex">\mathbf{h}</span> be the final vector of the last token (<span class="tex">d = </span><span data-value="ch08-d"></span> numbers) and <span class="tex">\mathbf{u}_j</span> the vector of token <span class="tex">j</span> in the unembedding. The score of token <span class="tex">j</span> is</p>
+          <div class="tex display">z_j = \mathbf{h} \cdot \mathbf{u}_j = \sum_{k=0}^{d-1} h_k \, u_{j,k}</div>
+          <p>For <span data-value="ch08-top1"></span> the first three products are <span data-value="ch08-md-products"></span> and the sum of all <span data-value="ch08-d"></span> products is <span data-value="ch08-top1-logit"></span>. The engine’s logit for this token is <span data-value="ch08-md-engine-logit"></span> (the two agree to <span data-value="ch08-md-logit-err"></span>, the rounding of 32-bit numbers). Then the softmax: <span class="tex">e^{z}</span> for <span data-value="ch08-top1"></span> is <span data-value="ch08-md-exp"></span>, the sum of <span class="tex">e^{z_k}</span> over all <span data-value="ch08-V"></span> tokens is <span data-value="ch08-md-exp-sum"></span>, and the quotient is <span data-value="ch08-top1-p"></span>.</p>
+          <p>The probabilities of all <span data-value="ch08-V"></span> tokens add up to <span data-value="ch08-md-prob-sum"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch08-h-count" lang="en" id="counting">Counting parameters</h2>
+      <div data-i18n="ch08-count" lang="en">
+        <p>A model’s <strong>parameters</strong> are the numbers that training changes: the tables and matrices described in this and the earlier chapters. When people say “a 7-billion-parameter model”, they mean that there are about 7 billion such numbers. They are easy to count, because every part has a known shape.</p>
+        <ul>
+          <li>Embeddings: the token table has <span class="tex">V \cdot d</span> numbers. A model with learned positions (<a data-chapter="ch05">Chapter 5</a>) adds a table of <span class="tex">T_{\max} \cdot d</span>, where <span class="tex">T_{\max}</span> is the longest text it can read. RoPE and sinusoidal positions have no table to learn.</li>
+          <li>Attention, per block: the matrices for queries and for the output have <span class="tex">d \cdot d</span> numbers each, and those for keys and values have <span class="tex">d \cdot d_{kv}</span> each, where <span class="tex">d_{kv}</span> is the width of the key/value heads (<a data-chapter="ch04">Chapter 4</a>). Sharing keys and values makes those two smaller.</li>
+          <li>MLP, per block: two matrices of <span class="tex">d \cdot f</span> numbers, or three with SwiGLU (<a data-chapter="ch06">Chapter 6</a>), where <span class="tex">f</span> is the hidden width.</li>
+          <li>Norms: two per block, plus the final one in a pre-norm model. A norm has one scale per number of the vector, <span class="tex">d</span> in all, and LayerNorm also has a shift (<a data-chapter="ch07">Chapter 7</a>).</li>
+          <li>Output: the unembedding, <span class="tex">V \cdot d</span> numbers, unless it is tied to the embedding.</li>
+          <li>Biases, if the model has them, add one number per output of each linear layer.</li>
+        </ul>
+        <p>Here are two real models, counted from their published shapes. GPT-2 small, with a width of <span data-value="ch08-gpt2-d"></span>, <span data-value="ch08-gpt2-L"></span> layers, <span data-value="ch08-gpt2-h"></span> heads, a vocabulary of <span data-value="ch08-gpt2-V"></span> tokens and a context of <span data-value="ch08-gpt2-T"></span> tokens, has <span data-value="ch08-gpt2-total"></span> numbers by this count. LLaMA 7B, with a width of <span data-value="ch08-llama-d"></span>, <span data-value="ch08-llama-L"></span> layers, <span data-value="ch08-llama-h"></span> heads, a vocabulary of <span data-value="ch08-llama-V"></span> tokens and a hidden width of <span data-value="ch08-llama-f"></span>, has <span data-value="ch08-llama-total"></span>. Where each setting comes from, and why the names “117M”, “124 million” and “6.7B” differ a little from these counts, is in the last math details of this section.</p>
+        <p>Where are all these numbers? In LLaMA 7B, the MLPs hold <span data-value="ch08-llama-share-mlp"></span> of them, attention <span data-value="ch08-llama-share-attn"></span>, and the two tables together only <span data-value="ch08-llama-share-emb"></span>. In GPT-2 small, the token and position tables are a much bigger part, <span data-value="ch08-gpt2-share-emb"></span>, because its width is small next to its vocabulary. In the demo model the two tables hold <span data-value="ch08-demo-share-emb"></span> of its <span data-value="ch08-demo-total"></span> numbers: with a vocabulary of <span data-value="ch08-V"></span> tokens and a width of only <span data-value="ch08-d"></span>, the tables outweigh the <span data-value="ch08-L"></span> blocks. As a model gets wider and deeper, the blocks take a larger share, because the tables grow with <span class="tex">d</span> while a block grows with <span class="tex">d^{2}</span>. All these counts come from the formulas that the widget below uses, so you can check them there.</p>
+        <p>Each number takes memory. If every number is stored in 16 bits (2 bytes), LLaMA 7B’s <span data-value="ch08-llama-total"></span> numbers take about <span data-value="ch08-llama-gb"></span> GB. This counts only the weights. It does not count the cache that text generation keeps (<a data-chapter="ch14">Chapter 14</a>), the numbers that the computation passes along (the activations), or the extra numbers that training keeps for every weight (<a data-chapter="ch11">Chapter 11</a>).</p>
+      </div>
+      <div class="widget" data-widget="ch08-params"></div>
+      <div data-i18n="ch08-count-after" lang="en">
+        <p>The “Check against the engine” line is a real test, not decoration. For small settings, the widget builds the very same model with the engine and adds up the sizes of all its tensors. In our tests the engine’s count and the formulas agreed for every combination of norm placement, MLP type, positions choice, biases and tying that we tried. Models that are too big to build in a browser are counted by the formulas alone.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch08-md2-sum" lang="en">Math details: the parameter-count formula, worked for two models</summary>
+        <div data-i18n="ch08-md2" lang="en">
+          <p>With <span class="tex">V</span> the vocabulary, <span class="tex">d</span> the width, <span class="tex">L</span> the number of blocks, <span class="tex">h</span> query heads, <span class="tex">h_{kv}</span> key/value heads, <span class="tex">d_{kv} = h_{kv} d / h</span>, and <span class="tex">f</span> the MLP’s hidden width, the parts of one block are, without biases,</p>
+          <div class="tex display">A = 2d^{2} + 2\,d\,d_{kv}, \qquad M = 2\,d f \;\text{(ReLU, GELU)} \quad\text{or}\quad M = 3\,d f \;\text{(SwiGLU)}</div>
+          <p>and a norm has <span class="tex">n = d</span> numbers (RMSNorm) or <span class="tex">n = 2d</span> (LayerNorm). In all, with <span class="tex">T_{\max}</span> the context length,</p>
+          <div class="tex display">N = \left(V d + [\text{learned}]\, T_{\max} d\right) + L\,(A + M + 2n) + [\text{pre-norm}]\; n + [\text{untied}]\; V d</div>
+          <p>The first bracket holds the embeddings, the last two terms are the final norm and the output table. A square bracket is 1 when its condition holds and 0 when it does not. With biases, each block gains <span class="tex">2d + 2 d_{kv}</span> in attention and <span class="tex">f + d</span> (or <span class="tex">2f + d</span> with SwiGLU) in the MLP.</p>
+          <p>GPT-2 small, with <span class="tex">V = </span><span data-value="ch08-gpt2-V"></span>, <span class="tex">d = </span><span data-value="ch08-gpt2-d"></span>, <span class="tex">T_{\max} = </span><span data-value="ch08-gpt2-T"></span>, <span class="tex">L = </span><span data-value="ch08-gpt2-L"></span>, <span class="tex">f = </span><span data-value="ch08-gpt2-f"></span>, LayerNorm and biases: the token table has <span data-value="ch08-gpt2-tok"></span> numbers and the position table <span data-value="ch08-gpt2-pos"></span>. One block has <span data-value="ch08-gpt2-A"></span> numbers in attention, <span data-value="ch08-gpt2-M"></span> in the MLP and <span data-value="ch08-gpt2-n2"></span> in its two norms, <span data-value="ch08-gpt2-block"></span> in all, so the <span data-value="ch08-gpt2-L"></span> blocks hold <span data-value="ch08-gpt2-blocks"></span>. The final norm adds <span data-value="ch08-gpt2-nf"></span>, and the output table adds nothing because it is tied. The total is <span data-value="ch08-gpt2-total"></span>.</p>
+          <p>LLaMA 7B, with <span class="tex">V = </span><span data-value="ch08-llama-V"></span>, <span class="tex">d = </span><span data-value="ch08-llama-d"></span>, <span class="tex">L = </span><span data-value="ch08-llama-L"></span>, <span class="tex">f = </span><span data-value="ch08-llama-f"></span>, RMSNorm, no biases and untied tables: one block has <span data-value="ch08-llama-A"></span> numbers in attention, <span data-value="ch08-llama-M"></span> in the MLP and <span data-value="ch08-llama-n2"></span> in the norms, <span data-value="ch08-llama-block"></span> in all, so the blocks hold <span data-value="ch08-llama-blocks"></span>. Add the final norm (<span data-value="ch08-llama-nf"></span>) and two tables of <span data-value="ch08-llama-tok"></span> each, and the total is <span data-value="ch08-llama-total"></span>.</p>
+          <p>Where the settings come from. GPT-2 small: the report gives 12 layers and a width of 768 in its Table 2 and calls the model “117M” there, and it gives the vocabulary (50,257) and the context (1,024) in its text. OpenAI’s model card lists the released model as 124 million. The 12 heads are in the released <code>hparams.json</code>, and the released <code>src/model.py</code> has the 4d-wide MLP with GELU, the learned positions, the biases, the final norm and the output table that is the token table again. Counting that shape with the formulas gives <span data-value="ch08-gpt2-total"></span>, the number we use. LLaMA 7B: Table 2 of the LLaMA paper gives the width, the 32 heads and the 32 layers, and lists “6.7B”. The paper gives the hidden width as “2/3 · 4d”, about <span data-value="ch08-llama-23"></span>. Meta’s released code rounds this up to the next multiple of 256, which gives <span data-value="ch08-llama-f"></span>, and has no biases and a separate output layer. The first LLaMA paper does not give the vocabulary size. Llama 2 says that it uses the same tokenizer as Llama 1, with a vocabulary of 32k tokens (section 2.2), and Meta’s llama-models code lists 32,000. With one key/value head for each query head the count is <span data-value="ch08-llama-total"></span>, which fits the paper’s 6.7B.</p>
+          <p>The demo model, with <span class="tex">h = </span><span data-value="ch08-h"></span> and <span class="tex">h_{kv} = </span><span data-value="ch08-hkv"></span>, has <span data-value="ch08-demo-total"></span> numbers, and the engine’s own count of its tensors is <span data-value="ch08-demo-engine"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch08-h-compare" lang="en">2017 against GPT-2 against modern</h2>
+      <div data-i18n="ch08-compare" lang="en">
+        <p>The transformer of Vaswani et al. (2017) was built for translation, with an encoder that reads the source text and a decoder that writes the translation. Language models like those behind chatbots use only the decoder side, and the designs have changed in small steps since. The engine of this site has three presets, one for each step. Each is a set of choices for the parts you met in the earlier chapters, and the table below is read straight from them.</p>
+        <p>The first preset is the decoder side of the 2017 paper. GPT-2 (Radford et al., 2019) dropped the encoder and made a few changes. It moved the layer normalization to the input of each sub-block, which is pre-norm, and added a norm after the last block. It also made the vocabulary 50,257 tokens and the context 1,024. Its released code uses GELU, a table of learned positions and a tied output table. The third preset is a Llama-style model, like our demo model. The LLaMA paper (Touvron et al., 2023, LLaMA) uses pre-norm with RMSNorm, SwiGLU, and RoPE instead of a position table, and the code released with it has no biases. Our modern preset also shares keys and values in groups (<a data-chapter="ch04">Chapter 4</a>). That came later than LLaMA: the 7B model of the LLaMA paper has a key and a value head for every query head, and the larger Llama 2 models, 34B and 70B, use grouped-query attention (Touvron et al., 2023, Llama 2).</p>
+      </div>
+      <div class="widget" data-widget="ch08-compare"></div>
+      <div data-i18n="ch08-compare-after" lang="en">
+        <p>Read the table by columns and you see the three designs. Read it by rows and you see which of the earlier chapters each choice belongs to. A marked cell differs from the column to its left. Every row is a choice, not a law, and the evidence behind the choices differs in strength. The chapter for each row gives it, for example the move from ReLU to GELU to SwiGLU in <a data-chapter="ch06">Chapter 6</a>, with its limits.</p>
+        <p>What stayed the same since 2017 is the larger picture: embeddings, a stack of blocks that each have attention and an MLP, residual additions, and a final step that turns vectors into a probability for every token. Everything in the table is a choice inside that picture. Real models differ in details that neither the table nor the engine models, so treat the three columns as three typical designs rather than exact copies of any named model.</p>
+      </div>
+      <details class="math-details">
+        <summary data-i18n="ch08-md1-sum" lang="en">Math details: the whole forward pass, written once</summary>
+        <div data-i18n="ch08-md1" lang="en">
+          <p>Take a text of <span class="tex">T</span> token ids, each a whole number from 0 to <span class="tex">V-1</span>. In the engine there is also a batch dimension of size <span class="tex">B</span> in front of every shape; here <span class="tex">B = 1</span>, so it is left out of the formulas. The shape of each result is on the right.</p>
+          <div class="tex display">\mathrm{ids} = (i_0, \ldots, i_{T-1}) \qquad [T]</div>
+          <div class="tex display">X^{(0)} = E[\mathrm{ids}] \;(+\,P) \qquad [T, d]</div>
+          <p>Here <span class="tex">E</span> is the embedding table and <span class="tex">P</span> the position table, which only models with learned or sinusoidal positions add (RoPE works inside attention). The 2017 design also multiplies the embedding by <span class="tex">\sqrt{d}</span> (Vaswani et al., 2017, section 3.4). Then, for each block <span class="tex">l = 0, \ldots, L-1</span>:</p>
+          <div class="tex display">Y^{(l)} = X^{(l)} + \mathrm{Attn}_{l}\left(\mathrm{Norm}_{l,1}(X^{(l)})\right) \qquad [T, d]</div>
+          <div class="tex display">X^{(l+1)} = Y^{(l)} + \mathrm{MLP}_{l}\left(\mathrm{Norm}_{l,2}(Y^{(l)})\right) \qquad [T, d]</div>
+          <p>Inside attention the shapes are <span class="tex">[T, d] \to [T, d]</span> for queries and <span class="tex">[T, d_{kv}]</span> for keys and values, then <span class="tex">[h, T, d/h]</span> for the queries, <span class="tex">[h_{kv}, T, d/h]</span> for keys and values (copied to the <span class="tex">h</span> query heads that share them), scores <span class="tex">[h, T, T]</span> and back to <span class="tex">[T, d]</span>. Inside the MLP they are <span class="tex">[T, d] \to [T, f] \to [T, d]</span>. After the last block:</p>
+          <div class="tex display">H = \mathrm{Norm}_{f}\left(X^{(L)}\right) \qquad [T, d]</div>
+          <div class="tex display">Z = H\,W_U \qquad [T, d]\,[d, V] \to [T, V]</div>
+          <div class="tex display">\Pi = \mathrm{softmax}(Z) \;\text{ in each row} \qquad [T, V]</div>
+          <p>Row <span class="tex">t</span> of <span class="tex">\Pi</span> is the model’s probability for token <span class="tex">t+1</span>, given tokens <span class="tex">0, \ldots, t</span>. In a post-norm model there is no <span class="tex">\mathrm{Norm}_{f}</span>, and each block ends with a norm: <span class="tex">Y = \mathrm{Norm}_{l,1}(X + \mathrm{Attn}(X))</span> and <span class="tex">X' = \mathrm{Norm}_{l,2}(Y + \mathrm{MLP}(Y))</span>. With tied tables <span class="tex">W_U = E^{\top}</span>.</p>
+          <p>For the running example, <span class="tex">T = </span><span data-value="ch08-T"></span>, <span class="tex">d = </span><span data-value="ch08-d"></span>, <span class="tex">V = </span><span data-value="ch08-V"></span> and <span class="tex">L = </span><span data-value="ch08-L"></span>, so the shapes are [<span data-value="ch08-T"></span>] → [<span data-value="ch08-T"></span>, <span data-value="ch08-d"></span>] → … → [<span data-value="ch08-T"></span>, <span data-value="ch08-d"></span>] → [<span data-value="ch08-T"></span>, <span data-value="ch08-V"></span>]. The engine’s recording of this run ends with a probability table of shape <span data-value="ch08-shape-probs"></span>.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="ch08-h-try" lang="en">Try it</h2>
+      <div data-i18n="ch08-try" lang="en">
+        <ul>
+          <li>In the architecture picture, press “Next” all the way to the end. At which step does the vector first change its width? Where does a block’s own shape stay the same?</li>
+          <li>Tap the attention box of block 0 and look at the operations inside it. Then tap the MLP box. Which has more?</li>
+          <li>In the output widget, choose the second token in the list and compare its logit with the first. Then switch to “The girl” and see how flat the probabilities are.</li>
+          <li>In the parameter counter, press the GPT-2 and LLaMA buttons, then switch off “Tied embeddings” for GPT-2. How many numbers does the output table add?</li>
+          <li>Start from the demo model and double the width. Do the blocks or the tables grow more?</li>
+          <li>In the table, find a cell with a mark and follow its link to the chapter that explains it.</li>
+          <li>To see every number of a tiny model, open the <a data-chapter="toy">toy step-through</a>. It is the same architecture with only <span data-value="ch08-toy-total"></span> numbers. A playground with a bigger model is coming soon.</li>
+        </ul>
+      </div>
+
+      <h2 data-i18n="ch08-h-sources" lang="en">Sources</h2>
+      <div data-i18n="ch08-sources" lang="en">
+        <ol class="sources">
+          <li><a href="https://arxiv.org/abs/1706.03762">Vaswani, Shazeer, Parmar et al. (2017). Attention Is All You Need. NeurIPS. arXiv:1706.03762.</a> The original design: post-norm, sinusoidal positions, ReLU, and the shared embedding and output matrix (section 3.4).</li>
+          <li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford, Wu, Child et al. (2019). Language Models are Unsupervised Multitask Learners. OpenAI technical report.</a> GPT-2: Table 2 (layers, width, “117M”), the changes to the architecture (section 2.3), vocabulary and context.</li>
+          <li><a href="https://github.com/openai/gpt-2/blob/master/model_card.md">OpenAI (2019). GPT-2 model card.</a> The released sizes: 124 million, 355 million, 774 million, 1.5 billion.</li>
+          <li><a href="https://github.com/openai/gpt-2/blob/master/src/model.py">OpenAI. GPT-2 released code, <code>src/model.py</code>.</a> GELU, learned positions, a tied output table and the final norm. The released <code>hparams.json</code> of the 124M model gives 12 heads.</li>
+          <li><a href="https://arxiv.org/abs/2302.13971">Touvron, Lavril, Izacard et al. (2023, LLaMA). LLaMA: Open and Efficient Foundation Language Models. arXiv:2302.13971.</a> Table 2 (width, heads, layers, “6.7B”) and section 2.2 (pre-norm with RMSNorm, SwiGLU with 2/3 · 4d, RoPE).</li>
+          <li><a href="https://github.com/meta-llama/llama/blob/llama_v1/llama/model.py">Meta. Code of the first LLaMA, branch <code>llama_v1</code>, <code>llama/model.py</code>.</a> The hidden width rounded up to a multiple of 256, no biases, and a separate output layer.</li>
+          <li><a href="https://arxiv.org/abs/2307.09288">Touvron, Martin, Stone et al. (2023, Llama 2). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv:2307.09288.</a> Grouped-query attention in the larger models, and the tokenizer of Llama 1 with 32k tokens (section 2.2).</li>
+          <li><a href="https://github.com/meta-llama/llama-models/blob/main/models/sku_list.py">Meta. <code>llama-models</code>, <code>models/sku_list.py</code>.</a> The constant <code>LLAMA2_VOCAB_SIZE = 32000</code>.</li>
+        </ol>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

@@ -387,7 +387,7 @@ The build stays within these limits:
     - width 64, 3 layers, 4.6 steps/s: 120 s (step 555), 1.78 at 300 s.
     - width 96, 2 layers, 3.4 steps/s: 135 s (step 461), 1.82 at 300 s.
   - **Browser:** the engine runs in a Chrome module Web Worker (`node tools/bench-browser.mjs`), at 6.5 steps/s for width 64 with 2 layers while the sweep was running, the same as Node.
-  - **Presets** (`docs/assets/js/worker/presets.js`): small (width 32, 2 layers), medium (width 48, 2 layers, the default) and large (width 64, 3 layers).
+  - **Presets** (`docs/assets/js/worker/presets.js`): small (width 32, 2 layers; the default since 1 Dec, safe on any phone, with the speed test suggesting larger sizes), medium (width 48, 2 layers) and large (width 64, 3 layers).
   - **Slow test:** `npm run test:slow` passed; medium reached validation 1.991 at 56 s (600 steps).
 - **30 Nov 2026, M0 reviews.** The engine passed an independent review and a delta re-review: its fixes are in, and scalar-loop reference tests now catch wrong forward math (five mutations the first suite missed now fail). The page checker had an independent review: 2 blocking and 6 important false passes, fixed, then a delta re-review.
 - **30 Nov 2026, M1 live.** Home, chapter 1 and chapter 2 were fact-checked against the papers and the corrections applied.
@@ -403,3 +403,9 @@ The build stays within these limits:
   - **In progress:** chapters 7 and 8, and the tiny GPT playground (M3).
   - **Process per chapter:** a writer agent, then a fact-check against the papers, then fixes. The coordinator adds the chapter to `READY` in `docs/assets/js/ui/chapters.js`, verifies in a clean clone, pushes, and runs the live check.
   - **New shared conventions:** `<a data-chapter>` cross-references (DEVELOPMENT.md §8); overflowing scroll boxes are touch-sized; subscripts are at least 13 px.
+- **1 Dec 2026, chapters 3–7 live.**
+  - Commit `c918e4e`, verified in a clean clone: 275/275 tests and 162/162 checker rows (9 pages).
+  - Pages built `c918e4e`, and the live check passed 162/162.
+  - Chapter 8 is written; its fact-check is in progress.
+  - The 2017 preset now ties its embeddings, as in Vaswani §3.4.
+  - The graph view numbers blocks from 0, matching chapters 3, 4 and 7.

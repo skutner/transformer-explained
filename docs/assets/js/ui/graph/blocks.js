@@ -42,6 +42,8 @@ export function groupBlocks(tape, { attention = 'merged' } = {}) {
     const first = segs[0];
     const m = /^block(\d+)$/.exec(first);
     if (node.op === 'crossEntropy') { place(node, 'loss', 'loss', null, 'forward'); continue; }
+    // A forward-only tape may end in a bare softmax over the logits (next-token probabilities).
+    if (node.op === 'softmax' && !node.path) { place(node, 'softmax', 'softmax', null, 'forward'); continue; }
     if (node.op === 'input' && first === 'wte') { place(node, 'tokens', 'tokens', null, 'token'); continue; }
     if (first === 'wte' || first === 'wpe') { place(node, 'embedding', 'embedding', null, 'embed'); continue; }
     if (first === 'lm_head') { place(node, 'unembedding', 'unembedding', null, 'embed'); continue; }
@@ -126,7 +128,7 @@ export function groupBlocks(tape, { attention = 'merged' } = {}) {
 function blockLabel(kind) {
   return {
     tokens: 'Tokens', embedding: 'Embedding', norm: 'Norm', attention: 'Attention', mlp: 'MLP', residual: 'Add',
-    'final-norm': 'Final norm', unembedding: 'Unembedding', loss: 'Softmax + loss', other: 'Other',
+    'final-norm': 'Final norm', unembedding: 'Unembedding', loss: 'Softmax + loss', softmax: 'Softmax', other: 'Other',
     'attn-q': 'Query', 'attn-k': 'Key', 'attn-v': 'Value', 'attn-scores': 'Scores', 'attn-softmax': 'Softmax',
     'attn-mix': 'Mix values', 'attn-out': 'Output',
   }[kind] || kind;

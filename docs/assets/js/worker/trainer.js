@@ -59,10 +59,15 @@ export class Trainer {
     this.model.zeroGrad();
     const loss = this.model.loss(x, y, o.batch, o.contextLength);
     loss.backward();
+    const lossValue = loss.item();
     const gradNorm = clipGradNorm(this.model.parameters(), o.clip);
+    // A run that blew up (NaN or Infinity) must not poison the weights: skip the update and say so.
+    if (!Number.isFinite(lossValue) || !Number.isFinite(gradNorm)) {
+      return { step: this.stepCount, loss: lossValue, lr, gradNorm, ms: now() - t0, diverged: true };
+    }
     this.optimizer.step(this.model.parameters());
     this.stepCount++;
-    return { step: this.stepCount, loss: loss.item(), lr, gradNorm, ms: now() - t0 };
+    return { step: this.stepCount, loss: lossValue, lr, gradNorm, ms: now() - t0 };
   }
 
   /** Mean cross-entropy (nats per token) on the fixed validation batches. */

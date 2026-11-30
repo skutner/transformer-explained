@@ -199,7 +199,8 @@ export const ARCH = {
   // The decoder side of Vaswani et al. 2017 ("Attention is all you need").
   original2017: {
     norm: 'layernorm', normPlacement: 'post', positions: 'sinusoidal', mlp: 'relu',
-    nKVHeads: null, bias: true, tieEmbeddings: false,
+    nKVHeads: null, bias: true,
+    tieEmbeddings: true, // section 3.4: one weight matrix is shared by the embedding and the pre-softmax output
     embedScale: 'sqrt', // section 3.4 of the paper: token embeddings are multiplied by sqrt(dModel)
   },
   // GPT-2: pre-norm, learned positions, GELU, tied input/output embeddings.

@@ -13,7 +13,8 @@ export const SIZE_PRESETS = {
   large:  { dModel: 64, nLayers: 3, nHeads: 4, contextLength: 64, batch: 16, lr: 3e-3, minLr: 3e-4, warmupSteps: 50, totalSteps: 3000, stepsToTarget: 600 },
 };
 
-export const DEFAULT_SIZE = 'medium';
+// The playground starts small (safe on any phone); its speed test suggests a larger size when the device is fast.
+export const DEFAULT_SIZE = 'small';
 export const SIZE_ORDER = ['small', 'medium', 'large'];
 
 /** Pick the largest preset whose estimated time to the target fits the budget. */
