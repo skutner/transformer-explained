@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-page="exception.html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Uncaught exception</title>
+  <link rel="stylesheet" href="shell.css">
+
+  <script type="module" src="shell.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <h1>Uncaught exception</h1>
+    <p>The cat sat on the mat. This is a fixture page for the checker.</p>
+    <script>setTimeout(() => { throw new Error("fixture uncaught exception"); }, 50);</script>
+  </main>
+</body>
+</html>

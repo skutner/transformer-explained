@@ -1,0 +1,171 @@
+/* Reset, typography, links, code, tables, math. Mobile first. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  /* 17 px on phones (the iOS body size); fluid up to 18 px on desktop */
+  font-size: 17px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--topbar-h) + var(--safe-top) + 1rem);
+  background: var(--bg);
+}
+@media (min-width: 700px) {
+  html { font-size: clamp(17px, 16px + 0.15vw, 18px); }
+}
+/* On iOS (and other touch devices that support it) the system body size follows the Text Size setting.
+   This comes after the fluid size above so that it wins on touch screens below the desktop layout, including a phone held sideways
+   and an iPad. macOS Safari would give 13 px here, so it is limited to touch devices narrower than 1100 px. */
+@media (pointer: coarse) and (max-width: 1099px) {
+  @supports (font: -apple-system-body) {
+    html { font: -apple-system-body; }
+  }
+}
+@media (min-width: 1100px) {
+  html { scroll-padding-top: 1.5rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: var(--leading);
+  font-kerning: normal;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* The page itself never scrolls sideways; wide content scrolls inside .scroll-x */
+  overflow-x: clip;
+}
+html.has-overlay { overflow: hidden; }
+
+[hidden] { display: none !important; }
+
+img, svg, canvas, video { max-width: 100%; }
+svg, canvas { display: block; }
+
+h1, h2, h3, h4 {
+  font-weight: 650;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+h1 { font-size: var(--step-4); letter-spacing: -0.022em; font-weight: 700; }
+h2 { font-size: var(--step-3); }
+h3 { font-size: var(--step-2); }
+h4 { font-size: var(--step-1); }
+
+p, li { text-wrap: pretty; }
+strong, b { font-weight: 650; }
+small { font-size: var(--step--1); }
+
+a {
+  color: var(--accent);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+a:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+
+/* Visible focus ring everywhere (keyboard); one accent color */
+:focus { outline: none; }
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+
+code, kbd, samp, pre { font-family: var(--font-mono); font-size: 0.9em; }
+code {
+  background: var(--surface-2);
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-s);
+}
+pre {
+  background: var(--surface-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  line-height: 1.5;
+}
+pre code { background: none; padding: 0; }
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.45em;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-s);
+  font-size: 0.82em;
+  line-height: 1.5;
+}
+
+hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
+
+blockquote {
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  border-left: 3px solid var(--border-strong);
+  color: var(--ink-2);
+}
+
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 0.4em 0.7em; text-align: left; border-bottom: 1px solid var(--border); }
+th { font-weight: 650; color: var(--ink-2); font-size: var(--step--1); }
+
+/* Math: MathML rendered by tex2mathml.js */
+math { font-family: var(--font-math); font-size: 1.08em; }
+.tex { color: var(--ink); }
+.tex.display {
+  display: block;
+  margin: var(--space-3) 0;
+  padding: var(--space-2) 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+.tex.display math { display: block math; }
+.tex-fallback { font-family: var(--font-mono); white-space: pre-wrap; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  top: calc(var(--safe-top) + 0.5rem);
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--focus);
+  border-radius: var(--radius);
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

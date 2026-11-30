@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en" data-root="../" data-page="dev-components">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Component gallery (development only)</title>
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <style>
+    /* Gallery only */
+    .gal-ramp { height: 1.4rem; border-radius: var(--radius-s); border: 1px solid var(--border); }
+    .gal-ramp.seq { background: linear-gradient(in oklab to right, var(--seq-0), var(--seq-1), var(--seq-2), var(--seq-3), var(--seq-4), var(--seq-5), var(--seq-6)); }
+    .gal-ramp.div { background: linear-gradient(in oklab to right, var(--div-0), var(--div-1), var(--div-2), var(--div-3), var(--div-4), var(--div-5), var(--div-6)); }
+    .gal-ramp-label { font-size: var(--step--1); color: var(--ink-2); margin: var(--space-3) 0 0.3rem; }
+    .gal-term { text-decoration: underline dotted; text-underline-offset: 0.2em; cursor: help; }
+    .gal-matrix { border-collapse: collapse; min-width: 58rem; font-family: var(--font-mono); font-size: 0.8rem; }
+    .gal-matrix td, .gal-matrix th { padding: 0.35em 0.6em; text-align: right; border-bottom: 1px solid var(--grid); }
+    .gal-info { font-size: var(--step--1); color: var(--ink-2); }
+    .gal-out { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--ink-2); min-height: 1.5em; }
+  </style>
+  <script type="module" src="../assets/js/ui/page.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <article class="chapter">
+      <h1 data-i18n="gal-h1" lang="en">Component gallery</h1>
+      <h1 data-i18n="gal-h1" lang="ro">Galeria de componente</h1>
+      <div class="lead" data-i18n="gal-lead" lang="en"><p>Every shell piece and every reusable component on one page, for checking at all sizes. This page is never linked from the site.</p></div>
+      <div class="lead" data-i18n="gal-lead" lang="ro"><p>Fiecare piesă a structurii și fiecare componentă reutilizabilă pe o singură pagină, pentru verificare la toate dimensiunile. Această pagină nu este legată niciodată din site.</p></div>
+      <p class="gal-info" id="gal-info"></p>
+
+      <h2 data-i18n="gal-prose-h" lang="en">Long prose and the outline</h2>
+      <h2 data-i18n="gal-prose-h" lang="ro">Proză lungă și cuprinsul paginii</h2>
+
+      <div data-i18n="gal-prose-1" lang="en">
+        <p>The cat sat on the mat. To a language model this sentence is not letters or words but a list of numbers, one for each piece. The model reads the list from left to right and, at every position, guesses what comes next.</p>
+        <p>That guess is a list of probabilities, one for every piece the model knows. After “The cat sat on the” the piece “mat” gets a high probability, “moon” a very low one. Training means nudging the model until the high probabilities land on the pieces that really follow in text written by people.</p>
+      </div>
+      <div data-i18n="gal-prose-1" lang="ro">
+        <p>Pisica stă pe covor. Pentru un model de limbaj această propoziție nu sunt litere sau cuvinte, ci o listă de numere, câte unul pentru fiecare bucată. Modelul citește lista de la stânga la dreapta și, la fiecare poziție, ghicește ce urmează.</p>
+        <p>Acel ghici este o listă de probabilități, câte una pentru fiecare bucată pe care o cunoaște modelul. După „Pisica stă pe” bucata „covor” primește o probabilitate mare, iar „lună” una foarte mică. Antrenarea înseamnă să împingi modelul până când probabilitățile mari cad pe bucățile care chiar urmează în textele scrise de oameni.</p>
+      </div>
+
+      <h3 data-i18n="gal-prose-h3a" lang="en">Why the picture needs a long column</h3>
+      <h3 data-i18n="gal-prose-h3a" lang="ro">De ce imaginea are nevoie de o coloană lungă</h3>
+      <div data-i18n="gal-prose-2" lang="en">
+        <p>A reading column of about 70 characters is the most comfortable for long text: the eye finds the start of the next line without effort. Widgets and diagrams are wider than the text on a large screen, because a picture of a matrix is not read from line to line.</p>
+        <p>On a phone the column is the whole width of the screen, with margins that keep clear of the rounded corners and the camera cutout. The body text is 17 points, the size iOS calls “body”, and it follows the text size the reader chose in Settings.</p>
+        <ul><li>Short sentences travel well.</li><li>Every term is explained the first time it appears.</li><li>Numbers come from real code, never typed by hand.</li></ul>
+      </div>
+      <div data-i18n="gal-prose-2" lang="ro">
+        <p>O coloană de citit de circa 70 de caractere este cea mai comodă pentru texte lungi: ochiul găsește fără efort începutul rândului următor. Elementele interactive și diagramele sunt mai late decât textul pe un ecran mare, pentru că o imagine a unei matrice nu se citește de la rând la rând.</p>
+        <p>Pe telefon coloana este lățimea întreagă a ecranului, cu margini care ocolesc colțurile rotunjite și decupajul camerei. Textul are 17 puncte, mărimea pe care iOS o numește „body”, și urmează mărimea textului aleasă de cititor în Setări.</p>
+        <ul><li>Propozițiile scurte călătoresc bine.</li><li>Fiecare termen este explicat prima dată când apare.</li><li>Numerele vin din cod real, niciodată scrise de mână.</li></ul>
+      </div>
+
+      <h3 data-i18n="gal-prose-h3b" lang="en">A second small heading</h3>
+      <h3 data-i18n="gal-prose-h3b" lang="ro">Încă un subtitlu mic</h3>
+      <div data-i18n="gal-prose-3" lang="en">
+        <p>Scroll this page and watch the “On this page” list: the section you are reading is highlighted. It appears at the right on screens at least 1,400 pixels wide, and under the current chapter in the menu on smaller screens. On a phone the top bar slides away as you scroll down and comes back as soon as you scroll up, so it never takes space from the text.</p>
+        <p>Links look like <a href="#gal-prose-h-links">this one</a>, a color used for nothing else on the site, with an underline so that color is never the only cue. Keyboard focus draws a clear ring around whatever is active.</p>
+      </div>
+      <div data-i18n="gal-prose-3" lang="ro">
+        <p>Derulează această pagină și urmărește lista „Pe această pagină”: secțiunea pe care o citești este evidențiată. Apare în dreapta pe ecrane late de cel puțin 1.400 de pixeli, iar pe ecrane mai mici sub capitolul curent din meniu. Pe telefon bara de sus dispare când derulezi în jos și revine imediat ce derulezi în sus, așa că nu ocupă niciodată loc din text.</p>
+        <p>Legăturile arată ca <a href="#gal-prose-h-links">aceasta</a>, o culoare folosită doar pentru ele, cu subliniere, ca să nu fie culoarea singurul indiciu. Focalizarea de la tastatură desenează un inel clar în jurul elementului activ.</p>
+      </div>
+
+      <h2 id="gal-prose-h-links" data-i18n="gal-math-h" lang="en">Math details</h2>
+      <h2 id="gal-prose-h-links-ro" data-i18n="gal-math-h" lang="ro">Detalii matematice</h2>
+      <div data-i18n="gal-math-intro" lang="en"><p>The box below is closed by default, so the story reads straight through. Open it for the exact formula. The equation scrolls inside its own box if it is wider than the screen.</p></div>
+      <div data-i18n="gal-math-intro" lang="ro"><p>Caseta de mai jos este închisă implicit, ca povestea să se citească dintr-o suflare. Deschide-o pentru formula exactă. Ecuația se derulează în propria casetă dacă este mai lată decât ecranul.</p></div>
+      <details class="math-details">
+        <summary><span data-i18n="gal-md-sum" lang="en">Math details: scaled dot-product attention</span><span data-i18n="gal-md-sum" lang="ro">Detalii matematice: atenția prin produs scalar scalat</span></summary>
+        <div data-i18n="gal-md-body" lang="en">
+          <p>For queries <span class="tex">Q</span>, keys <span class="tex">K</span> and values <span class="tex">V</span>, each with <span class="tex">d_k</span> columns, the output is:</p>
+          <div class="tex display">\mathrm{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V</div>
+          <p>Dividing by <span class="tex">\sqrt{d_k}</span> keeps the scores from growing with the width. A worked example with <span class="tex">d_k = 4</span>:</p>
+          <div class="tex display">\begin{bmatrix} 1 &amp; 0 \\ 0 &amp; 1 \end{bmatrix} \cdot \begin{bmatrix} 0.5 \\ -1.25 \end{bmatrix} = \begin{bmatrix} 0.5 \\ -1.25 \end{bmatrix}, \quad \sum_{i=1}^{n} \alpha_i = 1</div>
+        </div>
+        <div data-i18n="gal-md-body" lang="ro">
+          <p>Pentru interogările <span class="tex">Q</span>, cheile <span class="tex">K</span> și valorile <span class="tex">V</span>, fiecare cu <span class="tex">d_k</span> coloane, rezultatul este:</p>
+          <div class="tex display">\mathrm{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V</div>
+          <p>Împărțirea la <span class="tex">\sqrt{d_k}</span> ferește scorurile să crească odată cu lățimea.</p>
+        </div>
+      </details>
+
+      <h2 data-i18n="gal-viz-h" lang="en">Heatmaps</h2>
+      <h2 data-i18n="gal-viz-h" lang="ro">Hărți de căldură</h2>
+      <div class="widget" data-widget="gal-heatmaps">
+        <div class="widget-grid two">
+          <div><h3 class="widget-title" id="gal-hm1-title"></h3><div id="gal-hm1"></div><p class="widget-caption" id="gal-hm1-cap"></p></div>
+          <div><h3 class="widget-title" id="gal-hm2-title"></h3><div id="gal-hm2"></div><p class="widget-caption" id="gal-hm2-cap"></p></div>
+        </div>
+      </div>
+      <div class="widget" data-widget="gal-heatmap-big">
+        <h3 class="widget-title" id="gal-hm3-title"></h3><div id="gal-hm3"></div><p class="widget-caption" id="gal-hm3-cap"></p>
+      </div>
+
+      <h2 data-i18n="gal-plot-h" lang="en">Line plot</h2>
+      <h2 data-i18n="gal-plot-h" lang="ro">Grafic cu linii</h2>
+      <div class="widget" data-widget="gal-plot">
+        <h3 class="widget-title" id="gal-plot-title"></h3>
+        <div id="gal-plot"></div>
+        <div class="widget-row" id="gal-plot-btns" style="margin-top: var(--space-3)"></div>
+      </div>
+
+      <h2 data-i18n="gal-ctl-h" lang="en">Controls</h2>
+      <h2 data-i18n="gal-ctl-h" lang="ro">Controale</h2>
+      <div class="widget" data-widget="gal-controls">
+        <h3 class="widget-title" id="gal-ctl-title"></h3>
+        <div class="widget-controls" id="gal-ctl"></div>
+        <div class="widget-row" id="gal-ctl-btns" style="margin-top: var(--space-4)"></div>
+        <p class="gal-out" id="gal-ctl-out" aria-live="polite"></p>
+      </div>
+
+      <h2 data-i18n="gal-tip-h" lang="en">Tooltip and detail panel</h2>
+      <h2 data-i18n="gal-tip-h" lang="ro">Tooltip și panou de detalii</h2>
+      <div class="widget" data-widget="gal-tooltip">
+        <h3 class="widget-title" id="gal-tip-title"></h3>
+        <p id="gal-tip-text"></p>
+        <div class="widget-row" id="gal-tip-row"></div>
+      </div>
+
+      <h2 data-i18n="gal-wide-h" lang="en">Wide content</h2>
+      <h2 data-i18n="gal-wide-h" lang="ro">Conținut lat</h2>
+      <div class="widget" data-widget="gal-wide">
+        <h3 class="widget-title" id="gal-scroll-title"></h3>
+        <div class="scroll-x" id="gal-scroll"></div>
+        <p class="widget-caption" id="gal-scroll-cap"></p>
+      </div>
+
+      <h2 data-i18n="gal-diag-h" lang="en">Diagram with every semantic color</h2>
+      <h2 data-i18n="gal-diag-h" lang="ro">Diagramă cu toate culorile semantice</h2>
+      <div class="widget" data-widget="gal-diagram">
+        <h3 class="widget-title" id="gal-diag-title"></h3>
+        <div id="gal-diagram"></div>
+        <p class="widget-caption" id="gal-diag-cap"></p>
+      </div>
+      <div class="widget" data-widget="gal-roles">
+        <h3 class="widget-title" id="gal-roles-title"></h3>
+        <ul class="chips" id="gal-chips"></ul>
+        <p class="gal-ramp-label" id="gal-ramp-seq-l"></p><div class="gal-ramp seq"></div>
+        <p class="gal-ramp-label" id="gal-ramp-div-l"></p><div class="gal-ramp div"></div>
+      </div>
+    </article>
+  </main>
+
+  <script type="module">
+    import { Heatmap } from '../assets/js/ui/heatmap.js';
+    import { LinePlot } from '../assets/js/ui/plot.js';
+    import { slider, toggle, segmented, button } from '../assets/js/ui/controls.js';
+    import { attachTooltip } from '../assets/js/ui/tooltip.js';
+    import { openDetail } from '../assets/js/ui/detail-panel.js';
+    import { registerShortcut } from '../assets/js/ui/shortcuts.js';
+    import { h, onResize } from '../assets/js/ui/util.js';
+    import { svg, box, arrow, stream, label, g, circle, dot, line, rect } from '../assets/js/ui/svg.js';
+    import { t, getLang, onLangChange } from '../assets/js/ui/i18n.js';
+    import { renderTex } from '../assets/js/ui/page.js';
+    import gal from '../assets/js/i18n/gallery.js';
+
+    const $ = (id) => document.getElementById(id);
+    const tr = (k, v) => t(gal, k, v);
+
+    // Deterministic data (seeded), so screenshots are repeatable
+    function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
+    const rand = rng(7);
+    const normal = () => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
+
+    const N = 6;
+    const scores = Array.from({ length: N * N }, () => normal() * 1.4);
+    const maskedScores = scores.map((v, i) => (Math.floor(i % N) > Math.floor(i / N) ? -Infinity : v));
+    const attn = (() => {
+      const out = new Float64Array(N * N);
+      for (let r = 0; r < N; r++) {
+        const row = maskedScores.slice(r * N, r * N + N);
+        const mx = Math.max(...row.filter(Number.isFinite));
+        const e = row.map((v) => (Number.isFinite(v) ? Math.exp(v - mx) : 0));
+        const s = e.reduce((a, b) => a + b, 0);
+        e.forEach((v, c) => { out[r * N + c] = v / s; });
+      }
+      return out;
+    })();
+    const big = Float64Array.from({ length: 256 }, (_, i) => { const r = Math.floor(i / 16), c = i % 16; return Math.exp(-((r - c) ** 2) / 18) * (0.6 + 0.4 * Math.sin(r * 0.9 + c * 0.4)) + rand() * 0.12; });
+
+    let heatmaps = [];
+    let plot = null, timer = null, step = 0, paused = false, plotBtn = null;
+    let numbersOn = true;
+
+    function renderStatic() {
+      $('gal-info').textContent = tr('gal-info', { layout: document.documentElement.dataset.layout, w: window.innerWidth, lang: getLang() });
+      const toks = tr('gal-tokens').split('|');
+      const tokens = toks.length === 6 ? toks : ['The', 'cat', 'sat', 'on', 'the', 'mat'];
+      heatmaps.forEach((hm) => hm.destroy());
+      heatmaps = [];
+      for (const id of ['gal-hm1', 'gal-hm2', 'gal-hm3']) $(id).replaceChildren();
+      $('gal-hm1-title').textContent = tr('gal-hm-attn-title'); $('gal-hm1-cap').textContent = tr('gal-hm-attn-cap');
+      $('gal-hm2-title').textContent = tr('gal-hm-score-title'); $('gal-hm2-cap').textContent = tr('gal-hm-score-cap');
+      $('gal-hm3-title').textContent = tr('gal-hm-big-title'); $('gal-hm3-cap').textContent = tr('gal-hm-big-cap');
+      const en = ['The', 'cat', 'sat', 'on', 'the', 'mat'];
+      const hm1 = new Heatmap($('gal-hm1'), { rows: N, cols: N, values: attn, rowLabels: en, colLabels: en, min: 0, max: 1, showNumbers: numbersOn, ariaLabel: tr('gal-hm-attn-title') });
+      const hm2 = new Heatmap($('gal-hm2'), { rows: N, cols: N, values: maskedScores, rowLabels: en, colLabels: en, diverging: true, showNumbers: true, ariaLabel: tr('gal-hm-score-title') });
+      const hm3 = new Heatmap($('gal-hm3'), { rows: 16, cols: 16, values: big, minCell: 22, maxCell: 40, ariaLabel: tr('gal-hm-big-title') });
+      heatmaps.push(hm1, hm2, hm3);
+      window.__hm1 = hm1;
+
+      $('gal-tip-title').textContent = tr('gal-tip-title');
+      $('gal-scroll-title').textContent = tr('gal-scroll-title');
+      $('gal-scroll-cap').textContent = tr('gal-scroll-cap');
+      $('gal-diag-title').textContent = tr('gal-diagram-title');
+      $('gal-diag-cap').textContent = tr('gal-d-cap');
+      $('gal-roles-title').textContent = tr('gal-roles-title');
+      $('gal-ramp-seq-l').textContent = tr('gal-ramp-seq');
+      $('gal-ramp-div-l').textContent = tr('gal-ramp-div');
+      $('gal-plot-title').textContent = tr('gal-plot-title');
+      $('gal-ctl-title').textContent = tr('gal-controls-title');
+    }
+
+    // ---- line plot with two live series ----
+    function curve(x, off, noise) { return 3.2 * Math.exp(-x / 70) + 0.55 + off * (1 - Math.exp(-x / 120)) + (rand() - 0.5) * noise; }
+    function renderPlot() {
+      clearInterval(timer);
+      plot?.destroy();
+      $('gal-plot').replaceChildren();
+      plot = new LinePlot($('gal-plot'), {
+        series: [{ id: 'train', label: tr('gal-plot-train') }, { id: 'val', label: tr('gal-plot-val') }],
+        xLabel: tr('gal-plot-x'), yLabel: tr('gal-plot-y'), ariaLabel: tr('gal-plot-title'), format: (v) => v.toFixed(2), xFormat: (v) => String(Math.round(v)),
+      });
+      step = 0;
+      for (; step < 120; step++) { plot.push('train', step, curve(step, 0, 0.12)); plot.push('val', step, curve(step, 0.35, 0.05)); }
+      const tick = () => {
+        if (paused) return;
+        plot.push('train', step, curve(step, 0, 0.12));
+        plot.push('val', step, curve(step, 0.35, 0.05));
+        step++;
+        if (step > 600) { plot.clear(); step = 0; }
+      };
+      timer = setInterval(tick, 120);
+      const btns = $('gal-plot-btns');
+      btns.replaceChildren(
+        button({ label: tr(paused ? 'gal-plot-play' : 'gal-plot-pause'), icon: paused ? 'play' : 'pause', onClick: (e) => { paused = !paused; renderPlotButtons(); } }),
+        button({ label: tr('gal-plot-reset'), onClick: () => { plot.clear(); step = 0; } }));
+    }
+    function renderPlotButtons() {
+      const btns = $('gal-plot-btns');
+      btns.firstChild.replaceWith(button({ label: tr(paused ? 'gal-plot-play' : 'gal-plot-pause'), icon: paused ? 'play' : 'pause', onClick: () => { paused = !paused; renderPlotButtons(); } }));
+    }
+
+    // ---- controls ----
+    function renderControls() {
+      const host = $('gal-ctl');
+      let presses = 0;
+      const out = $('gal-ctl-out');
+      const sl = slider({ label: tr('gal-slider'), min: 0.1, max: 2, step: 0.1, value: 0.8, format: (v) => v.toFixed(1), onInput: (v) => { out.textContent = `${tr('gal-slider')}: ${v.toFixed(1)}`; } });
+      const tg = toggle({ label: tr('gal-toggle'), checked: numbersOn, onChange: (v) => { numbersOn = v; heatmaps[0]?.setOptions({ showNumbers: v }); } });
+      const sg = segmented({ label: tr('gal-seg'), options: [{ value: 'relu', label: 'ReLU' }, { value: 'gelu', label: 'GELU' }, { value: 'swiglu', label: 'SwiGLU' }], value: 'gelu', onChange: (v) => { out.textContent = tr('gal-seg-value', { v }); } });
+      host.replaceChildren(sl.el, tg.el, sg.el);
+      const bt = $('gal-ctl-btns');
+      const press = () => { presses++; out.textContent = tr('gal-pressed', { n: presses }); };
+      bt.replaceChildren(
+        button({ label: tr('gal-btn-default'), onClick: press }),
+        button({ label: tr('gal-btn-primary'), variant: 'primary', onClick: press }),
+        button({ label: tr('gal-btn-ghost'), variant: 'ghost', onClick: press }),
+        (() => { const b = button({ label: tr('gal-btn-off') }); b.disabled = true; return b; })());
+    }
+
+    // ---- tooltip + detail panel ----
+    let detachTips = [];
+    function renderTooltips() {
+      detachTips.forEach((d) => d.detach());
+      detachTips = [];
+      $('gal-tip-text').replaceChildren(tr('gal-tip-text') + ' ', h('span', { class: 'gal-term', tabindex: '0', text: tr('gal-tip-term') }));
+      const term = $('gal-tip-text').querySelector('.gal-term');
+      detachTips.push(attachTooltip(term, () => tr('gal-tip-term-def')));
+      const tipBtn = button({ label: tr('gal-tip-button') });
+      detachTips.push(attachTooltip(tipBtn, () => h('div', { class: 'tt' }, h('div', { class: 'tt-value', text: '0.62' }), h('div', { class: 'tt-sub', text: tr('gal-tip-term-def') }))));
+      const open = button({ label: tr('gal-open-detail'), variant: 'primary', onClick: (ev) => {
+        const holder = h('div', {}, h('p', { text: tr('gal-detail-text') }), h('div', { id: 'dp-hm' }));
+        const panel = openDetail({ title: tr('gal-detail-title'), content: holder, opener: ev.currentTarget });
+        const hm = new Heatmap(holder.querySelector('#dp-hm'), { rows: N, cols: N, values: attn, rowLabels: ['The', 'cat', 'sat', 'on', 'the', 'mat'], colLabels: ['The', 'cat', 'sat', 'on', 'the', 'mat'], min: 0, max: 1, showNumbers: true });
+      } });
+      $('gal-tip-row').replaceChildren(tipBtn, open);
+    }
+
+    // ---- wide matrix ----
+    function renderScroll() {
+      const cols = 20;
+      const head = h('tr', {}, h('th', {}), ...Array.from({ length: cols }, (_, c) => h('th', { text: `d${c + 1}` })));
+      const rows = ['The', 'cat', 'sat', 'on', 'the', 'mat'].map((w, r) => h('tr', {}, h('th', { text: w }), ...Array.from({ length: cols }, (_, c) => h('td', { text: (Math.sin(r * 3.1 + c * 1.7) * 1.3).toFixed(2) }))));
+      $('gal-scroll').replaceChildren(h('table', { class: 'gal-matrix' }, h('thead', {}, head), h('tbody', {}, rows)));
+    }
+
+    // ---- diagram (horizontal when there is room, vertical on a phone) ----
+    function buildDiagram(width) {
+      const horizontal = width >= 600;
+      const T = (k) => tr('gal-d-' + k);
+      let root;
+      if (horizontal) {
+        root = svg(740, 292, { label: tr('gal-diagram-label') });
+        const y = 120, hgt = 44, gap = 24;
+        const spec = [['token', T('tokens'), 74], ['embed', T('embed'), 92], ['norm', T('norm'), 62], ['attn', T('attn'), 98], ['add', '', 30], ['norm', T('norm'), 62], ['mlp', T('mlp'), 62], ['add', '', 30]];
+        let x = 8; const pos = [];
+        for (const [kind, text, w] of spec) { pos.push({ kind, text, x, w }); x += w + gap; }
+        const cy = y + hgt / 2;
+        for (let i = 0; i < pos.length - 1; i++) {
+          const a = pos[i], b = pos[i + 1];
+          root.append(arrow(a.x + a.w + 1, cy, b.x - 1, cy, { kind: 'forward' }));
+        }
+        for (const p of pos) {
+          if (p.kind === 'add') { root.append(circle(p.x + p.w / 2, cy, 15, { class: 'dshape k-residual' }), label(p.x + p.w / 2, cy + 0.5, '+', { size: 18, weight: 700 })); }
+          else root.append(box(p.x, y, p.w, hgt, { kind: p.kind, text: p.text }));
+        }
+        // residual stream: branches above the row and re-joins at each "+"
+        const bypass = (fromX, toX) => {
+          root.append(stream(fromX, cy, fromX, 66, { kind: 'residual' }), stream(fromX - 1.75, 66, toX + 1.75, 66, { kind: 'residual' }),
+            arrow(toX, 66, toX, cy - 17, { kind: 'residual', width: 3.5, head: 10 }));
+          root.append(circle(fromX, cy, 4, { class: 'dshape k-residual', fill: 'var(--c-residual)' }));
+        };
+        bypass(pos[1].x + pos[1].w + gap / 2, pos[4].x + pos[4].w / 2);
+        bypass(pos[4].x + pos[4].w + gap / 2, pos[7].x + pos[7].w / 2);
+        root.append(label((pos[4].x + pos[4].w / 2 + pos[1].x + pos[1].w) / 2, 46, T('residual'), { size: 13, weight: 600, cls: 'dtext-on-line' }));
+        // q k v feeding attention from below
+        const ax = pos[3].x + pos[3].w / 2;
+        [['query', -66], ['key', 0], ['value', 66]].forEach(([k, dx]) => {
+          root.append(box(ax + dx - 28, 196, 56, 32, { kind: k, text: T(k), size: 13 }), arrow(ax + dx, 195, dx === 0 ? ax : ax + dx * 0.25, y + hgt + 2, { kind: 'forward', head: 8 }));
+        });
+        // weights under the MLP
+        const mx = pos[6].x + pos[6].w / 2;
+        root.append(box(mx - 38, 196, 76, 32, { kind: 'param', text: T('weights'), size: 13, rx: 8 }), line(mx, 196, mx, y + hgt + 2, { class: 'dline k-param', stroke: 'var(--c-param)', 'stroke-width': 2 }));
+        // gradient back
+        root.append(arrow(pos[7].x + pos[7].w / 2, 262, pos[1].x + 10, 262, { kind: 'backward', width: 2.5, head: 11 }), label((pos[7].x + pos[1].x) / 2 + 20, 280, T('backward'), { size: 13, weight: 600 }));
+        root.append(label(8, 20, T('forward') + ' →', { anchor: 'start', size: 13, weight: 500, cls: 'dtext-sub' }));
+      } else {
+        const W = 340; root = svg(W, 640, { label: tr('gal-diagram-label') });
+        const cx = 146, bw = 160, bh = 40, gap = 26;
+        let y = 8;
+        const rows = [];
+        const addBox = (kind, text) => { rows.push({ type: 'box', kind, text, y }); y += bh + gap; };
+        addBox('token', T('tokens'));
+        addBox('embed', T('embed'));
+        addBox('norm', T('norm'));
+        rows.push({ type: 'qkv', y }); y += 36 + gap;
+        addBox('attn', T('attn'));
+        rows.push({ type: 'add', y }); y += 30 + gap;
+        addBox('norm', T('norm'));
+        addBox('mlp', T('mlp'));
+        rows.push({ type: 'add', y }); y += 30;
+        const mid = (r) => r.y + (r.type === 'box' ? bh : r.type === 'qkv' ? 36 : 30) / 2;
+        const top = (r) => r.y, bottom = (r) => r.y + (r.type === 'box' ? bh : r.type === 'qkv' ? 36 : 30);
+        for (let i = 0; i < rows.length - 1; i++) {
+          if (rows[i + 1].type === 'qkv') {
+            [-62, 0, 62].forEach((dx) => root.append(arrow(cx + dx * 0.3, bottom(rows[i]) + 1, cx + dx, top(rows[i + 1]) - 1, { kind: 'forward', head: 8 })));
+          } else if (rows[i].type === 'qkv') {
+            [-62, 0, 62].forEach((dx) => root.append(arrow(cx + dx, bottom(rows[i]) + 1, cx + dx * 0.3, top(rows[i + 1]) - 1, { kind: 'forward', head: 8 })));
+          } else root.append(arrow(cx, bottom(rows[i]) + 1, cx, top(rows[i + 1]) - 1, { kind: 'forward' }));
+        }
+        for (const r of rows) {
+          if (r.type === 'box') root.append(box(cx - bw / 2, r.y, bw, bh, { kind: r.kind, text: r.text }));
+          else if (r.type === 'add') root.append(circle(cx, r.y + 15, 15, { class: 'dshape k-residual' }), label(cx, r.y + 15.5, '+', { size: 18, weight: 700 }));
+          else [['query', -62], ['key', 0], ['value', 62]].forEach(([k, dx]) => root.append(box(cx + dx - 28, r.y, 56, 36, { kind: k, text: T(k), size: 13 })));
+        }
+        // residual lane on the left
+        const lane = 30;
+        const emb = rows[1], add1 = rows[5], add2 = rows[8];
+        const branch1 = bottom(emb) + gap / 2, branch2 = bottom(add1) + gap / 2;
+        root.append(circle(cx, branch1, 4, { fill: 'var(--c-residual)', class: 'k-residual' }), stream(cx, branch1, lane, branch1, { kind: 'residual' }), stream(lane, branch1 - 1.75, lane, mid(add1) + 1.75, { kind: 'residual' }), arrow(lane, mid(add1), cx - 17, mid(add1), { kind: 'residual', width: 3.5, head: 10 }));
+        root.append(circle(cx, branch2, 4, { fill: 'var(--c-residual)', class: 'k-residual' }), stream(cx, branch2, lane, branch2, { kind: 'residual' }), stream(lane, branch2 - 1.75, lane, mid(add2) + 1.75, { kind: 'residual' }), arrow(lane, mid(add2), cx - 17, mid(add2), { kind: 'residual', width: 3.5, head: 10 }));
+        root.append(g({ transform: `translate(14 ${(mid(add1) + branch1) / 2}) rotate(-90)` }, label(0, 0, T('residual'), { size: 12, weight: 600, cls: 'dtext-on-line' })));
+        // weights beside the MLP
+        const mlp = rows[7];
+        root.append(box(cx + bw / 2 + 20, mlp.y + 2, 86, 36, { kind: 'param', text: T('weights'), size: 13, rx: 8 }), line(cx + bw / 2, mlp.y + bh / 2, cx + bw / 2 + 20, mlp.y + bh / 2, { class: 'dline k-param', stroke: 'var(--c-param)', 'stroke-width': 2 }));
+        // gradient back
+        const lastY = rows[rows.length - 1].y + 30;
+        root.append(arrow(cx, lastY + 56, cx, lastY + 8, { kind: 'backward', width: 2.5, head: 11 }), label(cx + 14, lastY + 36, T('backward'), { anchor: 'start', size: 13, weight: 600 }));
+        root.setAttribute('viewBox', `0 0 ${W} ${lastY + 70}`);
+      }
+      return root;
+    }
+    let stopDiagramResize = null;
+    function renderDiagram() {
+      stopDiagramResize?.();
+      const host = $('gal-diagram');
+      let lastKey = '';
+      stopDiagramResize = onResize(host, (w) => {
+        const key = `${w >= 600}|${getLang()}`;
+        if (key === lastKey) return;
+        lastKey = key;
+        host.replaceChildren(buildDiagram(w));
+        host.firstChild.style.maxWidth = w >= 600 ? '860px' : '420px';
+        host.firstChild.style.margin = '0 auto';
+      });
+    }
+
+    // ---- color roles ----
+    function renderRoles() {
+      const kinds = ['token', 'embed', 'query', 'key', 'value', 'attn', 'mlp', 'norm', 'residual', 'forward', 'backward', 'param'];
+      $('gal-chips').replaceChildren(...kinds.map((k) => h('li', { class: `chip k-${k}`, text: tr('gal-role-' + k) })));
+    }
+
+    function renderAll() { renderStatic(); renderPlot(); renderControls(); renderTooltips(); renderScroll(); renderDiagram(); renderRoles(); renderTex(); }
+    renderAll();
+    onLangChange(() => { renderAll(); });
+    window.addEventListener('te:layout', () => { $('gal-info').textContent = tr('gal-info', { layout: document.documentElement.dataset.layout, w: window.innerWidth, lang: getLang() }); });
+    window.addEventListener('resize', () => { $('gal-info').textContent = tr('gal-info', { layout: document.documentElement.dataset.layout, w: window.innerWidth, lang: getLang() }); });
+    registerShortcut('p', () => (paused ? tr('gal-plot-play') : tr('gal-plot-pause')), () => { paused = !paused; renderPlotButtons(); }, { group: 'widget' });
+    window.__gallery = { get plot() { return plot; } };
+  </script>
+</body>
+</html>

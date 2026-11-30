@@ -1,0 +1,18 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <munderover>
+    <mo largeop="true" stretchy="false">∑</mo>
+    <mrow>
+      <mi>j</mi>
+      <mo lspace="0" rspace="0">=</mo>
+      <mn>1</mn>
+    </mrow>
+    <mi>n</mi>
+  </munderover>
+  <msup>
+    <mi>e</mi>
+    <msub>
+      <mi>z</mi>
+      <mi>j</mi>
+    </msub>
+  </msup>
+</math>

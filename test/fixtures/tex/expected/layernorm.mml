@@ -1,0 +1,28 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>LayerNorm</mi>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+  <mo>=</mo>
+  <mfrac>
+    <mrow>
+      <mi>x</mi>
+      <mo>−</mo>
+      <mi>μ</mi>
+    </mrow>
+    <msqrt>
+      <mrow>
+        <msup>
+          <mi>σ</mi>
+          <mn>2</mn>
+        </msup>
+        <mo>+</mo>
+        <mi>ϵ</mi>
+      </mrow>
+    </msqrt>
+  </mfrac>
+  <mo>⊙</mo>
+  <mi>γ</mi>
+  <mo>+</mo>
+  <mi>β</mi>
+</math>

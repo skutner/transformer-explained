@@ -1,0 +1,39 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>GELU</mi>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+  <mo>≈</mo>
+  <mn>0.5</mn>
+  <mspace width="0.1667em"/>
+  <mi>x</mi>
+  <mrow>
+    <mo fence="true" stretchy="true" form="prefix">(</mo>
+    <mn>1</mn>
+    <mo>+</mo>
+    <mi>tanh</mi>
+    <mrow>
+      <mo fence="true" stretchy="true" form="prefix">(</mo>
+      <msqrt>
+        <mfrac>
+          <mn>2</mn>
+          <mi>π</mi>
+        </mfrac>
+      </msqrt>
+      <mrow>
+        <mo fence="true" stretchy="true" form="prefix">(</mo>
+        <mi>x</mi>
+        <mo>+</mo>
+        <mn>0.044715</mn>
+        <mspace width="0.1667em"/>
+        <msup>
+          <mi>x</mi>
+          <mn>3</mn>
+        </msup>
+        <mo fence="true" stretchy="true" form="postfix">)</mo>
+      </mrow>
+      <mo fence="true" stretchy="true" form="postfix">)</mo>
+    </mrow>
+    <mo fence="true" stretchy="true" form="postfix">)</mo>
+  </mrow>
+</math>

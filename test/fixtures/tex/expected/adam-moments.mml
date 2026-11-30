@@ -1,0 +1,33 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <msub>
+    <mi>m</mi>
+    <mi>t</mi>
+  </msub>
+  <mo>=</mo>
+  <msub>
+    <mi>β</mi>
+    <mn>1</mn>
+  </msub>
+  <msub>
+    <mi>m</mi>
+    <mrow>
+      <mi>t</mi>
+      <mo lspace="0" rspace="0">−</mo>
+      <mn>1</mn>
+    </mrow>
+  </msub>
+  <mo>+</mo>
+  <mo stretchy="false">(</mo>
+  <mn>1</mn>
+  <mo>−</mo>
+  <msub>
+    <mi>β</mi>
+    <mn>1</mn>
+  </msub>
+  <mo stretchy="false">)</mo>
+  <mspace width="0.1667em"/>
+  <msub>
+    <mi>g</mi>
+    <mi>t</mi>
+  </msub>
+</math>

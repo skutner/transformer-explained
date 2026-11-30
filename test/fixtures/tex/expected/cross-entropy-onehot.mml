@@ -1,0 +1,17 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <msub>
+    <mi>ℒ</mi>
+    <mi>CE</mi>
+  </msub>
+  <mo>=</mo>
+  <mo form="prefix">−</mo>
+  <mi>log</mi>
+  <mspace width="0.1667em"/>
+  <msub>
+    <mover accent="true">
+      <mi>y</mi>
+      <mo stretchy="false">^</mo>
+    </mover>
+    <mi>c</mi>
+  </msub>
+</math>

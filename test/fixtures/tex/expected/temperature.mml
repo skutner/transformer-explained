@@ -1,0 +1,16 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <msub>
+    <mi>p</mi>
+    <mi>i</mi>
+  </msub>
+  <mo>=</mo>
+  <mi>softmax</mi>
+  <mo stretchy="false">(</mo>
+  <msub>
+    <mi>z</mi>
+    <mi>i</mi>
+  </msub>
+  <mo>/</mo>
+  <mi>T</mi>
+  <mo stretchy="false">)</mo>
+</math>

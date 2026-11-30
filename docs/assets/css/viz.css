@@ -1,0 +1,189 @@
+/* Tooltip, detail panel, shortcuts dialog, heatmap, line plot, diagram classes, semantic chips. */
+
+/* ---------- Semantic roles. Every diagram on the site uses these. ---------- */
+.k-token { --k: var(--c-token); }
+.k-embed { --k: var(--c-embed); }
+.k-query { --k: var(--c-query); }
+.k-key { --k: var(--c-key); }
+.k-value { --k: var(--c-value); }
+.k-attn { --k: var(--c-attn); }
+.k-mlp { --k: var(--c-mlp); }
+.k-norm { --k: var(--c-norm); }
+.k-residual { --k: var(--c-residual); }
+.k-forward { --k: var(--c-forward); }
+.k-backward { --k: var(--c-backward); }
+.k-param { --k: var(--c-param); }
+
+/* HTML chip: a swatch beside an ink label (text never wears the data color) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.12em 0.7em 0.12em 0.5em;
+  font-size: var(--step--1);
+  font-weight: 560;
+  line-height: 1.5;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--k, var(--c-token)) 13%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--k, var(--c-token)) 55%, transparent);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.chip::before { content: ""; width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--k, var(--c-token)); flex: none; }
+.chip.k-residual::before { border-radius: 1px; height: 0.25em; width: 1em; }
+.chip.k-forward::before { border-radius: 1px; height: 0.2em; width: 1em; }
+.chip.k-backward::before { border-radius: 1px; height: 0.2em; width: 1em; }
+.chip.k-param::before { background: none; border: 2px double var(--k); border-radius: 2px; }
+.chips, .chapter ul.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+
+/* SVG diagrams */
+.diagram { display: block; width: 100%; height: auto; overflow: visible; }
+.diagram .dshape {
+  fill: color-mix(in srgb, var(--k, var(--c-token)) 15%, var(--surface));
+  stroke: var(--k, var(--c-token));
+  stroke-width: 2;
+}
+.diagram .dshape-inner { fill: none; stroke: var(--k, var(--c-param)); stroke-width: 1.5; }
+.diagram .dline { stroke: var(--k, var(--c-forward)); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.diagram .k-residual .dline { stroke-width: 3.5; }
+.diagram .k-backward .dline { stroke-dasharray: 1 0; }
+.diagram .dhead { fill: var(--k, var(--c-forward)); }
+.diagram .dtext { fill: var(--ink); font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 0; }
+.diagram .dtext-sub { fill: var(--ink-2); }
+.diagram .dtext-on-line { stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.diagram-box { background: var(--surface); }
+
+/* ---------- Tooltip ---------- */
+.tooltip {
+  position: fixed;
+  z-index: 200;
+  max-width: min(22rem, calc(100vw - 16px));
+  padding: 0.5rem 0.7rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.tt-value { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.tt-sub { color: var(--ink-2); font-size: 0.8125rem; }
+.tt-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.15rem; }
+.tt-row .tt-value { min-width: 3.2ch; }
+.lp-key {
+  display: inline-block;
+  flex: none;
+  width: 1.1rem;
+  height: 0;
+  border-top: 3px solid var(--k);
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+/* ---------- Detail panel ---------- */
+.dp-root { position: fixed; inset: 0; z-index: 120; pointer-events: none; }
+.dp-scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity var(--dur) var(--ease); pointer-events: auto; }
+.dp-root.is-open .dp-scrim { opacity: 1; }
+.detail-panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+  transition: transform var(--dur) var(--ease);
+  overscroll-behavior: contain;
+}
+.detail-panel:focus { outline: none; }
+.dp-header { flex: none; touch-action: none; }
+.dp-title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); }
+.dp-title { margin: 0; font-size: var(--step-1); }
+.dp-grab { display: none; justify-content: center; padding-top: 8px; }
+.dp-grab-bar { width: 40px; height: 5px; border-radius: 3px; background: var(--border-strong); }
+.dp-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4) calc(var(--space-5) + var(--safe-bottom));
+  overscroll-behavior: contain;
+}
+/* phone: bottom sheet */
+@media (max-width: 699px) {
+  .detail-panel {
+    left: 0; right: 0; bottom: 0;
+    max-height: 88vh;
+    max-height: 88dvh;
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    transform: translateY(105%);
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+  }
+  .dp-grab { display: flex; }
+}
+/* tablet and desktop: side panel */
+@media (min-width: 700px) {
+  .detail-panel {
+    top: 0; right: 0; bottom: 0;
+    width: min(26rem, 92vw);
+    border-left: 1px solid var(--border);
+    transform: translateX(105%);
+    padding-top: var(--safe-top);
+    padding-right: var(--safe-right);
+  }
+  .dp-scrim { background: transparent; }
+  .dp-root.is-open .dp-scrim { background: color-mix(in srgb, var(--scrim) 45%, transparent); opacity: 1; }
+}
+.dp-root.is-open .detail-panel { transform: none; }
+
+/* ---------- Shortcuts dialog ---------- */
+.shortcuts-dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+  overflow: auto;
+}
+.shortcuts-dialog::backdrop { background: var(--scrim); }
+.sc-title { margin: 0; padding: var(--space-4) var(--space-4) var(--space-2); font-size: var(--step-2); }
+.sc-body { padding: 0 var(--space-4); }
+.sc-group { margin: var(--space-4) 0 var(--space-2); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.sc-list { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; margin: 0; align-items: center; }
+.sc-list dt { margin: 0; text-align: right; }
+.sc-list dd { margin: 0; }
+.sc-foot { display: flex; justify-content: flex-end; padding: var(--space-4); }
+
+/* ---------- Heatmap ---------- */
+.heatmap { max-width: 100%; }
+.hm-scroll { padding-bottom: 2px; }
+.hm-canvas { display: block; max-width: none; touch-action: manipulation; border-radius: var(--radius-s); }
+.hm-canvas:focus-visible { outline-offset: 0; }
+.hm-tools, .lp-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.hm-table, .lp-table { max-height: 22rem; overflow: auto; }
+.data-table { width: 100%; font-size: var(--step--1); }
+.data-table th[scope="row"] { font-weight: 600; color: var(--ink); background: none; }
+.data-table td { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Line plot ---------- */
+.lineplot { max-width: 100%; }
+.lp-legend, .chapter ul.lp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.2rem; list-style: none; margin: 0 0 var(--space-2); padding: 0; font-size: var(--step--1); color: var(--ink); line-height: 1.3; }
+.lp-legend li { display: inline-flex; align-items: center; gap: 0.5rem; }
+.lp-stage { width: 100%; }
+.lp-svg { display: block; max-width: none; touch-action: pan-y; overflow: visible; user-select: none; -webkit-user-select: none; }
+.lp-gridline { stroke: var(--grid); stroke-width: 1; }
+.lp-axis { stroke: var(--axis); stroke-width: 1; }
+.lp-tick { fill: var(--ink-2); font-size: 12px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+.lp-axis-label { fill: var(--ink-2); font-size: 12px; font-family: var(--font-sans); font-weight: 600; }
+.lp-empty { fill: var(--ink-2); font-size: 13px; font-family: var(--font-sans); }
+.lp-path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lp-end, .lp-dot { stroke: var(--surface); stroke-width: 2; }
+.lp-crossline { stroke: var(--ink-2); stroke-width: 1; }
+.lp-svg:focus-visible { outline-offset: 2px; }

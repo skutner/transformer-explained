@@ -1,0 +1,10 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <mi>a</mi>
+  <mo>+</mo>
+  <merror>
+    <mtext>\foo</mtext>
+  </merror>
+  <mi>b</mi>
+  <mo>+</mo>
+  <mi>c</mi>
+</math>

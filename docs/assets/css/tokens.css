@@ -1,0 +1,193 @@
+/* Design tokens: type, spacing, layout, color (light and dark).
+   Diagram and chart colors follow the dataviz palette (categorical order, sequential blue,
+   diverging blue-red). The dark values are the dark steps of the same hues, not an
+   automatic flip. Every semantic color below is for marks and fills; text always uses the
+   ink tokens, and every diagram carries direct labels (see components-viz.css). */
+
+:root {
+  color-scheme: light dark;
+
+  /* Type */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-math: "STIX Two Math", "Latin Modern Math", "Cambria Math", "Times New Roman", math, serif;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: clamp(1.125rem, 1.08rem + 0.2vw, 1.25rem);
+  --step-2: clamp(1.3rem, 1.2rem + 0.5vw, 1.6rem);
+  --step-3: clamp(1.5rem, 1.25rem + 1.1vw, 2.1rem);
+  --step-4: clamp(1.9rem, 1.4rem + 2.2vw, 3rem);
+  --leading: 1.62;
+  --leading-tight: 1.25;
+
+  /* Spacing and shape */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+  --space-7: 3.5rem;
+  --space-8: 5rem;
+  --radius-s: 6px;
+  --radius: 12px;
+  --radius-l: 18px;
+  --flow: 1.05em;
+
+  /* Touch: 44 pt is Apple's minimum; fine pointers may use the smaller --hit */
+  --touch: 44px;
+  --hit: 36px;
+
+  /* Safe areas (viewport-fit=cover) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --gutter: clamp(1rem, 4.2vw, 2.25rem);
+  --pad-l: max(var(--gutter), var(--safe-left));
+  --pad-r: max(var(--gutter), var(--safe-right));
+
+  /* Layout */
+  --measure: 52ch;           /* measured: about 71 characters per line (average) at 18 px; 68ch would give about 93 */
+  --wide: 62rem;
+  --sidebar-w: 17.5rem;
+  --outline-w: 15rem;
+  --topbar-h: 3.25rem;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 0.26s;
+
+  /* ---- Color: light ---- */
+  --bg: #f9f9f7;            /* page plane */
+  --surface: #fcfcfb;       /* cards and chart surface */
+  --surface-2: #f0efec;     /* sunken areas, chips, code */
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;         /* axis and tick labels, never body text */
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.12);
+  --border-strong: rgba(11, 11, 11, 0.28);
+  --shadow: 0 1px 2px rgba(11, 11, 11, 0.06), 0 8px 24px rgba(11, 11, 11, 0.08);
+  --scrim: rgba(11, 11, 11, 0.38);
+  --accent: #1c5cab;        /* links, focus, primary buttons (6.3:1 on the page plane) */
+  --accent-ink: #ffffff;
+  --accent-tint: #e5eefa;
+  --focus: #1c5cab;
+  --ok: #006300;
+
+  /* Categorical palette slots 1..8 (validated order) */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --series-7: #6250d6;
+  --series-8: #e34948;
+
+  /* Semantic diagram colors. Same meaning on every page.
+     The role-to-hue assignment is not the slot order: it was chosen by checking every pair of roles that
+     sit next to each other in diagrams (query/key/value, attention, norm, MLP, gradients) in both themes.
+     Remaining weak pairs: query-attn (dark, color-blind) and attn-mlp (dark); every shape carries an ink label. */
+  --c-query: var(--series-5);      /* magenta */
+  --c-key: var(--series-7);        /* violet */
+  --c-value: var(--series-4);      /* yellow */
+  --c-attn: var(--series-3);       /* aqua */
+  --c-mlp: var(--series-6);        /* green */
+  --c-norm: var(--series-1);       /* blue */
+  --c-embed: var(--series-2);      /* orange */
+  --c-backward: var(--series-8);   /* red: gradients and the backward pass */
+  /* Neutral roles: told apart by form (chip, arrow, double border), not by hue */
+  --c-token: #898781;
+  --c-residual: var(--ink);        /* the residual stream: the heaviest line */
+  --c-forward: var(--ink-2);       /* forward data flow */
+  --c-param: #6b6a66;              /* learned parameters (double border) */
+  /* Label colors for text set inside a solid fill of the same name (white, except on yellow) */
+  --on-query: #ffffff;
+  --on-key: #ffffff;
+  --on-value: #0b0b0b;
+  --on-embed: #ffffff;
+  --on-mlp: #ffffff;
+  --on-norm: #ffffff;
+  --on-attn: #ffffff;
+  --on-backward: #ffffff;
+
+  /* Sequential ramp (blue steps 100..700, light to dark = low to high) */
+  --seq-0: #cde2fb;
+  --seq-1: #9ec5f4;
+  --seq-2: #6da7ec;
+  --seq-3: #3987e5;
+  --seq-4: #256abf;
+  --seq-5: #184f95;
+  --seq-6: #0d366b;
+  /* Diverging ramp: blue (negative) - gray - red (positive), equal steps per arm */
+  --div-0: #2a78d6;
+  --div-1: #71a1e0;
+  --div-2: #b0c9e8;
+  --div-3: #f0efec;
+  --div-4: #edb7b0;
+  --div-5: #e27e76;
+  --div-6: #d03b3b;
+  --masked: #e1e0d9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d0d0d;
+    --surface: #1a1a19;
+    --surface-2: #262625;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.12);
+    --border-strong: rgba(255, 255, 255, 0.3);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 28px rgba(0, 0, 0, 0.5);
+    --scrim: rgba(0, 0, 0, 0.6);
+    --accent: #6da7ec;
+    --accent-ink: #0d0d0d;
+    --accent-tint: #1b2a3f;
+    --focus: #86b6ef;
+    --ok: #0ca30c;
+
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-6: #0ca30c;
+    --series-7: #9085e9;
+    --series-8: #e66767;
+
+    --c-token: #898781;
+    --c-param: #a09f97;
+
+    /* Dark sequential: low values sit near the surface, high values are bright */
+    --seq-0: #0d366b;
+    --seq-1: #184f95;
+    --seq-2: #256abf;
+    --seq-3: #3987e5;
+    --seq-4: #6da7ec;
+    --seq-5: #9ec5f4;
+    --seq-6: #cde2fb;
+    --div-0: #3987e5;
+    --div-1: #3d6da7;
+    --div-2: #3d536c;
+    --div-3: #383835;
+    --div-4: #704a46;
+    --div-5: #aa5956;
+    --div-6: #e66767;
+    --masked: #2c2c2a;
+  }
+}
+
+@media (pointer: coarse), (any-pointer: coarse) {
+  :root { --hit: 44px; }
+}
+
+@media (min-width: 700px) {
+  :root { --gutter: clamp(1.5rem, 5vw, 3rem); }
+}

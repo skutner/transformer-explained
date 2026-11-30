@@ -1,0 +1,18 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mover accent="true">
+    <mi>y</mi>
+    <mo stretchy="false">^</mo>
+  </mover>
+  <mo>=</mo>
+  <mi>arg</mi>
+  <mspace width="0.1667em"/>
+  <munder>
+    <mi>max</mi>
+    <mi>i</mi>
+  </munder>
+  <mspace width="0.1667em"/>
+  <msub>
+    <mi>p</mi>
+    <mi>i</mi>
+  </msub>
+</math>

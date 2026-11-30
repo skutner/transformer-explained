@@ -1,0 +1,38 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>L</mi>
+  <mo>=</mo>
+  <mo form="prefix">−</mo>
+  <mfrac>
+    <mn>1</mn>
+    <mi>T</mi>
+  </mfrac>
+  <munderover>
+    <mo largeop="true" stretchy="false">∑</mo>
+    <mrow>
+      <mi>t</mi>
+      <mo lspace="0" rspace="0">=</mo>
+      <mn>1</mn>
+    </mrow>
+    <mi>T</mi>
+  </munderover>
+  <mi>log</mi>
+  <mspace width="0.1667em"/>
+  <msub>
+    <mi>p</mi>
+    <mi>θ</mi>
+  </msub>
+  <mo stretchy="false">(</mo>
+  <msub>
+    <mi>x</mi>
+    <mi>t</mi>
+  </msub>
+  <mo>∣</mo>
+  <msub>
+    <mi>x</mi>
+    <mrow>
+      <mo lspace="0" rspace="0">&lt;</mo>
+      <mi>t</mi>
+    </mrow>
+  </msub>
+  <mo stretchy="false">)</mo>
+</math>

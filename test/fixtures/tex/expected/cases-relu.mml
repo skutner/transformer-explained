@@ -1,0 +1,32 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>ReLU</mi>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+  <mo>=</mo>
+  <mrow>
+    <mo fence="true" stretchy="true" form="prefix">{</mo>
+    <mtable>
+      <mtr>
+        <mtd style="text-align: left">
+          <mi>x</mi>
+        </mtd>
+        <mtd style="text-align: left">
+          <mrow>
+            <mi>x</mi>
+            <mo>&gt;</mo>
+            <mn>0</mn>
+          </mrow>
+        </mtd>
+      </mtr>
+      <mtr>
+        <mtd style="text-align: left">
+          <mn>0</mn>
+        </mtd>
+        <mtd style="text-align: left">
+          <mtext>otherwise</mtext>
+        </mtd>
+      </mtr>
+    </mtable>
+  </mrow>
+</math>

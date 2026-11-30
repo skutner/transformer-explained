@@ -1,0 +1,31 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>RMSNorm</mi>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+  <mo>=</mo>
+  <mfrac>
+    <mi>x</mi>
+    <msqrt>
+      <mrow>
+        <mfrac>
+          <mn>1</mn>
+          <mi>d</mi>
+        </mfrac>
+        <munder>
+          <mo largeop="true" stretchy="false">∑</mo>
+          <mi>i</mi>
+        </munder>
+        <msubsup>
+          <mi>x</mi>
+          <mi>i</mi>
+          <mn>2</mn>
+        </msubsup>
+        <mo>+</mo>
+        <mi>ϵ</mi>
+      </mrow>
+    </msqrt>
+  </mfrac>
+  <mo>⊙</mo>
+  <mi>g</mi>
+</math>

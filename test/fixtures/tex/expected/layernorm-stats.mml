@@ -1,0 +1,52 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>μ</mi>
+  <mo>=</mo>
+  <mfrac>
+    <mn>1</mn>
+    <mi>d</mi>
+  </mfrac>
+  <munderover>
+    <mo largeop="true" stretchy="false">∑</mo>
+    <mrow>
+      <mi>i</mi>
+      <mo lspace="0" rspace="0">=</mo>
+      <mn>1</mn>
+    </mrow>
+    <mi>d</mi>
+  </munderover>
+  <msub>
+    <mi>x</mi>
+    <mi>i</mi>
+  </msub>
+  <mo>,</mo>
+  <mspace width="2em"/>
+  <msup>
+    <mi>σ</mi>
+    <mn>2</mn>
+  </msup>
+  <mo>=</mo>
+  <mfrac>
+    <mn>1</mn>
+    <mi>d</mi>
+  </mfrac>
+  <munderover>
+    <mo largeop="true" stretchy="false">∑</mo>
+    <mrow>
+      <mi>i</mi>
+      <mo lspace="0" rspace="0">=</mo>
+      <mn>1</mn>
+    </mrow>
+    <mi>d</mi>
+  </munderover>
+  <mo stretchy="false">(</mo>
+  <msub>
+    <mi>x</mi>
+    <mi>i</mi>
+  </msub>
+  <mo>−</mo>
+  <mi>μ</mi>
+  <msup>
+    <mo stretchy="false">)</mo>
+    <mn>2</mn>
+  </msup>
+</math>

@@ -1,0 +1,25 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <msub>
+    <mrow>
+      <mfrac>
+        <mrow>
+          <mi>∂</mi>
+          <mi>L</mi>
+        </mrow>
+        <mrow>
+          <mi>∂</mi>
+          <mi>w</mi>
+        </mrow>
+      </mfrac>
+      <mo fence="true" stretchy="true" form="postfix">|</mo>
+    </mrow>
+    <mrow>
+      <mi>w</mi>
+      <mo lspace="0" rspace="0">=</mo>
+      <msub>
+        <mi>w</mi>
+        <mn>0</mn>
+      </msub>
+    </mrow>
+  </msub>
+</math>

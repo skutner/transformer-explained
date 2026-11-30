@@ -1,0 +1,11 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <mfrac>
+    <mn>1</mn>
+    <msqrt>
+      <msub>
+        <mi>d</mi>
+        <mi>k</mi>
+      </msub>
+    </msqrt>
+  </mfrac>
+</math>

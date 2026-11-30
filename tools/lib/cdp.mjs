@@ -1,0 +1,248 @@
+// Minimal Chrome DevTools Protocol client for the tools. No npm packages: it
+// spawns the installed Chrome, reads DevToolsActivePort, and talks to the
+// browser endpoint over Node's built-in global WebSocket (flat sessions).
+
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const OTHER_CHROMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'];
+
+export function findChrome() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  if (existsSync(MAC_CHROME)) return MAC_CHROME;
+  return OTHER_CHROMES[0];
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Browsers started by this process; killed on exit, signals and uncaught errors.
+const live = new Set();
+let hooked = false;
+function hookProcessCleanup() {
+  if (hooked) return;
+  hooked = true;
+  const sync = () => { for (const b of [...live]) b.killSync(); };
+  process.on('exit', sync);
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(sig, () => { sync(); process.exit(sig === 'SIGINT' ? 130 : 143); });
+  }
+  process.on('uncaughtException', (e) => { console.error(e); sync(); process.exit(1); });
+}
+
+/**
+ * Launch headless Chrome with a fresh temp profile.
+ * Returns { port, wsUrl, version, close() }. close() kills Chrome, waits for
+ * its exit and deletes the profile.
+ */
+export async function launchChrome({ chromePath = findChrome(), extraArgs = [] } = {}) {
+  hookProcessCleanup();
+  const profileDir = mkdtempSync(join(tmpdir(), 'tx-chrome-'));
+  const args = [
+    '--headless=new',
+    `--user-data-dir=${profileDir}`,
+    '--remote-debugging-port=0',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-extensions',
+    '--disable-background-networking',
+    '--disable-sync',
+    '--disable-default-apps',
+    '--hide-scrollbars',
+    '--mute-audio',
+    ...extraArgs,
+    'about:blank',
+  ];
+  const child = spawn(chromePath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+  let stderr = '';
+  child.stderr.on('data', (d) => { if (stderr.length < 8000) stderr += d; });
+  let exited = false;
+  const exitPromise = new Promise((resolve) => {
+    child.once('exit', (code, sig) => { exited = true; resolve({ code, sig }); });
+    child.once('error', (e) => { exited = true; stderr += `spawn error: ${e.message}`; resolve({ code: -1, sig: null }); });
+  });
+
+  const removeProfile = () => {
+    try { rmSync(profileDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch { /* best effort */ }
+  };
+  const handle = {
+    killSync() {
+      live.delete(handle);
+      if (!exited) { try { child.kill('SIGKILL'); } catch { /* gone */ } }
+      removeProfile();
+    },
+    async close() {
+      live.delete(handle);
+      if (!exited) {
+        try { child.kill('SIGTERM'); } catch { /* gone */ }
+        const t = await Promise.race([exitPromise, sleep(3000).then(() => null)]);
+        if (t === null && !exited) {
+          try { child.kill('SIGKILL'); } catch { /* gone */ }
+          await Promise.race([exitPromise, sleep(3000)]);
+        }
+      }
+      removeProfile();
+    },
+  };
+  live.add(handle);
+
+  const portFile = join(profileDir, 'DevToolsActivePort');
+  const deadline = Date.now() + 20000;
+  while (!existsSync(portFile)) {
+    if (exited) {
+      await handle.close();
+      throw new Error(`Chrome exited before it opened a debugging port (${chromePath}). stderr:\n${stderr.trim() || '(empty)'}`);
+    }
+    if (Date.now() > deadline) {
+      await handle.close();
+      throw new Error(`Timed out waiting for DevToolsActivePort from Chrome (${chromePath}). stderr:\n${stderr.trim() || '(empty)'}`);
+    }
+    await sleep(50);
+  }
+  // The file is written in two steps; wait until the path line is there.
+  let lines = [];
+  for (let i = 0; i < 40; i++) {
+    lines = readFileSync(portFile, 'utf8').trim().split('\n');
+    if (lines.length >= 2 && lines[1]) break;
+    await sleep(25);
+  }
+  const port = Number(lines[0]);
+  handle.port = port;
+  handle.wsUrl = `ws://127.0.0.1:${port}${lines[1]}`;
+  return handle;
+}
+
+/** CDP connection to the browser endpoint; page work goes through sessions. */
+export class CdpClient {
+  static async connect(wsUrl) {
+    const c = new CdpClient();
+    await c._open(wsUrl);
+    return c;
+  }
+
+  constructor() {
+    this._id = 0;
+    this._pending = new Map();
+    this._handlers = new Map(); // `${sessionId}|${method}` -> Set<fn>
+    this._closed = false;
+  }
+
+  _open(wsUrl) {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(wsUrl);
+      this._ws = ws;
+      ws.addEventListener('open', () => resolve());
+      ws.addEventListener('error', () => reject(new Error(`WebSocket error connecting to ${wsUrl}`)));
+      ws.addEventListener('message', (ev) => this._onMessage(ev.data));
+      ws.addEventListener('close', () => {
+        this._closed = true;
+        for (const p of this._pending.values()) p.reject(new Error('CDP connection closed (did Chrome crash?)'));
+        this._pending.clear();
+      });
+    });
+  }
+
+  _onMessage(data) {
+    const msg = JSON.parse(typeof data === 'string' ? data : Buffer.from(data).toString('utf8'));
+    if (msg.id !== undefined) {
+      const p = this._pending.get(msg.id);
+      if (!p) return;
+      this._pending.delete(msg.id);
+      if (msg.error) p.reject(new Error(`${p.method}: ${msg.error.message}${msg.error.data ? ` (${msg.error.data})` : ''}`));
+      else p.resolve(msg.result);
+      return;
+    }
+    const set = this._handlers.get(`${msg.sessionId || ''}|${msg.method}`);
+    if (set) for (const fn of [...set]) fn(msg.params || {});
+  }
+
+  send(method, params = {}, sessionId, timeoutMs = 60000) {
+    if (this._closed) return Promise.reject(new Error(`CDP connection closed; cannot send ${method}`));
+    const id = ++this._id;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this._pending.delete(id);
+        reject(new Error(`CDP timeout (${timeoutMs} ms) for ${method}`));
+      }, timeoutMs);
+      this._pending.set(id, {
+        method,
+        resolve: (v) => { clearTimeout(timer); resolve(v); },
+        reject: (e) => { clearTimeout(timer); reject(e); },
+      });
+      const msg = { id, method, params };
+      if (sessionId) msg.sessionId = sessionId;
+      this._ws.send(JSON.stringify(msg));
+    });
+  }
+
+  on(method, fn, sessionId = '') {
+    const key = `${sessionId}|${method}`;
+    if (!this._handlers.has(key)) this._handlers.set(key, new Set());
+    this._handlers.get(key).add(fn);
+    return () => this._handlers.get(key).delete(fn);
+  }
+
+  /** Create a blank page target in a fresh browser context and attach to it. */
+  async newPage() {
+    const { browserContextId } = await this.send('Target.createBrowserContext', { disposeOnDetach: true });
+    const { targetId } = await this.send('Target.createTarget', { url: 'about:blank', browserContextId });
+    const { sessionId } = await this.send('Target.attachToTarget', { targetId, flatten: true });
+    return new PageSession(this, sessionId, targetId, browserContextId);
+  }
+
+  async close() {
+    if (this._closed) return;
+    try { this._ws.close(); } catch { /* already closed */ }
+  }
+}
+
+export class PageSession {
+  constructor(client, sessionId, targetId, browserContextId) {
+    this.client = client;
+    this.sessionId = sessionId;
+    this.targetId = targetId;
+    this.browserContextId = browserContextId;
+  }
+
+  send(method, params = {}, timeoutMs) { return this.client.send(method, params, this.sessionId, timeoutMs); }
+  on(method, fn) { return this.client.on(method, fn, this.sessionId); }
+
+  /** Resolves with the event params once the event fires (optionally filtered). */
+  waitFor(method, { timeoutMs = 30000, filter } = {}) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { off(); reject(new Error(`timeout waiting for ${method}`)); }, timeoutMs);
+      const off = this.on(method, (p) => {
+        if (filter && !filter(p)) return;
+        clearTimeout(timer); off(); resolve(p);
+      });
+    });
+  }
+
+  /** Evaluate an expression in the page; returns the value (JSON-serialisable). */
+  async evaluate(expression, { awaitPromise = true, timeoutMs = 60000 } = {}) {
+    const r = await this.send('Runtime.evaluate', { expression, awaitPromise, returnByValue: true }, timeoutMs);
+    if (r.exceptionDetails) {
+      const d = r.exceptionDetails;
+      throw new Error(`evaluate failed: ${(d.exception && (d.exception.description || d.exception.value)) || d.text}`);
+    }
+    return r.result.value;
+  }
+
+  /** Call a self-contained function (it must not close over anything). */
+  call(fn, ...args) {
+    return this.evaluate(`(${fn.toString()})(...${JSON.stringify(args)})`);
+  }
+
+  async close() {
+    try { await this.client.send('Target.closeTarget', { targetId: this.targetId }, undefined, 5000); } catch { /* gone */ }
+    try { await this.client.send('Target.disposeBrowserContext', { browserContextId: this.browserContextId }, undefined, 5000); } catch { /* gone */ }
+  }
+}
+
+/** Decode the width and height of a PNG from its IHDR chunk. */
+export function pngSize(buf) {
+  if (buf.length < 24 || buf.readUInt32BE(0) !== 0x89504e47) throw new Error('not a PNG');
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}

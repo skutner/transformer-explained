@@ -1,0 +1,30 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>MultiHead</mi>
+  <mo stretchy="false">(</mo>
+  <mi>Q</mi>
+  <mo>,</mo>
+  <mi>K</mi>
+  <mo>,</mo>
+  <mi>V</mi>
+  <mo stretchy="false">)</mo>
+  <mo>=</mo>
+  <mi>Concat</mi>
+  <mo stretchy="false">(</mo>
+  <msub>
+    <mi>head</mi>
+    <mn>1</mn>
+  </msub>
+  <mo>,</mo>
+  <mo lspace="0" rspace="0">…</mo>
+  <mo>,</mo>
+  <msub>
+    <mi>head</mi>
+    <mi>h</mi>
+  </msub>
+  <mo stretchy="false">)</mo>
+  <mspace width="0.1667em"/>
+  <msup>
+    <mi>W</mi>
+    <mi>O</mi>
+  </msup>
+</math>

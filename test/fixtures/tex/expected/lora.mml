@@ -1,0 +1,15 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <msup>
+    <mi>W</mi>
+    <mo>′</mo>
+  </msup>
+  <mo>=</mo>
+  <mi>W</mi>
+  <mo>+</mo>
+  <mfrac>
+    <mi>α</mi>
+    <mi>r</mi>
+  </mfrac>
+  <mi>B</mi>
+  <mi>A</mi>
+</math>

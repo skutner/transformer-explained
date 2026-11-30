@@ -1,0 +1,30 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <msub>
+    <mi>head</mi>
+    <mi>i</mi>
+  </msub>
+  <mo>=</mo>
+  <mi>Attention</mi>
+  <mo stretchy="false">(</mo>
+  <mi>Q</mi>
+  <msubsup>
+    <mi>W</mi>
+    <mi>i</mi>
+    <mi>Q</mi>
+  </msubsup>
+  <mo>,</mo>
+  <mi>K</mi>
+  <msubsup>
+    <mi>W</mi>
+    <mi>i</mi>
+    <mi>K</mi>
+  </msubsup>
+  <mo>,</mo>
+  <mi>V</mi>
+  <msubsup>
+    <mi>W</mi>
+    <mi>i</mi>
+    <mi>V</mi>
+  </msubsup>
+  <mo stretchy="false">)</mo>
+</math>

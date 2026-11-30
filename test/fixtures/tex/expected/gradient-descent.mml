@@ -1,0 +1,13 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <mi>w</mi>
+  <mo>←</mo>
+  <mi>w</mi>
+  <mo>−</mo>
+  <mi>η</mi>
+  <mspace width="0.1667em"/>
+  <msub>
+    <mi mathvariant="normal">∇</mi>
+    <mi>w</mi>
+  </msub>
+  <mi>L</mi>
+</math>

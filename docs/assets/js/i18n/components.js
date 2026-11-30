@@ -1,0 +1,20 @@
+// Strings used by the reusable UI components.
+export default {
+  'ui-close': { en: 'Close', ro: 'Închide' },
+  'ui-detail-handle': { en: 'Drag down to close', ro: 'Trage în jos pentru a închide' },
+  'ui-minus': { en: 'Decrease', ro: 'Scade' },
+  'ui-plus': { en: 'Increase', ro: 'Crește' },
+  'ui-heatmap-numbers': { en: 'Show numbers', ro: 'Arată numerele' },
+  'ui-heatmap-table': { en: 'Show as table', ro: 'Arată ca tabel' },
+  'ui-heatmap-chart': { en: 'Show as picture', ro: 'Arată ca imagine' },
+  'ui-heatmap-cell': { en: 'row {row}, column {col}', ro: 'rândul {row}, coloana {col}' },
+  'ui-heatmap-masked': { en: 'masked (not allowed to look here)', ro: 'mascat (nu are voie să se uite aici)' },
+  'ui-heatmap-hint': { en: 'Hover, tap or use the arrow keys to read a cell.', ro: 'Treci cu mausul, atinge sau folosește săgețile pentru a citi o celulă.' },
+  'ui-heatmap-too-small': { en: 'Cells are too small for numbers at this width.', ro: 'Celulele sunt prea mici pentru numere la această lățime.' },
+  'ui-plot-table': { en: 'Show as table', ro: 'Arată ca tabel' },
+  'ui-plot-chart': { en: 'Show as chart', ro: 'Arată ca grafic' },
+  'ui-plot-empty': { en: 'No data yet.', ro: 'Încă nu sunt date.' },
+  'ui-plot-hint': { en: 'Hover, drag or use the arrow keys to read values.', ro: 'Treci cu mausul, trage sau folosește săgețile pentru a citi valorile.' },
+  'ui-table-x': { en: 'Step', ro: 'Pasul' },
+  'ui-value': { en: 'value', ro: 'valoare' },
+};

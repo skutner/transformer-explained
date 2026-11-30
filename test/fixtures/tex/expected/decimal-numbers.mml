@@ -1,0 +1,27 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <msub>
+    <mi>β</mi>
+    <mn>1</mn>
+  </msub>
+  <mo>=</mo>
+  <mn>0.9</mn>
+  <mo>,</mo>
+  <mspace width="0.2222em"/>
+  <msub>
+    <mi>β</mi>
+    <mn>2</mn>
+  </msub>
+  <mo>=</mo>
+  <mn>0.999</mn>
+  <mo>,</mo>
+  <mspace width="0.2222em"/>
+  <mi>ϵ</mi>
+  <mo>=</mo>
+  <msup>
+    <mn>10</mn>
+    <mrow>
+      <mo form="prefix" lspace="0" rspace="0">−</mo>
+      <mn>8</mn>
+    </mrow>
+  </msup>
+</math>

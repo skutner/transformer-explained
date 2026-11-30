@@ -1,0 +1,41 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>P</mi>
+  <msub>
+    <mi>E</mi>
+    <mrow>
+      <mo stretchy="false">(</mo>
+      <mi>p</mi>
+      <mi>o</mi>
+      <mi>s</mi>
+      <mo lspace="0" rspace="0">,</mo>
+      <mn>2</mn>
+      <mi>i</mi>
+      <mo stretchy="false">)</mo>
+    </mrow>
+  </msub>
+  <mo>=</mo>
+  <mi>sin</mi>
+  <mrow>
+    <mo fence="true" stretchy="true" form="prefix">(</mo>
+    <mfrac>
+      <mrow>
+        <mi>p</mi>
+        <mi>o</mi>
+        <mi>s</mi>
+      </mrow>
+      <msup>
+        <mn>10000</mn>
+        <mrow>
+          <mn>2</mn>
+          <mi>i</mi>
+          <mo lspace="0" rspace="0">/</mo>
+          <msub>
+            <mi>d</mi>
+            <mi>model</mi>
+          </msub>
+        </mrow>
+      </msup>
+    </mfrac>
+    <mo fence="true" stretchy="true" form="postfix">)</mo>
+  </mrow>
+</math>

@@ -1,0 +1,23 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>softmax</mi>
+  <mrow>
+    <mo fence="true" stretchy="true" form="prefix">(</mo>
+    <mfrac>
+      <mrow>
+        <mi>Q</mi>
+        <msup>
+          <mi>K</mi>
+          <mi mathvariant="normal">⊤</mi>
+        </msup>
+      </mrow>
+      <msqrt>
+        <msub>
+          <mi>d</mi>
+          <mi>k</mi>
+        </msub>
+      </msqrt>
+    </mfrac>
+    <mo fence="true" stretchy="true" form="postfix">)</mo>
+  </mrow>
+  <mi>V</mi>
+</math>

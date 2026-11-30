@@ -1,0 +1,50 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <msub>
+    <mover accent="true">
+      <mi>m</mi>
+      <mo stretchy="false">^</mo>
+    </mover>
+    <mi>t</mi>
+  </msub>
+  <mo>=</mo>
+  <mfrac>
+    <msub>
+      <mi>m</mi>
+      <mi>t</mi>
+    </msub>
+    <mrow>
+      <mn>1</mn>
+      <mo>−</mo>
+      <msubsup>
+        <mi>β</mi>
+        <mn>1</mn>
+        <mi>t</mi>
+      </msubsup>
+    </mrow>
+  </mfrac>
+  <mo>,</mo>
+  <mspace width="1em"/>
+  <msub>
+    <mover accent="true">
+      <mi>v</mi>
+      <mo stretchy="false">^</mo>
+    </mover>
+    <mi>t</mi>
+  </msub>
+  <mo>=</mo>
+  <mfrac>
+    <msub>
+      <mi>v</mi>
+      <mi>t</mi>
+    </msub>
+    <mrow>
+      <mn>1</mn>
+      <mo>−</mo>
+      <msubsup>
+        <mi>β</mi>
+        <mn>2</mn>
+        <mi>t</mi>
+      </msubsup>
+    </mrow>
+  </mfrac>
+</math>

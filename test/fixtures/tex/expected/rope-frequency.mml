@@ -1,0 +1,17 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <msub>
+    <mi>θ</mi>
+    <mi>i</mi>
+  </msub>
+  <mo>=</mo>
+  <msup>
+    <mn>10000</mn>
+    <mrow>
+      <mo form="prefix" lspace="0" rspace="0">−</mo>
+      <mn>2</mn>
+      <mi>i</mi>
+      <mo lspace="0" rspace="0">/</mo>
+      <mi>d</mi>
+    </mrow>
+  </msup>
+</math>

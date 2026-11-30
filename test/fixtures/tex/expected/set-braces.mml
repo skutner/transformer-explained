@@ -1,0 +1,13 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <mo stretchy="false">{</mo>
+  <mn>1</mn>
+  <mo>,</mo>
+  <mn>2</mn>
+  <mo>,</mo>
+  <mn>3</mn>
+  <mo stretchy="false">}</mo>
+  <mo>∉</mo>
+  <mi>S</mi>
+  <mo>⊂</mo>
+  <mi>T</mi>
+</math>

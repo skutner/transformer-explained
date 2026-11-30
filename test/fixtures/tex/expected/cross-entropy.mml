@@ -1,0 +1,25 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>H</mi>
+  <mo stretchy="false">(</mo>
+  <mi>p</mi>
+  <mo>,</mo>
+  <mi>q</mi>
+  <mo stretchy="false">)</mo>
+  <mo>=</mo>
+  <mo form="prefix">−</mo>
+  <munder>
+    <mo largeop="true" stretchy="false">∑</mo>
+    <mi>x</mi>
+  </munder>
+  <mi>p</mi>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+  <mspace width="0.1667em"/>
+  <mi>log</mi>
+  <mspace width="0.1667em"/>
+  <mi>q</mi>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+</math>

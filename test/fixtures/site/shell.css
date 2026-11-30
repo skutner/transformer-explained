@@ -1,0 +1,27 @@
+/* Stand-in for the real page shell: only what the checker looks at. */
+html { font: 16px/1.5 system-ui, sans-serif; }
+body { margin: 0; }
+#topbar { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 8px; background: #eef; }
+#menu-button { width: 48px; height: 48px; font-size: 20px; }
+#site-sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 260px; padding: 8px; background: #f6f6f6; overflow: auto; z-index: 5;
+  transform: translateX(-105%); transition: transform 150ms; }
+#site-sidebar a, #site-sidebar button { display: block; min-height: 48px; line-height: 48px; }
+#site-sidebar button { width: 100%; }
+#site-sidebar.open { transform: translateX(0); }
+html[data-layout="phone"] #site-sidebar { visibility: hidden; width: 100%; }
+html[data-layout="phone"] #site-sidebar.open { visibility: visible; }
+#site-content { padding: 16px; max-width: 70ch; }
+#page-outline { display: none; position: fixed; top: 80px; right: 0; width: 200px; font-size: 14px; }
+.widget { border: 1px solid #ccc; padding: 8px; margin: 8px 0; }
+.widget a.button { display: inline-block; line-height: 48px; text-align: center; padding: 0 8px; }
+.widget button, .widget a.button, .widget select { min-width: 48px; min-height: 48px; }
+.widget input[type=range] { width: 200px; height: 48px; }
+.widget input[type=checkbox] { width: 24px; height: 24px; }
+.scroll-x { overflow-x: auto; }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #05c; outline-offset: 2px; }
+@media (min-width: 1100px) {
+  #menu-button { display: none; }
+  #site-sidebar { transform: none; }
+  #site-content { margin-left: 280px; }
+}
+@media (min-width: 1400px) { #page-outline { display: block; } }

@@ -1,0 +1,33 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <msub>
+    <mrow>
+      <mo fence="true" stretchy="true" form="prefix">‖</mo>
+      <mi>x</mi>
+      <mo fence="true" stretchy="true" form="postfix">‖</mo>
+    </mrow>
+    <mn>2</mn>
+  </msub>
+  <mo>=</mo>
+  <msqrt>
+    <mrow>
+      <msub>
+        <mo largeop="true" stretchy="false">∑</mo>
+        <mi>i</mi>
+      </msub>
+      <msubsup>
+        <mi>x</mi>
+        <mi>i</mi>
+        <mn>2</mn>
+      </msubsup>
+    </mrow>
+  </msqrt>
+  <mo>,</mo>
+  <mspace width="0.2222em"/>
+  <mrow>
+    <mo fence="true" stretchy="true" form="prefix">|</mo>
+    <mi>a</mi>
+    <mo fence="true" stretchy="true" form="postfix">|</mo>
+  </mrow>
+  <mo>≤</mo>
+  <mn>1</mn>
+</math>

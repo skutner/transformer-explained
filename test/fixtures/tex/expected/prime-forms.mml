@@ -1,0 +1,23 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <msup>
+    <mi>f</mi>
+    <mo>′</mo>
+  </msup>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+  <mo>=</mo>
+  <msup>
+    <mi>g</mi>
+    <mo lspace="0" rspace="0">′</mo>
+  </msup>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+  <mo>,</mo>
+  <mspace width="0.2222em"/>
+  <msup>
+    <mi>y</mi>
+    <mo>″</mo>
+  </msup>
+</math>

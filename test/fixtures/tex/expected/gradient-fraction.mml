@@ -1,0 +1,12 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mfrac>
+    <mrow>
+      <mi>∂</mi>
+      <mi>L</mi>
+    </mrow>
+    <mrow>
+      <mi>∂</mi>
+      <mi>W</mi>
+    </mrow>
+  </mfrac>
+</math>

@@ -1,0 +1,14 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <mi>𝐱</mi>
+  <mo>∈</mo>
+  <msup>
+    <mi>ℝ</mi>
+    <mi>d</mi>
+  </msup>
+  <mo>,</mo>
+  <mspace width="0.2222em"/>
+  <mi>𝐖</mi>
+  <mi>𝐱</mi>
+  <mo>+</mo>
+  <mi>𝐛</mi>
+</math>

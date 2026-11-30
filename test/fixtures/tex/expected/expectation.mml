@@ -1,0 +1,20 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <msub>
+    <mi>𝔼</mi>
+    <mrow>
+      <mi>x</mi>
+      <mo lspace="0" rspace="0">∼</mo>
+      <mi>p</mi>
+    </mrow>
+  </msub>
+  <mrow>
+    <mo fence="true" stretchy="true" form="prefix">[</mo>
+    <mi>log</mi>
+    <mspace width="0.1667em"/>
+    <mi>q</mi>
+    <mo stretchy="false">(</mo>
+    <mi>x</mi>
+    <mo stretchy="false">)</mo>
+    <mo fence="true" stretchy="true" form="postfix">]</mo>
+  </mrow>
+</math>

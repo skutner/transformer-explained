@@ -1,0 +1,92 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mrow>
+    <mo fence="true" stretchy="true" form="prefix">[</mo>
+    <mtable>
+      <mtr>
+        <mtd>
+          <msubsup>
+            <mi>x</mi>
+            <mn>1</mn>
+            <mo>′</mo>
+          </msubsup>
+        </mtd>
+      </mtr>
+      <mtr>
+        <mtd>
+          <msubsup>
+            <mi>x</mi>
+            <mn>2</mn>
+            <mo>′</mo>
+          </msubsup>
+        </mtd>
+      </mtr>
+    </mtable>
+    <mo fence="true" stretchy="true" form="postfix">]</mo>
+  </mrow>
+  <mo>=</mo>
+  <mrow>
+    <mo fence="true" stretchy="true" form="prefix">[</mo>
+    <mtable>
+      <mtr>
+        <mtd>
+          <mrow>
+            <mi>cos</mi>
+            <mspace width="0.1667em"/>
+            <mi>m</mi>
+            <mi>θ</mi>
+          </mrow>
+        </mtd>
+        <mtd>
+          <mrow>
+            <mo form="prefix">−</mo>
+            <mi>sin</mi>
+            <mspace width="0.1667em"/>
+            <mi>m</mi>
+            <mi>θ</mi>
+          </mrow>
+        </mtd>
+      </mtr>
+      <mtr>
+        <mtd>
+          <mrow>
+            <mi>sin</mi>
+            <mspace width="0.1667em"/>
+            <mi>m</mi>
+            <mi>θ</mi>
+          </mrow>
+        </mtd>
+        <mtd>
+          <mrow>
+            <mi>cos</mi>
+            <mspace width="0.1667em"/>
+            <mi>m</mi>
+            <mi>θ</mi>
+          </mrow>
+        </mtd>
+      </mtr>
+    </mtable>
+    <mo fence="true" stretchy="true" form="postfix">]</mo>
+  </mrow>
+  <mrow>
+    <mo fence="true" stretchy="true" form="prefix">[</mo>
+    <mtable>
+      <mtr>
+        <mtd>
+          <msub>
+            <mi>x</mi>
+            <mn>1</mn>
+          </msub>
+        </mtd>
+      </mtr>
+      <mtr>
+        <mtd>
+          <msub>
+            <mi>x</mi>
+            <mn>2</mn>
+          </msub>
+        </mtd>
+      </mtr>
+    </mtable>
+    <mo fence="true" stretchy="true" form="postfix">]</mo>
+  </mrow>
+</math>

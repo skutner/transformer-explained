@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Engine speed test (dev)</title>
+  <style>body { font: 16px/1.5 system-ui, sans-serif; margin: 1rem; } pre { white-space: pre-wrap; }</style>
+</head>
+<body>
+  <h1>Engine speed test</h1>
+  <p>Trains the tiny GPT in a module Web Worker. Query: <code>?d=64&amp;layers=2&amp;heads=4&amp;ctx=64&amp;batch=16&amp;seconds=15&amp;arch=modern</code>.</p>
+  <p><button id="run" type="button">Run</button></p>
+  <pre id="out">Not run yet.</pre>
+  <script type="module">
+    const q = new URLSearchParams(location.search);
+    const n = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+    const cfg = {
+      arch: q.get('arch') || 'modern', dModel: n('d', 64), nLayers: n('layers', 2), nHeads: n('heads', 4),
+      contextLength: n('ctx', 64), batch: n('batch', 16), lr: n('lr', 3e-3),
+    };
+    const seconds = n('seconds', 15);
+    const out = document.getElementById('out');
+    function run() {
+      out.textContent = 'Running ' + JSON.stringify(cfg) + ' for ' + seconds + ' s…';
+      const worker = new Worker(new URL('./bench-worker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = (e) => {
+        window.__bench = { cfg, ...e.data, userAgent: navigator.userAgent, cores: navigator.hardwareConcurrency };
+        out.textContent = JSON.stringify(window.__bench, null, 2);
+        worker.terminate();
+      };
+      worker.onerror = (e) => { window.__bench = { ok: false, error: e.message }; out.textContent = e.message; };
+      worker.postMessage({ cfg, seconds });
+    }
+    document.getElementById('run').addEventListener('click', run);
+    if (q.has('auto')) run();
+  </script>
+</body>
+</html>

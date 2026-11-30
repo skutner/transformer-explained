@@ -1,0 +1,22 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <mi>Var</mi>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+  <mo>=</mo>
+  <mi>𝔼</mi>
+  <mo stretchy="false">[</mo>
+  <msup>
+    <mi>x</mi>
+    <mn>2</mn>
+  </msup>
+  <mo stretchy="false">]</mo>
+  <mo>−</mo>
+  <mi>𝔼</mi>
+  <mo stretchy="false">[</mo>
+  <mi>x</mi>
+  <msup>
+    <mo stretchy="false">]</mo>
+    <mn>2</mn>
+  </msup>
+</math>

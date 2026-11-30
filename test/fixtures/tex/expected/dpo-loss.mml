@@ -1,0 +1,79 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mo form="prefix">−</mo>
+  <mi>log</mi>
+  <mspace width="0.1667em"/>
+  <mi>σ</mi>
+  <mrow>
+    <mo fence="true" stretchy="true" form="prefix">(</mo>
+    <mi>β</mi>
+    <mspace width="0.1667em"/>
+    <mi>log</mi>
+    <mspace width="0.1667em"/>
+    <mfrac>
+      <mrow>
+        <msub>
+          <mi>π</mi>
+          <mi>θ</mi>
+        </msub>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>y</mi>
+          <mi>w</mi>
+        </msub>
+        <mo>∣</mo>
+        <mi>x</mi>
+        <mo stretchy="false">)</mo>
+      </mrow>
+      <mrow>
+        <msub>
+          <mi>π</mi>
+          <mi>ref</mi>
+        </msub>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>y</mi>
+          <mi>w</mi>
+        </msub>
+        <mo>∣</mo>
+        <mi>x</mi>
+        <mo stretchy="false">)</mo>
+      </mrow>
+    </mfrac>
+    <mo>−</mo>
+    <mi>β</mi>
+    <mspace width="0.1667em"/>
+    <mi>log</mi>
+    <mspace width="0.1667em"/>
+    <mfrac>
+      <mrow>
+        <msub>
+          <mi>π</mi>
+          <mi>θ</mi>
+        </msub>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>y</mi>
+          <mi>l</mi>
+        </msub>
+        <mo>∣</mo>
+        <mi>x</mi>
+        <mo stretchy="false">)</mo>
+      </mrow>
+      <mrow>
+        <msub>
+          <mi>π</mi>
+          <mi>ref</mi>
+        </msub>
+        <mo stretchy="false">(</mo>
+        <msub>
+          <mi>y</mi>
+          <mi>l</mi>
+        </msub>
+        <mo>∣</mo>
+        <mi>x</mi>
+        <mo stretchy="false">)</mo>
+      </mrow>
+    </mfrac>
+    <mo fence="true" stretchy="true" form="postfix">)</mo>
+  </mrow>
+</math>

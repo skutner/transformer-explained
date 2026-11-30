@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" data-page="unreachable">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Unreachable control</title>
+  <link rel="stylesheet" href="shell.css">
+  <script type="module" src="shell.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <h1>Unreachable control</h1>
+    <p>A role=button span with no tabindex cannot be reached with Tab.</p>
+    <div class="widget"><span role="button" style="display:inline-block;width:48px;height:48px;background:#ccd">go</span>
+    <button type="button" tabindex="-1">Deliberately skipped</button></div>
+  </main>
+</body>
+</html>

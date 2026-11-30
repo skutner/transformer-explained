@@ -1,0 +1,26 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <mover accent="true">
+    <mi>x</mi>
+    <mo stretchy="false">^</mo>
+  </mover>
+  <mspace width="0.2222em"/>
+  <mover accent="true">
+    <mi>x</mi>
+    <mo stretchy="false">˜</mo>
+  </mover>
+  <mspace width="0.2222em"/>
+  <mover accent="true">
+    <mi>x</mi>
+    <mo stretchy="true">¯</mo>
+  </mover>
+  <mspace width="0.2222em"/>
+  <mover accent="true">
+    <mi>v</mi>
+    <mo stretchy="false">→</mo>
+  </mover>
+  <mspace width="0.2222em"/>
+  <mover accent="true">
+    <mi>x</mi>
+    <mo stretchy="false">˙</mo>
+  </mover>
+</math>

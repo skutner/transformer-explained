@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Transformers, explained</title>
+  <!-- Full-bleed square so the PNG icons can be cut from it. Artwork stays inside the central 80% (maskable safe zone). -->
+  <rect width="512" height="512" fill="#1a1a19"/>
+  <!-- Attention arcs: the last token looks back at earlier tokens, thicker where it looks harder -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M404 322 Q330 150 256 322" stroke="#3987e5" stroke-width="16"/>
+    <path d="M404 322 Q290 74 156 322" stroke="#9085e9" stroke-width="10" opacity="0.9"/>
+    <path d="M404 322 Q250 20 108 322" stroke="#199e70" stroke-width="6" opacity="0.8"/>
+    <path d="M404 322 Q372 250 332 322" stroke="#d95926" stroke-width="12"/>
+  </g>
+  <!-- Tokens in a row -->
+  <g>
+    <circle cx="108" cy="342" r="22" fill="#c3c2b7"/>
+    <circle cx="156" cy="342" r="22" fill="#c3c2b7"/>
+    <circle cx="206" cy="342" r="22" fill="#c3c2b7"/>
+    <circle cx="256" cy="342" r="22" fill="#c3c2b7"/>
+    <circle cx="332" cy="342" r="22" fill="#c3c2b7"/>
+    <circle cx="404" cy="342" r="30" fill="#eda100"/>
+  </g>
+  <!-- A baseline: the sequence -->
+  <rect x="84" y="390" width="344" height="8" rx="4" fill="#383835"/>
+</svg>

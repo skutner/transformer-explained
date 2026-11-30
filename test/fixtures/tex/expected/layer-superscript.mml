@@ -1,0 +1,11 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <msubsup>
+    <mi>x</mi>
+    <mi>i</mi>
+    <mrow>
+      <mo stretchy="false">(</mo>
+      <mi>ℓ</mi>
+      <mo stretchy="false">)</mo>
+    </mrow>
+  </msubsup>
+</math>

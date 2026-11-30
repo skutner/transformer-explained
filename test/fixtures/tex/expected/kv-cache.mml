@@ -1,0 +1,19 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <msub>
+    <mi>K</mi>
+    <mrow>
+      <mn>1</mn>
+      <mo lspace="0" rspace="0">:</mo>
+      <mi>t</mi>
+    </mrow>
+  </msub>
+  <mo>∈</mo>
+  <msup>
+    <mi>ℝ</mi>
+    <mrow>
+      <mi>t</mi>
+      <mo lspace="0" rspace="0">×</mo>
+      <mi>d</mi>
+    </mrow>
+  </msup>
+</math>

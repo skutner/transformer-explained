@@ -1,0 +1,28 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+  <mi>SiLU</mi>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+  <mo>=</mo>
+  <mi>x</mi>
+  <mspace width="0.1667em"/>
+  <mi>σ</mi>
+  <mo stretchy="false">(</mo>
+  <mi>x</mi>
+  <mo stretchy="false">)</mo>
+  <mo>=</mo>
+  <mfrac>
+    <mi>x</mi>
+    <mrow>
+      <mn>1</mn>
+      <mo>+</mo>
+      <msup>
+        <mi>e</mi>
+        <mrow>
+          <mo form="prefix" lspace="0" rspace="0">−</mo>
+          <mi>x</mi>
+        </mrow>
+      </msup>
+    </mrow>
+  </mfrac>
+</math>

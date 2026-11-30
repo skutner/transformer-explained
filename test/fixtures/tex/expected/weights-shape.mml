@@ -1,0 +1,21 @@
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+  <msub>
+    <mi>W</mi>
+    <mi>Q</mi>
+  </msub>
+  <mo>∈</mo>
+  <msup>
+    <mi>ℝ</mi>
+    <mrow>
+      <msub>
+        <mi>d</mi>
+        <mi>model</mi>
+      </msub>
+      <mo lspace="0" rspace="0">×</mo>
+      <msub>
+        <mi>d</mi>
+        <mi>k</mi>
+      </msub>
+    </mrow>
+  </msup>
+</math>
