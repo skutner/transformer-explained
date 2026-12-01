@@ -9,6 +9,7 @@ import { deepCurves, DEEP } from './core-deep.js';
 import { fx, fxTrim, sci, nice } from './format.js';
 import { fmtInt } from '../../ui/util.js';
 import { joinList } from '../../ui/words.js';
+import S from '../../i18n/ch10.js';
 
 const arr = (a, d = 2) => `[${Array.from(a).map((v) => fx(v, d)).join(', ')}]`;
 const rows = (data, cols, d = 2) => {
@@ -19,13 +20,20 @@ const rows = (data, cols, d = 2) => {
 const softmaxPlain = (x) => { const m = Math.max(...x); const e = x.map((v) => Math.exp(v - m)); const s = e.reduce((a, b) => a + b, 0); return e.map((v) => v / s); };
 const int = fmtInt;
 
-/** The prose values that contain a word ("a and b"): built again, in the new language, when the language changes. */
+// Prose values that can be 0, as formatted numbers: wordValues writes a 0 in words ('ch10-exactly-zero') in the page's language.
+const maybeZero = {};
+const zeroable = (key, text) => { maybeZero[key] = text; return text; };
+const exactly = (text, lang) => (text === '0' ? S['ch10-exactly-zero'][lang] ?? S['ch10-exactly-zero'].en : text);
+
+/** The prose values that contain a word ("a and b", a 0 in words): built again, in the new language, when the language changes. */
 export function wordValues(bench, lang = 'en') {
   const r32 = bench.bestRange('32'), r64 = bench.bestRange('64');
-  return {
+  const out = {
     'ch10-fd-best-32': joinList([sci(r32.lo, 0), sci(r32.hi, 0)], 'and', lang),
     'ch10-fd-best-64': joinList([sci(r64.lo, 0), sci(r64.hi, 0)], 'and', lang),
   };
+  for (const [key, text] of Object.entries(maybeZero)) out[key] = exactly(text, lang);
+  return out;
 }
 
 export function proseValues({ run, bench }) {
@@ -63,7 +71,7 @@ export function proseValues({ run, bench }) {
     'ch10-toy-ops': String(run.nOps), 'ch10-toy-nodes': String(nodes.length), 'ch10-toy-leaves': String(nodes.length - run.nOps),
     'ch10-toy-tensors': String(run.nParamTensors), 'ch10-toy-numbers': int(run.nParamNumbers),
     'ch10-toy-loss': fx(run.lossValue, 3),
-    'ch10-toy-differ': String(differ), 'ch10-toy-worst': sci(worst, 0).replace(/^0$/, 'exactly 0'),
+    'ch10-toy-differ': String(differ), 'ch10-toy-worst': zeroable('ch10-toy-worst', sci(worst, 0)),
     'ch10-toy-mm-products': String(mm.products), 'ch10-toy-mm-fwd': int(mm.forward), 'ch10-toy-mm-bwd': int(mm.backward),
     'ch10-toy-mm-ratio': fxTrim(mm.backward / mm.forward, 2),
     'ch10-toy-mm-total': fxTrim(1 + mm.backward / mm.forward, 2),
@@ -83,7 +91,7 @@ export function proseValues({ run, bench }) {
     'ch10-toy-T': String(T), 'ch10-toy-V': String(V0),
     'ch10-toy-first-in': run.words[0], 'ch10-toy-first-target': run.targets[0],
     'ch10-toy-p0': arr(probs[0], 3), 'ch10-toy-g0': arr(gl.slice(0, V0), 3),
-    'ch10-toy-ce-worst': sci(ceWorst, 0).replace(/^0$/, 'exactly 0'),
+    'ch10-toy-ce-worst': zeroable('ch10-toy-ce-worst', sci(ceWorst, 0)),
   });
 
   // ----- building blocks (the first example of each) -----
@@ -94,12 +102,12 @@ export function proseValues({ run, bench }) {
     'ch10-mm-dC': rows(mmEx.upstream.data, 2, 1), 'ch10-mm-dA': rows(mmEx.grads[0].data, 3, 2), 'ch10-mm-dB': rows(mmEx.grads[1].data, 2, 2),
     'ch10-mm-dA-first': fx(mmEx.grads[0].data[0], 2),
     'ch10-mm-dA-calc': `${fx(mmEx.upstream.data[0], 1)} × ${fx(B.data[0], 1)} + (${fx(mmEx.upstream.data[1], 1)}) × ${fx(B.data[1], 1)}`,
-    'ch10-mm-diff': sci(mmEx.ruleDiff, 0).replace(/^0$/, 'exactly 0'),
+    'ch10-mm-diff': zeroable('ch10-mm-diff', sci(mmEx.ruleDiff, 0)),
   });
   const smEx = blockExample('softmax');
   Object.assign(V, {
     'ch10-sm-x': arr(smEx.inputs[0].data, 1), 'ch10-sm-y': arr(smEx.output.data, 3), 'ch10-sm-g': arr(smEx.upstream.data, 1),
-    'ch10-sm-dx': arr(smEx.grads[0].data, 3), 'ch10-sm-sum': sci(Math.abs(smEx.gradSum), 0).replace(/^0$/, 'exactly 0'),
+    'ch10-sm-dx': arr(smEx.grads[0].data, 3), 'ch10-sm-sum': zeroable('ch10-sm-sum', sci(Math.abs(smEx.gradSum), 0)),
   });
   const ce = softmaxCrossEntropyExample();
   Object.assign(V, {

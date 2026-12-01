@@ -3,7 +3,7 @@ export default {
   'ws-title': { en: 'Where we are', ro: 'Unde suntem' },
   'ws-text': { en: 'Text', ro: 'Text' },
   'ws-tokens': { en: 'Tokens', ro: 'Tokenuri' },
-  'ws-embeddings': { en: 'Embeddings', ro: 'Embedding-uri' },
+  'ws-embeddings': { en: 'Embeddings', ro: 'Embedding‑uri' },
   'ws-attention': { en: 'Attention', ro: 'Atenție' },
   'ws-mlp': { en: 'MLP', ro: 'MLP' },
   'ws-norm': { en: 'Norm', ro: 'Normalizare' },

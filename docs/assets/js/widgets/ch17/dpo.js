@@ -4,7 +4,7 @@
 
 import { slider } from '../../ui/controls.js';
 import { h } from '../../ui/util.js';
-import { t, onLangChange } from '../../ui/i18n.js';
+import { t, getLang, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch17.js';
 import { dpoTerms } from './dpo-core.js';
 import { bus } from './lora-bus.js';
@@ -49,7 +49,7 @@ export function mountDpo(host) {
     return {
       d,
       el: h('section', { class: 'ch17-dpo-card', 'data-pair': p.id },
-        h('h4', { class: 'ch17-h4' }, tr('ch17-dpo-pair'), ' ', h('code', { text: `“${p.prompt}”` })),
+        h('h4', { class: 'ch17-h4' }, tr('ch17-dpo-pair'), ' ', h('code', { text: getLang() === 'ro' ? `„${p.prompt}”` : `“${p.prompt}”` })),
         h('div', { class: 'scroll-x' }, h('table', { class: 'data-table ch17-table ch17-dpo-table' },
           h('thead', {}, h('tr', {},
             h('th', { scope: 'col', text: '' }),

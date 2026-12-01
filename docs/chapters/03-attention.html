@@ -26,11 +26,16 @@
       <div class="where-strip" data-stage="attention"></div>
 
       <h1 data-i18n="ch03-title" lang="en">Attention</h1>
+      <h1 data-i18n="ch03-title" lang="ro">Atenția</h1>
       <div class="lead" data-i18n="ch03-goal" lang="en">
         <p>Attention lets each token gather information from the tokens before it, giving more weight to the ones that matter most to it.</p>
       </div>
+      <div class="lead" data-i18n="ch03-goal" lang="ro">
+        <p>Atenția îi permite fiecărui token să adune informație de la tokenurile dinaintea lui, dând o pondere mai mare celor care contează cel mai mult pentru el.</p>
+      </div>
 
       <h2 data-i18n="ch03-h-problem" lang="en">The problem: “sat” needs to know who sat</h2>
+      <h2 data-i18n="ch03-h-problem" lang="ro">Problema: „sat” trebuie să știe cine a stat</h2>
       <div data-i18n="ch03-problem" lang="en">
         <p>After <a data-chapter="ch02">Chapter 2</a>, every token is a vector, and that vector depends only on the token. In “The cat sat on the mat.” the vector of <code>␣sat</code> is the same in every sentence. (␣ marks the space that belongs to the token.) It does not say who sat, or where.</p>
         <p>Yet the model needs exactly that. To guess what follows “The cat sat on the”, it must know that the one who sat was a cat. In the made-up text our small model learned from, a cat usually sits on a mat and a dog on a rug, and after this very beginning the model's best guess is <code><span data-value="ch03-next-top"></span></code>, with a probability of <span data-value="ch03-next-p"></span>.</p>
@@ -38,8 +43,16 @@
         <p>The attention used in transformers grew out of machine translation. Bahdanau, Cho and Bengio (2015) let a translation model look over the words of the sentence it was translating each time it wrote a new word, giving each of those words a weight. Vaswani et al. (2017) built a model whose only way of moving information between positions was attention, with no recurrent or convolutional layers. That model is the transformer.</p>
         <p>The attention in this chapter is the kind that most of today's large language models use in every block: the tokens of one text look at tokens of the same text (in a model that writes text, only at the earlier ones and at themselves). It is called <strong>self-attention</strong>. We build it in small steps, and at the end we look at the real thing in a trained model.</p>
       </div>
+      <div data-i18n="ch03-problem" lang="ro">
+        <p>După <a data-chapter="ch02">Capitolul 2</a>, fiecare token este un vector, iar acel vector depinde doar de token. În „The cat sat on the mat.” („Pisica stă pe covor.”), vectorul lui <code>␣sat</code> este același în orice propoziție. (␣ marchează spațiul care aparține tokenului.) Vectorul nu spune cine a stat sau unde.</p>
+        <p>Totuși, modelul are nevoie exact de asta. Ca să ghicească ce urmează după „The cat sat on the”, trebuie să știe că cel care a stat era o pisică. În textul inventat din care a învățat micul nostru model, o pisică stă de obicei pe covor (mat), iar un câine pe preș (rug); după acest început, cea mai bună presupunere a modelului este <code><span data-value="ch03-next-top"></span></code>, cu o probabilitate de <span data-value="ch03-next-p"></span>.</p>
+        <p>Așa că tokenurile trebuie să poată împărți informație între ele. Ideea: când un token își construiește noul vector, se uită înapoi la tokenurile dinaintea lui, decide cât contează fiecare pentru el și ia un amestec din ce poartă ele. Această decizie și acest amestec se numesc <strong>atenție</strong>, iar fiecare token o face pentru el însuși.</p>
+        <p>Atenția folosită în transformere a pornit de la traducerea automată. Bahdanau, Cho și Bengio (2015) au lăsat un model de traducere să se uite peste cuvintele propoziției pe care o traducea de fiecare dată când scria un cuvânt nou, dând fiecăruia dintre acele cuvinte o pondere. Vaswani et al. (2017) au construit un model în care singurul mod de a muta informație între poziții era atenția, fără straturi recurente sau convoluționale. Acel model este transformerul.</p>
+        <p>Atenția din acest capitol este felul pe care îl folosesc în fiecare bloc cele mai multe dintre modelele mari de limbaj de azi: tokenurile unui text se uită la tokenuri din același text (într‑un model care scrie text, doar la cele dinainte și la ele însele). Se numește <strong>auto‑atenție</strong> (self‑attention). O construim în pași mici, iar la final ne uităm la lucrul adevărat într‑un model antrenat.</p>
+      </div>
 
       <h2 data-i18n="ch03-h-qkv" lang="en">Queries, keys and values</h2>
+      <h2 data-i18n="ch03-h-qkv" lang="ro">Interogări, chei și valori</h2>
       <div data-i18n="ch03-qkv" lang="en">
         <p>Think of a library. You walk in with a question. Every book has a label on its spine, and it has contents inside. You compare your question with the labels. The best matches tell you which books to open. You read those books, spend more time on the best matches, and leave with a mixture of what you read.</p>
         <p>Attention does the same with vectors. Every token makes three vectors from its own vector:</p>
@@ -53,19 +66,42 @@
         <p>Why three vectors and not just the token's own vector? Because what makes a token a good match for a question is not the same as what it should hand over. The label and the contents of a book can differ. With three separate matrices, the model can learn each one separately.</p>
         <p>To keep every number visible, the examples below use a very small version: each token has <span data-value="ch03-d"></span> numbers, and the query, key and value each have <span data-value="ch03-dk"></span> numbers. The count of numbers in a query or key is called <em>d<sub>k</sub></em>, so here d<sub>k</sub> = <span data-value="ch03-dk"></span>.</p>
       </div>
+      <div data-i18n="ch03-qkv" lang="ro">
+        <p>Gândește‑te la o bibliotecă. Intri cu o întrebare. Fiecare carte are o etichetă pe cotor și un conținut înăuntru. Îți compari întrebarea cu etichetele. Cele mai bune potriviri îți spun ce cărți să deschizi. Citești cărțile acelea, petreci mai mult timp cu cele mai bune potriviri și pleci cu un amestec din ce ai citit.</p>
+        <p>Atenția face același lucru cu vectori. Fiecare token face trei vectori din propriul lui vector:</p>
+        <ul>
+          <li><strong>interogarea</strong> (query) este întrebarea lui, „ce caut?”;</li>
+          <li><strong>cheia</strong> (key) este eticheta lui, „despre ce sunt eu?”;</li>
+          <li><strong>valoarea</strong> (value) este conținutul lui, „ce predau când mă alege cineva”.</li>
+        </ul>
+        <p>Articolul folosește aceste trei nume (Vaswani et al., 2017, secțiunea 3.2); biblioteca este imaginea noastră pentru ele.</p>
+        <p>Cei trei vectori se obțin înmulțind vectorul tokenului cu trei tabele de numere, W_Q, W_K și W_V. Un tabel de numere se numește <strong>matrice</strong>. Înmulțirea unui vector cu o matrice dă un vector nou, iar fiecare număr al lui este produsul scalar (<a data-chapter="ch02">Capitolul 2</a>) dintre vectorul vechi și o coloană a matricei. Cele trei matrice sunt învățate, ca tabelul de embedding‑uri: pornesc aleatoare, iar antrenarea le schimbă (<a data-chapter="ch09">Capitolele 9</a>–<a data-chapter="ch12">12</a>). Nimeni nu le scrie de mână.</p>
+        <p>De ce trei vectori și nu doar vectorul tokenului? Pentru că ce face dintr‑un token o potrivire bună pentru o întrebare nu e același lucru cu ce ar trebui să predea. Eticheta și conținutul unei cărți pot fi diferite. Cu trei matrice separate, modelul le poate învăța pe fiecare separat.</p>
+        <p>Ca fiecare număr să rămână la vedere, exemplele de mai jos folosesc o versiune foarte mică: fiecare token are <span data-value="ch03-d" data-de></span> numere, iar interogarea, cheia și valoarea au fiecare câte <span data-value="ch03-dk" data-de></span> numere. Câte numere are o interogare sau o cheie se notează <em>d<sub>k</sub></em>, deci aici d<sub>k</sub> = <span data-value="ch03-dk"></span>.</p>
+      </div>
 
       <h2 data-i18n="ch03-h-scores" lang="en">Scores: dot products of queries and keys</h2>
+      <h2 data-i18n="ch03-h-scores" lang="ro">Scorurile: produse scalare între interogări și chei</h2>
       <div data-i18n="ch03-scores" lang="en">
         <p>How well does a query match a key? Take their dot product. Multiply the two vectors place by place and add everything up. The result is a large positive number when they agree, near zero when they are unrelated, and negative when they disagree. One query and one key give one number, the <strong>score</strong>. The query of <code>␣sat</code> gets one score for every token; step 3 below removes the ones it may not look at.</p>
         <p>The widget below follows one token through the whole computation, in five steps. It is a small example, made so that you can follow every number. Its three matrices are drawn at random, not trained, so what it shows about <code>␣cat</code> and <code>␣sat</code> is an accident of the draw. What is real is the arithmetic: the model on this site does exactly the same operations, only with more numbers and with matrices that training has chosen. Later in the chapter you can look at the real model.</p>
         <p>Press “Next step” to move on, or press a step to jump to it. This section explains step 1, and the next sections explain the others. The widget applies the mask (step 3) before the softmax (step 4), as a computer does, while the text explains the softmax first, because the mask is easier to understand once you know what the softmax does. At each step, tap another token to make it the query.</p>
       </div>
+      <div data-i18n="ch03-scores" lang="ro">
+        <p>Cât de bine se potrivește o interogare cu o cheie? Calculează‑le produsul scalar. Înmulțește cei doi vectori poziție cu poziție și adună totul. Rezultatul este un număr pozitiv mare când se potrivesc, aproape de zero când nu au legătură și negativ când nu se potrivesc. O interogare și o cheie dau un singur număr, <strong>scorul</strong>. Interogarea lui <code>␣sat</code> primește câte un scor pentru fiecare token; pasul 3 de mai jos le elimină pe cele la care nu are voie să se uite.</p>
+        <p>Widget‑ul de mai jos urmărește un token prin tot calculul, în cinci pași. Este un exemplu mic, făcut ca să poți urmări fiecare număr. Cele trei matrice ale lui sunt alese la întâmplare, nu antrenate, așa că ce arată despre <code>␣cat</code> și <code>␣sat</code> este un accident al tragerii la sorți. Ce e real sunt calculele: modelul de pe acest site face exact aceleași operații, doar cu mai multe numere și cu matrice alese de antrenare. Mai încolo în capitol te poți uita la modelul adevărat.</p>
+        <p>Apasă „Pasul următor” ca să mergi mai departe sau apasă un pas ca să sari la el. Secțiunea aceasta explică pasul 1, iar secțiunile următoare îi explică pe ceilalți. Widget‑ul aplică masca (pasul 3) înainte de softmax (pasul 4), cum face un calculator, în timp ce textul explică întâi softmax‑ul, pentru că masca e mai ușor de înțeles după ce știi ce face softmax‑ul. La fiecare pas, atinge alt token ca să‑l faci interogarea.</p>
+      </div>
       <div class="widget" data-widget="ch03-attention-steps"></div>
       <div data-i18n="ch03-scores-after" lang="en">
         <p>Look at the first step. A negative score does not mean “bad”: it only means the query and the key point more than a right angle apart (<a data-chapter="ch02">Chapter 2</a>). What matters is how the scores compare with each other, and that is what the next steps work out.</p>
       </div>
+      <div data-i18n="ch03-scores-after" lang="ro">
+        <p>Uită‑te la primul pas. Un scor negativ nu înseamnă „rău”: înseamnă doar că interogarea și cheia arată în direcții despărțite de un unghi mai mare decât unul drept (<a data-chapter="ch02">Capitolul 2</a>). Ce contează este cum se compară scorurile între ele, iar asta calculează pașii următori.</p>
+      </div>
       <details class="math-details">
         <summary data-i18n="ch03-md1-sum" lang="en">Math details: Q, K, V and the scores</summary>
+        <summary data-i18n="ch03-md1-sum" lang="ro">Detalii matematice: Q, K, V și scorurile</summary>
         <div data-i18n="ch03-md1" lang="en">
           <p>Let <span class="tex">T</span> be the number of tokens and <span class="tex">d</span> the number of numbers in each token's vector. Stack the vectors as the rows of a matrix <span class="tex">X</span>. Three learned matrices turn it into queries, keys and values:</p>
           <div class="tex display">Q = X W_Q, \quad K = X W_K, \quad V = X W_V</div>
@@ -75,14 +111,28 @@
           <p><span class="tex">s_{21} = </span><span data-value="ch03-score-terms-cat"></span> <span class="tex">=</span> <span data-value="ch03-score-cat"></span>.</p>
           <p>The vectors of the example were drawn at random with a fixed seed and rounded to one decimal, so the numbers of <span class="tex">Q</span>, <span class="tex">K</span> and <span class="tex">V</span> are exact to two decimals, and you can redo these products by hand. The other scores are in the widget.</p>
         </div>
+        <div data-i18n="ch03-md1" lang="ro">
+          <p>Fie <span class="tex">T</span> numărul de tokenuri și <span class="tex">d</span> câte numere are vectorul fiecărui token. Pune vectorii ca rânduri ale unei matrice <span class="tex">X</span>. Trei matrice învățate o transformă în interogări, chei și valori:</p>
+          <div class="tex display">Q = X W_Q, \quad K = X W_K, \quad V = X W_V</div>
+          <p>Formele sunt <span class="tex">X \in \mathbb{R}^{T \times d}</span>, <span class="tex">W_Q, W_K \in \mathbb{R}^{d \times d_k}</span> și <span class="tex">W_V \in \mathbb{R}^{d \times d_v}</span>, deci <span class="tex">Q</span> și <span class="tex">K</span> au forma [<span class="tex">T</span>, <span class="tex">d_k</span>], iar <span class="tex">V</span> are forma [<span class="tex">T</span>, <span class="tex">d_v</span>]. Articolul original a folosit <span class="tex">d_v = d_k</span>, la fel și acest capitol. Rândul <span class="tex">i</span> al lui <span class="tex">Q</span> este interogarea tokenului <span class="tex">i</span>. Pozițiile tokenurilor încep de la 0, deci tokenurile sunt numerotate <span class="tex">0, \ldots, T-1</span>. Scorul interogării <span class="tex">i</span> cu cheia <span class="tex">j</span> este produsul lor scalar:</p>
+          <div class="tex display">s_{ij} = \mathbf{q}_i \cdot \mathbf{k}_j = \sum_{m=1}^{d_k} q_{im}\, k_{jm}</div>
+          <p>Un exemplu calculat din widget (<span class="tex">T = </span><span data-value="ch03-T"></span>, <span class="tex">d = d_k = </span><span data-value="ch03-dk"></span>). Vectorul lui <code>␣sat</code>, tokenul cu numărul 2, este <span class="tex">\mathbf{x}_2 = </span><span data-value="ch03-x-sat"></span>. Prima coloană a lui <span class="tex">W_Q</span> este <span data-value="ch03-wq-c1"></span>, deci primul număr al interogării lui este produsul scalar <span data-value="ch03-q1-terms"></span> <span class="tex">=</span> <span data-value="ch03-q1"></span>. Celelalte trei numere se calculează la fel, iar interogarea întreagă este <span class="tex">\mathbf{q}_2 = </span><span data-value="ch03-q-sat"></span>. Cheia lui <code>␣cat</code> este <span class="tex">\mathbf{k}_1 = </span><span data-value="ch03-k-cat"></span>, deci</p>
+          <p><span class="tex">s_{21} = </span><span data-value="ch03-score-terms-cat"></span> <span class="tex">=</span> <span data-value="ch03-score-cat"></span>.</p>
+          <p>Vectorii exemplului au fost aleși la întâmplare, cu o sămânță (seed) fixă, și rotunjiți la o zecimală, așa că numerele din <span class="tex">Q</span>, <span class="tex">K</span> și <span class="tex">V</span> sunt exacte la două zecimale și poți reface aceste produse de mână. Celelalte scoruri sunt în widget.</p>
+        </div>
       </details>
 
       <h2 data-i18n="ch03-h-scale" lang="en">Scaling by √d<sub>k</sub></h2>
+      <h2 data-i18n="ch03-h-scale" lang="ro">Împărțirea la √d<sub>k</sub></h2>
       <div data-i18n="ch03-scale" lang="en">
         <p>Step 2 divides every score by the square root of d<sub>k</sub>. In our example d<sub>k</sub> = <span data-value="ch03-dk"></span>, so the divisor is <span data-value="ch03-sqrt"></span>. Why this helps is easier to see after the softmax, so the next section explains it and ends with a demonstration.</p>
       </div>
+      <div data-i18n="ch03-scale" lang="ro">
+        <p>Pasul 2 împarte fiecare scor la rădăcina pătrată a lui d<sub>k</sub>. În exemplul nostru d<sub>k</sub> = <span data-value="ch03-dk"></span>, deci împărțitorul este <span data-value="ch03-sqrt"></span>. De ce ajută asta se vede mai ușor după softmax, așa că secțiunea următoare o explică și se încheie cu o demonstrație.</p>
+      </div>
       <details class="math-details">
         <summary data-i18n="ch03-md2-sum" lang="en">Math details: why a square root</summary>
+        <summary data-i18n="ch03-md2-sum" lang="ro">Detalii matematice: de ce o rădăcină pătrată</summary>
         <div data-i18n="ch03-md2" lang="en">
           <p>Assume that the numbers of a query <span class="tex">\mathbf{q}</span> and a key <span class="tex">\mathbf{k}</span> are independent random variables with mean 0 and variance 1. This is the assumption of the paper's footnote. Then every product <span class="tex">q_m k_m</span> has mean 0 and variance 1, and the dot product adds <span class="tex">d_k</span> of them. The mean of a sum is the sum of the means, and for independent terms the variances add up too:</p>
           <div class="tex display">\mathrm{mean}(\mathbf{q}\cdot\mathbf{k}) = 0, \quad \mathrm{variance}(\mathbf{q}\cdot\mathbf{k}) = d_k</div>
@@ -104,65 +154,133 @@
           <p>The spread after dividing is close to 1; the small differences are chance, because the random scores are few. This is a rule of thumb, and the paper says so with its “we suspect”. The numbers of a trained model's queries and keys are not independent random numbers with variance 1, so the table shows what the division does for random vectors, not what the scores of a trained model look like.</p>
           <p>The link to the gradients is a fact about the softmax. Writing <span class="tex">p</span> for its outputs and <span class="tex">s</span> for its inputs, the slope of output <span class="tex">i</span> with respect to input <span class="tex">j</span> is <span class="tex">p_i(\delta_{ij} - p_j)</span>, where <span class="tex">\delta_{ij}</span> is 1 when <span class="tex">i = j</span> and 0 otherwise. When one weight is close to 1 and all others close to 0, every one of these slopes is close to 0.</p>
         </div>
+        <div data-i18n="ch03-md2" lang="ro">
+          <p>Presupune că numerele unei interogări <span class="tex">\mathbf{q}</span> și ale unei chei <span class="tex">\mathbf{k}</span> sunt variabile aleatoare independente cu media 0 și varianța 1. Aceasta este ipoteza din nota de subsol a articolului. Atunci fiecare produs <span class="tex">q_m k_m</span> are media 0 și varianța 1, iar produsul scalar adună <span class="tex">d_k</span> astfel de produse. Media unei sume este suma mediilor, iar pentru termeni independenți se adună și varianțele (în formulă, mean este media, iar variance este varianța):</p>
+          <div class="tex display">\mathrm{mean}(\mathbf{q}\cdot\mathbf{k}) = 0, \quad \mathrm{variance}(\mathbf{q}\cdot\mathbf{k}) = d_k</div>
+          <p>deci împrăștierea (abaterea standard) este rădăcina pătrată a varianței:</p>
+          <div class="tex display">\text{împrăștierea}(\mathbf{q}\cdot\mathbf{k}) = \sqrt{d_k}</div>
+          <p>Împărțirea la <span class="tex">\sqrt{d_k}</span> împarte varianța la <span class="tex">d_k</span>, deci scorurile scalate au varianța 1, oricare ar fi <span class="tex">d_k</span>. Am măsurat asta cu motorul de calcul: pentru fiecare <span class="tex">d_k</span>, <span data-value="ch03-sc-n" data-de></span> scoruri aleatoare.</p>
+          <div class="scroll-x">
+            <table class="data-table">
+              <thead><tr><th>d<sub>k</sub></th><th>√d<sub>k</sub></th><th>împrăștierea lui q·k</th><th>împrăștierea după împărțire</th><th>cea mai mare dintre <span data-value="ch03-sc-keys" data-de></span> ponderi, în medie, fără împărțire</th><th>cu împărțire</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">4</th><td><span data-value="ch03-sqrt-4"></span></td><td><span data-value="ch03-std-4"></span></td><td><span data-value="ch03-std-sc-4"></span></td><td><span data-value="ch03-maxraw-4"></span></td><td><span data-value="ch03-maxsc-4"></span></td></tr>
+                <tr><th scope="row">16</th><td><span data-value="ch03-sqrt-16"></span></td><td><span data-value="ch03-std-16"></span></td><td><span data-value="ch03-std-sc-16"></span></td><td><span data-value="ch03-maxraw-16"></span></td><td><span data-value="ch03-maxsc-16"></span></td></tr>
+                <tr><th scope="row">64</th><td><span data-value="ch03-sqrt-64"></span></td><td><span data-value="ch03-std-64"></span></td><td><span data-value="ch03-std-sc-64"></span></td><td><span data-value="ch03-maxraw-64"></span></td><td><span data-value="ch03-maxsc-64"></span></td></tr>
+                <tr><th scope="row">256</th><td><span data-value="ch03-sqrt-256"></span></td><td><span data-value="ch03-std-256"></span></td><td><span data-value="ch03-std-sc-256"></span></td><td><span data-value="ch03-maxraw-256"></span></td><td><span data-value="ch03-maxsc-256"></span></td></tr>
+                <tr><th scope="row">1024</th><td><span data-value="ch03-sqrt-1024"></span></td><td><span data-value="ch03-std-1024"></span></td><td><span data-value="ch03-std-sc-1024"></span></td><td><span data-value="ch03-maxraw-1024"></span></td><td><span data-value="ch03-maxsc-1024"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Împrăștierea după împărțire este aproape de 1; micile diferențe sunt întâmplătoare, pentru că scorurile aleatoare sunt puține. Este o regulă practică, iar articolul o spune prin acel „we suspect” („bănuim”). Numerele interogărilor și cheilor unui model antrenat nu sunt numere aleatoare independente cu varianța 1, așa că tabelul arată ce face împărțirea pentru vectori aleatori, nu cum arată scorurile unui model antrenat.</p>
+          <p>Legătura cu gradienții este un fapt despre softmax. Dacă scriem <span class="tex">p</span> pentru ieșirile lui și <span class="tex">s</span> pentru intrările lui, panta ieșirii <span class="tex">i</span> în raport cu intrarea <span class="tex">j</span> este <span class="tex">p_i(\delta_{ij} - p_j)</span>, unde <span class="tex">\delta_{ij}</span> este 1 când <span class="tex">i = j</span> și 0 altfel. Când o pondere este aproape de 1 și toate celelalte aproape de 0, fiecare dintre aceste pante este aproape de 0.</p>
+        </div>
       </details>
 
       <h2 data-i18n="ch03-h-softmax" lang="en">Softmax turns scores into weights</h2>
+      <h2 data-i18n="ch03-h-softmax" lang="ro">Softmax transformă scorurile în ponderi</h2>
       <div data-i18n="ch03-softmax" lang="en">
         <p>The scores are raw numbers that can be of any size and sign. Attention needs <strong>weights</strong>: positive numbers that add up to 1, so that they can say “40 % of this, 10 % of that”. The function that makes weights out of scores is the <strong>softmax</strong>. It does two things. It raises the number e (about 2.718) to the power of each score, which makes every result positive and makes bigger scores count much more. Then it divides each result by the sum of all of them, so that the weights add up to 1.</p>
         <p>Three properties are worth knowing. The biggest score always gets the biggest weight. Two scores that are equal get equal weights. And the gaps matter, not the sizes: adding the same number to every score changes nothing. A small gap gives similar weights. A large gap gives almost all the weight to the winner, and the rest are almost 0.</p>
         <p>That last property is where the division by √d<sub>k</sub> comes in. The paper starts from an observation: without the division, this kind of attention did worse than another kind when d<sub>k</sub> was large. Its explanation, which it introduces with “we suspect”, is that when d<sub>k</sub> is large, a dot product adds up many products and tends to be large, and very large scores push the softmax into a region where its output barely reacts to changes in the scores. There the gradients, the signals that training uses to improve the model, become extremely small. Dividing by √d<sub>k</sub> keeps the scores at a size that does not depend on d<sub>k</sub>; the Math details in the section above give the arithmetic, from the paper's footnote.</p>
         <p>For scale: the original transformer used d<sub>k</sub> = 64 in each of its 8 heads (Vaswani et al., 2017, section 3.2.2), so it divided by 8. In our demo model, a head's queries and keys have <span data-value="ch03-demo-dk"></span> numbers each. Now try it below: pick d<sub>k</sub>, and compare the two sets of bars. They are made from the same random scores. The first set (the upper one on a narrow screen) skips the division. The second one has it.</p>
       </div>
+      <div data-i18n="ch03-softmax" lang="ro">
+        <p>Scorurile sunt numere brute, care pot avea orice mărime și orice semn. Atenția are nevoie de <strong>ponderi</strong>: numere pozitive care adunate dau 1, ca să poată spune „40 % din asta, 10 % din aia”. Funcția care face ponderi din scoruri se numește <strong>softmax</strong>. Face două lucruri. Ridică numărul e (cam 2.718) la puterea fiecărui scor, ceea ce face fiecare rezultat pozitiv și face ca scorurile mai mari să conteze mult mai mult. Apoi împarte fiecare rezultat la suma tuturor, ca ponderile să aibă suma 1.</p>
+        <p>Merită știute trei proprietăți. Scorul cel mai mare primește mereu ponderea cea mai mare. Două scoruri egale primesc ponderi egale. Și contează diferențele, nu mărimile: dacă aduni același număr la fiecare scor, nu se schimbă nimic. O diferență mică dă ponderi asemănătoare. O diferență mare dă aproape toată ponderea câștigătorului, iar restul ajung aproape de 0.</p>
+        <p>Ultima proprietate este locul unde intervine împărțirea la √d<sub>k</sub>. Articolul pornește de la o observație: fără împărțire, acest fel de atenție mergea mai prost decât un alt fel atunci când d<sub>k</sub> era mare. Explicația lui, pe care o introduce cu „we suspect” („bănuim”), este că atunci când d<sub>k</sub> e mare, un produs scalar adună multe produse și tinde să fie mare, iar scorurile foarte mari împing softmax‑ul într‑o regiune în care ieșirea lui abia mai reacționează la schimbările scorurilor. Acolo gradienții, semnalele pe care antrenarea le folosește ca să îmbunătățească modelul, devin extrem de mici. Împărțirea la √d<sub>k</sub> ține scorurile la o mărime care nu depinde de d<sub>k</sub>; caseta „Detalii matematice” din secțiunea de mai sus dă calculul, după nota de subsol a articolului.</p>
+        <p>Ca ordin de mărime: transformerul original a folosit d<sub>k</sub> = 64 în fiecare dintre cele 8 capete ale lui (Vaswani et al., 2017, secțiunea 3.2.2), deci a împărțit la 8. În modelul nostru demonstrativ, interogările și cheile unui cap au câte <span data-value="ch03-demo-dk" data-de></span> numere. Acum încearcă mai jos: alege d<sub>k</sub> și compară cele două seturi de bare. Sunt făcute din aceleași scoruri aleatoare. Primul set (cel de sus pe un ecran îngust) sare peste împărțire. Al doilea o are.</p>
+      </div>
       <div class="widget" data-widget="ch03-scale"></div>
       <div data-i18n="ch03-softmax-after" lang="en">
         <p>With a small d<sub>k</sub> the division makes a moderate difference: at d<sub>k</sub> = 4 the largest weight is on average <span data-value="ch03-maxraw-4"></span> without it and <span data-value="ch03-maxsc-4"></span> with it. With a large d<sub>k</sub>, the undivided scores are so spread out that one weight usually takes nearly everything (on average <span data-value="ch03-maxraw-1024"></span> at d<sub>k</sub> = 1024). The divided scores stay varied. A softmax in the undivided state passes almost no signal back to the scores during training, which is the problem the paper suspected.</p>
         <p>One more detail about our step-through. Its step 4 has a slider that multiplies the scaled scores. At ×<span data-value="ch03-nodiv-mult"></span> it shows what the example would do if the division were left out: the weights of <code>␣sat</code> over the tokens <code>The</code>, <code>␣cat</code> and <code>␣sat</code> would be <span data-value="ch03-nodiv-w"></span>, instead of <span data-value="ch03-div-w"></span>.</p>
       </div>
+      <div data-i18n="ch03-softmax-after" lang="ro">
+        <p>Cu un d<sub>k</sub> mic, împărțirea face o diferență moderată: la d<sub>k</sub> = 4, cea mai mare pondere este în medie <span data-value="ch03-maxraw-4"></span> fără ea și <span data-value="ch03-maxsc-4"></span> cu ea. Cu un d<sub>k</sub> mare, scorurile neîmpărțite sunt atât de împrăștiate încât o pondere ia de obicei aproape tot (în medie <span data-value="ch03-maxraw-1024"></span> la d<sub>k</sub> = 1024). Scorurile împărțite rămân variate. Un softmax în starea neîmpărțită trimite înapoi spre scoruri aproape niciun semnal în timpul antrenării, iar asta este problema pe care o bănuia articolul.</p>
+        <p>Încă un detaliu despre widget‑ul pas cu pas. Pasul 4 are un glisor care înmulțește scorurile scalate. La ×<span data-value="ch03-nodiv-mult"></span> arată ce ar face exemplul dacă împărțirea ar lipsi: ponderile lui <code>␣sat</code> pentru tokenurile <code>The</code>, <code>␣cat</code> și <code>␣sat</code> ar fi <span data-value="ch03-nodiv-w"></span>, în loc de <span data-value="ch03-div-w"></span>.</p>
+      </div>
       <details class="math-details">
         <summary data-i18n="ch03-md3-sum" lang="en">Math details: the softmax</summary>
+        <summary data-i18n="ch03-md3-sum" lang="ro">Detalii matematice: softmax</summary>
         <div data-i18n="ch03-md3" lang="en">
           <p>For scores <span class="tex">s_0, \ldots, s_n</span>, the weight of score <span class="tex">j</span> is</p>
           <div class="tex display">p_j = \frac{e^{s_j}}{\sum_{m=0}^{n} e^{s_m}}</div>
           <p>All <span class="tex">p_j</span> are positive and they add up to 1. Adding a constant <span class="tex">c</span> to every score multiplies every <span class="tex">e^{s}</span> by <span class="tex">e^{c}</span>, and this factor cancels in the fraction. Programs use this to subtract the largest score before they exponentiate, so that <span class="tex">e^{s}</span> never overflows. The engine does the same.</p>
           <p>Worked example: the scaled scores of <code>␣sat</code> over <code>The</code>, <code>␣cat</code> and <code>␣sat</code> are <span data-value="ch03-scaled-The"></span>, <span data-value="ch03-scaled-cat"></span> and <span data-value="ch03-scaled-sat"></span>. Their exponentials are <span data-value="ch03-exp-The"></span>, <span data-value="ch03-exp-cat"></span> and <span data-value="ch03-exp-sat"></span>, which add up to <span data-value="ch03-exp-sum"></span>. The weights are the three exponentials divided by this sum: <span data-value="ch03-w-The"></span>, <span data-value="ch03-w-cat"></span> and <span data-value="ch03-w-sat"></span>. Together they make <span data-value="ch03-w-sum"></span>. The digits shown are rounded, so your last digit may differ by one from the engine's.</p>
         </div>
+        <div data-i18n="ch03-md3" lang="ro">
+          <p>Pentru scorurile <span class="tex">s_0, \ldots, s_n</span>, ponderea scorului <span class="tex">j</span> este</p>
+          <div class="tex display">p_j = \frac{e^{s_j}}{\sum_{m=0}^{n} e^{s_m}}</div>
+          <p>Toate <span class="tex">p_j</span> sunt pozitive și au suma 1. Dacă aduni o constantă <span class="tex">c</span> la fiecare scor, fiecare <span class="tex">e^{s}</span> se înmulțește cu <span class="tex">e^{c}</span>, iar factorul acesta se simplifică în fracție. Programele folosesc asta ca să scadă cel mai mare scor înainte de a ridica la putere, ca <span class="tex">e^{s}</span> să nu iasă niciodată din domeniul numerelor pe care le poate reprezenta calculatorul (overflow). Motorul de calcul face la fel.</p>
+          <p>Un exemplu calculat: scorurile scalate ale lui <code>␣sat</code> pentru <code>The</code>, <code>␣cat</code> și <code>␣sat</code> sunt <span data-value="ch03-scaled-The"></span>, <span data-value="ch03-scaled-cat"></span> și <span data-value="ch03-scaled-sat"></span>. Exponențialele lor sunt <span data-value="ch03-exp-The"></span>, <span data-value="ch03-exp-cat"></span> și <span data-value="ch03-exp-sat"></span>, cu suma <span data-value="ch03-exp-sum"></span>. Ponderile sunt cele trei exponențiale împărțite la această sumă: <span data-value="ch03-w-The"></span>, <span data-value="ch03-w-cat"></span> și <span data-value="ch03-w-sat"></span>. Împreună dau <span data-value="ch03-w-sum"></span>. Cifrele afișate sunt rotunjite, așa că ultima ta cifră poate diferi cu unu de cea a motorului de calcul.</p>
+        </div>
       </details>
 
       <h2 data-i18n="ch03-h-mask" lang="en">The causal mask: no peeking at the future</h2>
+      <h2 data-i18n="ch03-h-mask" lang="ro">Masca cauzală: nu tragem cu ochiul la viitor</h2>
       <div data-i18n="ch03-mask" lang="en">
         <p>There is one rule we have not used yet. A language model is trained to predict the next token. If the token <code>␣sat</code> could look at <code>␣on</code>, <code>␣the</code> and <code>␣mat</code>, which come later, the task would be trivial: just copy the answer. So each token may look only at itself and at the tokens before it. This rule is called <strong>causal masking</strong>.</p>
         <p>The mask is applied to the scores, before the softmax. The scores of the later tokens are replaced by −∞ (minus infinity). Since e raised to −∞ is 0, the softmax gives those tokens a weight of exactly 0, and the weights of the tokens that remain still add up to 1. That is step 3 of the widget, which comes just before the softmax of step 4. Choose the first token as the query and step to the softmax: it can look only at itself, so its single weight is 1.</p>
         <p>The rule belongs to models that write text from left to right, like the one on this site. The original paper used it in the decoder of its translation model, and not in the encoder, whose tokens look at the whole input sentence (sections 3.1 and 3.2.3). Models that need to read in both directions use attention without the mask.</p>
         <p>Because the mask hides the future, the model can compute all the tokens of a text at once, each with its own row of the mask, and no token sees what comes after it (see “The whole thing as matrices” below).</p>
       </div>
+      <div data-i18n="ch03-mask" lang="ro">
+        <p>Mai e o regulă pe care n‑am folosit‑o încă. Un model de limbaj este antrenat să prezică următorul token. Dacă tokenul <code>␣sat</code> s‑ar putea uita la <code>␣on</code>, <code>␣the</code> și <code>␣mat</code>, care vin mai târziu, sarcina ar fi banală: ar copia pur și simplu răspunsul. Așa că fiecare token se poate uita doar la el însuși și la tokenurile dinaintea lui. Regula aceasta se numește <strong>mascare cauzală</strong> (causal masking).</p>
+        <p>Masca se aplică scorurilor, înainte de softmax. Scorurile tokenurilor de mai târziu sunt înlocuite cu −∞ (minus infinit). Pentru că numărul e ridicat la puterea −∞ este 0, softmax‑ul le dă acelor tokenuri o pondere de exact 0, iar ponderile tokenurilor rămase au în continuare suma 1. Acesta este pasul 3 al widget‑ului, care vine chiar înaintea softmax‑ului de la pasul 4. Alege primul token ca interogare și mergi până la softmax: se poate uita doar la el însuși, deci singura lui pondere este 1.</p>
+        <p>Regula ține de modelele care scriu text de la stânga la dreapta, ca cel de pe acest site. Articolul original a folosit‑o în decodificatorul (decoder) modelului lui de traducere, dar nu și în codificator (encoder), ale cărui tokenuri se uită la toată propoziția de intrare (secțiunile 3.1 și 3.2.3). Modelele care trebuie să citească în ambele direcții folosesc atenția fără mască.</p>
+        <p>Pentru că masca ascunde viitorul, modelul poate calcula toate tokenurile unui text deodată, fiecare cu propriul rând al măștii, și niciun token nu vede ce vine după el (vezi mai jos „Totul ca matrice”).</p>
+      </div>
 
       <h2 data-i18n="ch03-h-sum" lang="en">The weighted sum of values</h2>
+      <h2 data-i18n="ch03-h-sum" lang="ro">Suma ponderată a valorilor</h2>
       <div data-i18n="ch03-sum" lang="en">
         <p>The weights say how much to take from each token. What is taken is its value vector. The new vector of a token is the sum of the value vectors of the tokens it can see, each multiplied by its weight. This is step 5 of the widget. The result has the same size as one value vector.</p>
         <p>This is how information moves. If <code>␣sat</code> puts a large weight on <code>␣cat</code>, the new vector of <code>␣sat</code> contains a lot of the value of <code>␣cat</code>. In our little example, <code>␣sat</code> gives <code>␣cat</code> a weight of <span data-value="ch03-w-cat"></span>, against <span data-value="ch03-w-The"></span> for <code>The</code> and <span data-value="ch03-w-sat"></span> for itself. Do not read anything into this: the matrices of this example are random, and a different draw would give other numbers. In a trained model, training chooses the matrices so that useful patterns of this kind arise.</p>
         <p>In a full model, the result is not the end. It goes through one more matrix and is added to the token's own vector, so the token keeps what it had and gains what it read (Chapters <a data-chapter="ch04">4</a> and <a data-chapter="ch07">7</a>).</p>
       </div>
+      <div data-i18n="ch03-sum" lang="ro">
+        <p>Ponderile spun cât să iei de la fiecare token. Ce iei este vectorul lui valoare. Noul vector al unui token este suma vectorilor valoare ai tokenurilor pe care le poate vedea, fiecare înmulțit cu ponderea lui. Acesta este pasul 5 al widget‑ului. Rezultatul are aceeași mărime ca un vector valoare.</p>
+        <p>Așa se mută informația. Dacă <code>␣sat</code> pune o pondere mare pe <code>␣cat</code>, noul vector al lui <code>␣sat</code> conține mult din valoarea lui <code>␣cat</code>. În micul nostru exemplu, <code>␣sat</code> îi dă lui <code>␣cat</code> o pondere de <span data-value="ch03-w-cat"></span>, față de <span data-value="ch03-w-The"></span> pentru <code>The</code> și <span data-value="ch03-w-sat"></span> pentru el însuși. Nu trage nicio concluzie de aici: matricele acestui exemplu sunt aleatoare, iar o altă tragere la sorți ar da alte numere. Într‑un model antrenat, antrenarea alege matricele astfel încât să apară tipare utile de acest fel.</p>
+        <p>Într‑un model întreg, rezultatul nu este finalul. Trece printr‑o matrice în plus și este adunat la vectorul tokenului, așa că tokenul păstrează ce avea și câștigă ce a citit (Capitolele <a data-chapter="ch04">4</a> și <a data-chapter="ch07">7</a>).</p>
+      </div>
       <details class="math-details">
         <summary data-i18n="ch03-md4-sum" lang="en">Math details: the weighted sum</summary>
+        <summary data-i18n="ch03-md4-sum" lang="ro">Detalii matematice: suma ponderată</summary>
         <div data-i18n="ch03-md4" lang="en">
           <p>With attention weights <span class="tex">A_{ij}</span> (row <span class="tex">i</span> adds up to 1 and <span class="tex">A_{ij} = 0</span> for <span class="tex">j &gt; i</span>), the output of token <span class="tex">i</span> is</p>
           <div class="tex display">\mathbf{o}_i = \sum_{j=0}^{i} A_{ij}\, \mathbf{v}_j</div>
           <p>Worked example for <code>␣sat</code>: the weights are <span data-value="ch03-w-The"></span>, <span data-value="ch03-w-cat"></span> and <span data-value="ch03-w-sat"></span>, and the value vectors are <span data-value="ch03-v-The"></span>, <span data-value="ch03-v-cat"></span> and <span data-value="ch03-v-sat"></span>. The first number of the output is <span data-value="ch03-out1-terms"></span> <span class="tex">=</span> <span data-value="ch03-out1"></span>. The whole output is <span class="tex">\mathbf{o}_2 = </span><span data-value="ch03-out-sat"></span>. The digits shown are rounded, so your last digit may differ by one from the engine's.</p>
         </div>
+        <div data-i18n="ch03-md4" lang="ro">
+          <p>Cu ponderile de atenție <span class="tex">A_{ij}</span> (rândul <span class="tex">i</span> are suma 1, iar <span class="tex">A_{ij} = 0</span> pentru <span class="tex">j &gt; i</span>), ieșirea tokenului <span class="tex">i</span> este</p>
+          <div class="tex display">\mathbf{o}_i = \sum_{j=0}^{i} A_{ij}\, \mathbf{v}_j</div>
+          <p>Un exemplu calculat pentru <code>␣sat</code>: ponderile sunt <span data-value="ch03-w-The"></span>, <span data-value="ch03-w-cat"></span> și <span data-value="ch03-w-sat"></span>, iar vectorii valoare sunt <span data-value="ch03-v-The"></span>, <span data-value="ch03-v-cat"></span> și <span data-value="ch03-v-sat"></span>. Primul număr al ieșirii este <span data-value="ch03-out1-terms"></span> <span class="tex">=</span> <span data-value="ch03-out1"></span>. Ieșirea întreagă este <span class="tex">\mathbf{o}_2 = </span><span data-value="ch03-out-sat"></span>. Cifrele afișate sunt rotunjite, așa că ultima ta cifră poate diferi cu unu de cea a motorului de calcul.</p>
+        </div>
       </details>
 
       <h2 data-i18n="ch03-h-matrices" lang="en">The whole thing as matrices</h2>
+      <h2 data-i18n="ch03-h-matrices" lang="ro">Totul ca matrice</h2>
       <div data-i18n="ch03-matrices" lang="en">
         <p>So far we followed one token at a time. A computer does all tokens at once, with a few matrix products. Stack the queries of all tokens as the rows of a matrix Q, and the keys as the rows of K. Then one product, Q Kᵀ, holds every score: row i is the query of token i against all keys, so there are T × T = <span data-value="ch03-T2"></span> scores for our <span data-value="ch03-T"></span> tokens. (Kᵀ is K with its rows turned into columns, so that each number of the product is the dot product of one query with one key.) The table is divided by √d<sub>k</sub>, the mask is added to it, the softmax is applied to each row, and one last product with V gives the new vectors of all tokens.</p>
         <p>The picture shows the steps and the shape of every matrix. T is the number of tokens, d is the size of a token's vector, and d<sub>k</sub> is the size of a query or key. A shape [T, d] means T rows of d numbers.</p>
+      </div>
+      <div data-i18n="ch03-matrices" lang="ro">
+        <p>Până acum am urmărit câte un token. Un calculator face toate tokenurile deodată, cu câteva produse de matrice. Pune interogările tuturor tokenurilor ca rânduri ale unei matrice Q, iar cheile ca rânduri ale lui K. Atunci un singur produs, Q Kᵀ, conține toate scorurile: rândul i este interogarea tokenului i față de toate cheile, deci sunt T × T = <span data-value="ch03-T2" data-de></span> scoruri pentru cele <span data-value="ch03-T" data-de></span> tokenuri ale noastre. (Kᵀ este K cu rândurile transformate în coloane, astfel încât fiecare număr al produsului să fie produsul scalar dintre o interogare și o cheie.) Tabelul este împărțit la √d<sub>k</sub>, i se adună masca, softmax se aplică fiecărui rând, iar un ultim produs cu V dă noii vectori ai tuturor tokenurilor.</p>
+        <p>Imaginea arată pașii și forma fiecărei matrice. T este numărul de tokenuri, d este mărimea vectorului unui token, iar d<sub>k</sub> este mărimea unei interogări sau a unei chei. O formă [T, d] înseamnă T rânduri a câte d numere.</p>
       </div>
       <div class="widget" data-widget="ch03-qkv-diagram"></div>
       <div data-i18n="ch03-matrices-after" lang="en">
         <p>The T × T table of weights, called A in the picture, is the thing to look at in a trained model. It has a row for every token that asks and a column for every token it can read from. The cells above the diagonal are masked, so a row never has weight on the future.</p>
         <p>The table grows with the square of the length of the text. Twice as many tokens means four times as many scores. This is one reason why long texts are expensive, and it comes back in Chapters <a data-chapter="ch14">14</a> and <a data-chapter="ch15">15</a>.</p>
       </div>
+      <div data-i18n="ch03-matrices-after" lang="ro">
+        <p>Tabelul T × T de ponderi, numit A în imagine, este lucrul la care merită să te uiți într‑un model antrenat. Are un rând pentru fiecare token care întreabă și o coloană pentru fiecare token din care poate citi. Celulele de deasupra diagonalei sunt mascate, deci un rând nu are niciodată pondere pe viitor.</p>
+        <p>Tabelul crește cu pătratul lungimii textului. De două ori mai multe tokenuri înseamnă de patru ori mai multe scoruri. Acesta este unul dintre motivele pentru care textele lungi costă mult, iar subiectul revine în Capitolele <a data-chapter="ch14">14</a> și <a data-chapter="ch15">15</a>.</p>
+      </div>
       <details class="math-details">
         <summary data-i18n="ch03-md5-sum" lang="en">Math details: scaled dot-product attention in matrix form</summary>
+        <summary data-i18n="ch03-md5-sum" lang="ro">Detalii matematice: atenția cu produs scalar scalat, în formă de matrice</summary>
         <div data-i18n="ch03-md5" lang="en">
           <p>Putting the steps together, with the mask written as a matrix <span class="tex">M</span>:</p>
           <div class="tex display">A = \mathrm{softmax}\left(\frac{Q K^\top}{\sqrt{d_k}} + M\right)</div>
@@ -172,13 +290,28 @@
           <p>The paper writes the same formula without <span class="tex">M</span> (equation 1, section 3.2.1) and describes the mask in words: “masking out (setting to −∞) all values in the input of the softmax which correspond to illegal connections” (section 3.2.3). We use <span class="tex">M</span> as a name for that step.</p>
           <p>Shapes: <span class="tex">X</span> is [T, d]; <span class="tex">W_Q</span> and <span class="tex">W_K</span> are [d, d<sub>k</sub>]; <span class="tex">W_V</span> is [d, d<sub>v</sub>]; <span class="tex">Q</span> and <span class="tex">K</span> are [T, d<sub>k</sub>]; <span class="tex">V</span> is [T, d<sub>v</sub>]; <span class="tex">Q K^\top</span> and <span class="tex">M</span> are [T, T]; the weights <span class="tex">A</span> are [T, T]; and <span class="tex">A V</span> is [T, d<sub>v</sub>]. For the example: T = <span data-value="ch03-T"></span>, d = <span data-value="ch03-d"></span>, d<sub>k</sub> = d<sub>v</sub> = <span data-value="ch03-dk"></span>.</p>
         </div>
+        <div data-i18n="ch03-md5" lang="ro">
+          <p>Punând pașii laolaltă, cu masca scrisă ca o matrice <span class="tex">M</span>:</p>
+          <div class="tex display">A = \mathrm{softmax}\left(\frac{Q K^\top}{\sqrt{d_k}} + M\right)</div>
+          <div class="tex display">\mathrm{Attention}(Q, K, V) = A V</div>
+          <p>Softmax se aplică fiecărui rând. Masca are 0 unde un token se poate uita și −∞ unde nu se poate. Pentru patru tokenuri:</p>
+          <div class="tex display">M = \begin{bmatrix} 0 &amp; -\infty &amp; -\infty &amp; -\infty \\ 0 &amp; 0 &amp; -\infty &amp; -\infty \\ 0 &amp; 0 &amp; 0 &amp; -\infty \\ 0 &amp; 0 &amp; 0 &amp; 0 \end{bmatrix}</div>
+          <p>Articolul scrie aceeași formulă fără <span class="tex">M</span> (ecuația 1, secțiunea 3.2.1) și descrie masca în cuvinte: „masking out (setting to −∞) all values in the input of the softmax which correspond to illegal connections” (adică toate valorile din intrarea softmax‑ului care corespund unor legături nepermise sunt mascate, puse la −∞; secțiunea 3.2.3). Folosim <span class="tex">M</span> ca nume pentru acest pas.</p>
+          <p>Forme: <span class="tex">X</span> este [T, d]; <span class="tex">W_Q</span> și <span class="tex">W_K</span> sunt [d, d<sub>k</sub>]; <span class="tex">W_V</span> este [d, d<sub>v</sub>]; <span class="tex">Q</span> și <span class="tex">K</span> sunt [T, d<sub>k</sub>]; <span class="tex">V</span> este [T, d<sub>v</sub>]; <span class="tex">Q K^\top</span> și <span class="tex">M</span> sunt [T, T]; ponderile <span class="tex">A</span> sunt [T, T]; iar <span class="tex">A V</span> este [T, d<sub>v</sub>]. Pentru exemplu: T = <span data-value="ch03-T"></span>, d = <span data-value="ch03-d"></span>, d<sub>k</sub> = d<sub>v</sub> = <span data-value="ch03-dk"></span>.</p>
+        </div>
       </details>
 
       <h2 data-i18n="ch03-h-demo" lang="en">Attention in the demo model</h2>
+      <h2 data-i18n="ch03-h-demo" lang="ro">Atenția în modelul demonstrativ</h2>
       <div data-i18n="ch03-demo" lang="en">
         <p>Now the real thing. The demo model of this site has <span data-value="ch03-demo-layers"></span> layers. In each layer, <span data-value="ch03-demo-heads"></span> attention computations run side by side, and each is called a <strong>head</strong> (<a data-chapter="ch04">Chapter 4</a> explains why). Its vectors have <span data-value="ch03-demo-d"></span> numbers. From all of them, each head makes its own queries, keys and values of <span data-value="ch03-demo-dk"></span> numbers. It reads at most <span data-value="ch03-demo-ctx"></span> tokens at a time. It is a tiny model trained on a small made-up text where cats usually sit on mats, so its attention shows patterns of that little text. It says nothing about how real language works.</p>
         <p>The computation is the one you just followed. A few things differ. The input of each layer is normalized first (<a data-chapter="ch07">Chapter 7</a>). The queries and keys are rotated according to the position of the token (<a data-chapter="ch05">Chapter 5</a>). The result goes through one more matrix and is added to the token's own vector (Chapters <a data-chapter="ch04">4</a> and <a data-chapter="ch07">7</a>). In the second layer, the vectors have already been mixed by the first layer, so “which token” is less clear-cut there.</p>
         <p>Pick a layer and a head, and read the heatmap. A row shows where one token looks, so the numbers of a row add up to 1. The first row has a single weight, 1.</p>
+      </div>
+      <div data-i18n="ch03-demo" lang="ro">
+        <p>Acum lucrul adevărat. Modelul demonstrativ al acestui site are <span data-value="ch03-demo-layers" data-de></span> straturi. În fiecare strat rulează în paralel <span data-value="ch03-demo-heads" data-de></span> calcule de atenție, iar fiecare dintre ele se numește <strong>cap</strong> (în engleză, head; <a data-chapter="ch04">Capitolul 4</a> explică de ce). Vectorii lui au <span data-value="ch03-demo-d" data-de></span> numere. Din toate acestea, fiecare cap își face propriile interogări, chei și valori, de câte <span data-value="ch03-demo-dk" data-de></span> numere. Modelul citește cel mult <span data-value="ch03-demo-ctx" data-de></span> tokenuri deodată. Este un model minuscul, antrenat pe un mic text inventat în care pisicile stau de obicei pe covor, așa că atenția lui arată tipare ale acelui text mic. Nu spune nimic despre cum funcționează limbajul real.</p>
+        <p>Calculul este cel pe care tocmai l‑ai urmărit. Câteva lucruri diferă. Intrarea fiecărui strat este întâi normalizată (<a data-chapter="ch07">Capitolul 7</a>). Interogările și cheile sunt rotite după poziția tokenului (<a data-chapter="ch05">Capitolul 5</a>). Rezultatul trece printr‑o matrice în plus și este adunat la vectorul tokenului (Capitolele <a data-chapter="ch04">4</a> și <a data-chapter="ch07">7</a>). În al doilea strat, vectorii au fost deja amestecați de primul strat, așa că acolo „care token” e mai puțin clar.</p>
+        <p>Alege un strat și un cap și citește harta termică (heatmap). Un rând arată unde se uită un token, deci numerele unui rând au suma 1. Primul rând are o singură pondere, 1.</p>
       </div>
       <div class="widget" data-widget="ch03-attention-map"></div>
       <div data-i18n="ch03-demo-after" lang="en">
@@ -194,8 +327,22 @@
         <p>These are measurements of weights. What they mean is our inference. In the made-up text, the surface depends on the animal (a cat usually sits on a mat, a dog on a rug) and not on the verb. So heads that read the animal at the place of the choice are what the model needs. A test supports this for layer 0. When we switch off heads 2 and 3 of layer 0 (<a data-chapter="ch04">Chapter 4</a> shows how), the probability the model gives to the animal's favourite surface falls from <span data-value="ch03-f-abl-base"></span> to <span data-value="ch03-f-abl-l0"></span>. Switching off heads 2 and 3 of layer 1 does not lower it (<span data-value="ch03-f-abl-l1"></span>). That is one test on one tiny model, not a proof. Heads 2 and 3 share their keys and values (see the note above the heatmap), which makes it less surprising that they look at the same place, but their queries differ.</p>
         <p>The pattern is tied to the sentence. Try “The cat drank the milk.” and “The boy ran to the park.” on layer 0, head 2: at the last <code>␣the</code> the head reads other tokens there. A weight also shows only where a head reads, not what it takes from there. That is the job of the value vectors.</p>
       </div>
+      <div data-i18n="ch03-demo-after" lang="ro">
+        <h3>Ce arată capetele</h3>
+        <p>La <code>␣the</code>, unde modelul trebuie să ghicească suprafața, unele capete se uită aproape numai la un cuvânt de mai devreme: două la animal, două la cuvântul aflat cu două locuri în urmă, unul la <code>␣on</code>. Iată ce am măsurat.</p>
+        <p>Am luat <span data-value="ch03-f-n" data-de></span> propoziții diferite de forma „The animal sat (or slept, lay, stood) on the surface.” („Animalul stă (sau doarme, zace, stă în picioare) pe suprafață.”), generate ca textul de antrenare, dar dintr‑o altă tragere la sorți (aproape toate apar și în textul de antrenare, care conține aproape fiecare propoziție de această formă), și ne‑am uitat la rândul tokenului <code>␣the</code> de chiar dinaintea cuvântului pentru suprafață.</p>
+        <ul>
+          <li>Stratul 0, capetele 2 și 3 pun aproape toată ponderea pe animal: în medie <span data-value="ch03-f-l0h2-animal"></span> și <span data-value="ch03-f-l0h3-animal"></span> și niciodată mai puțin de <span data-value="ch03-f-l0h2-animal-min"></span> și <span data-value="ch03-f-l0h3-animal-min"></span> în vreuna dintre propoziții.</li>
+          <li>Stratul 1, capetele 2 și 3 pun aproape toată ponderea pe tokenul aflat cu două locuri în urmă, care în aceste propoziții este verbul: în medie <span data-value="ch03-f-l1h2-verb"></span> și <span data-value="ch03-f-l1h3-verb"></span> și niciodată mai puțin de <span data-value="ch03-f-l1h2-verb-min"></span> și <span data-value="ch03-f-l1h3-verb-min"></span>. În „The dog ate the bone.” („Câinele a mâncat osul.”) tokenul aflat cu două locuri în urmă este <code>␣dog</code>, iar capetele citesc <code>␣dog</code>, nu verbul <code>␣ate</code> de chiar dinaintea lui <code>␣the</code>. Deci aici par să se ghideze după poziție, nu după verb (<a data-chapter="ch04">Capitolul 4</a> se uită mai de aproape).</li>
+          <li>Stratul 0, capul 1 pune cea mai mare parte a ponderii pe tokenul de chiar dinainte, <code>␣on</code>: în medie <span data-value="ch03-f-l0h1-on"></span>, niciodată mai puțin de <span data-value="ch03-f-l0h1-on-min"></span>.</li>
+        </ul>
+        <p>În rest, ponderile sunt mai împrăștiate: pentru fiecare cap, cea mai mare pondere dintr‑un rând, în medie pe celelalte rânduri, de la al treilea token încolo, este între <span data-value="ch03-f-rowmax-lo"></span> și <span data-value="ch03-f-rowmax-hi"></span>, față de cam <span data-value="ch03-f-even"></span> dacă fiecare rând și‑ar împărți ponderea în mod egal.</p>
+        <p>Acestea sunt măsurători ale ponderilor. Ce înseamnă ele este deducția noastră. În textul inventat, suprafața depinde de animal (o pisică stă de obicei pe covor, un câine pe preș), nu de verb. Așa că niște capete care citesc animalul chiar în locul unde se face alegerea sunt exact ce îi trebuie modelului. Un test susține asta pentru stratul 0. Când oprim capetele 2 și 3 din stratul 0 (<a data-chapter="ch04">Capitolul 4</a> arată cum), probabilitatea pe care modelul o dă suprafeței preferate a animalului scade de la <span data-value="ch03-f-abl-base"></span> la <span data-value="ch03-f-abl-l0"></span>. Oprirea capetelor 2 și 3 din stratul 1 n‑o scade (<span data-value="ch03-f-abl-l1"></span>). Este un singur test pe un singur model minuscul, nu o dovadă. Capetele 2 și 3 au în comun cheile și valorile (vezi nota de deasupra hărții termice), ceea ce face mai puțin surprinzător că se uită în același loc, dar interogările lor diferă.</p>
+        <p>Tiparul ține de propoziție. Încearcă „The cat drank the milk.” („Pisica a băut laptele.”) și „The boy ran to the park.” („Băiatul a alergat în parc.”) cu stratul 0, capul 2: la ultimul <code>␣the</code>, capul citește acolo alte tokenuri. Iar o pondere arată doar unde citește un cap, nu ce ia de acolo. Asta este treaba vectorilor valoare.</p>
+      </div>
 
       <h2 data-i18n="ch03-h-try" lang="en">Try it</h2>
+      <h2 data-i18n="ch03-h-try" lang="ro">Încearcă</h2>
       <div data-i18n="ch03-try" lang="en">
         <ul>
           <li>In the step-through, choose <code>␣mat</code> as the query and go to step 4. Which token gets the largest weight? Move the slider to ×16 and then to ×0.25. What happens to the weights?</li>
@@ -205,12 +352,28 @@
           <li>Type a sentence that is unlike the training text. Do the heads still pick sharp targets?</li>
         </ul>
       </div>
+      <div data-i18n="ch03-try" lang="ro">
+        <ul>
+          <li>În widget‑ul pas cu pas, alege <code>␣mat</code> ca interogare și mergi la pasul 4. Care token primește cea mai mare pondere? Mută glisorul la ×16 și apoi la ×0.25. Ce se întâmplă cu ponderile?</li>
+          <li>Alege <code>The</code> ca interogare. De ce este ponderea lui mereu 1?</li>
+          <li>În demonstrația despre împărțire, treci de la d<sub>k</sub> = 4 la 1024 și urmărește barele neîmpărțite. Apoi apasă de câteva ori „Generează alte numere”.</li>
+          <li>Pe harta termică, folosește stratul 0, capul 2 pe „The cat sat on the mat.” și găsește rândul lui <code>␣the</code>. Apoi încearcă stratul 1, capul 3.</li>
+          <li>Scrie o propoziție care nu seamănă cu textul de antrenare. Mai aleg capetele ținte clare?</li>
+        </ul>
+      </div>
 
       <h2 data-i18n="ch03-h-sources" lang="en">Sources</h2>
+      <h2 data-i18n="ch03-h-sources" lang="ro">Surse</h2>
       <div data-i18n="ch03-sources" lang="en">
         <ol class="sources">
           <li><a href="https://arxiv.org/abs/1706.03762">Vaswani, Shazeer, Parmar et al. (2017). Attention Is All You Need. NeurIPS. arXiv:1706.03762.</a> Scaled dot-product attention, the division by √d<sub>k</sub> and the mask (sections 3.2.1 to 3.2.3).</li>
           <li><a href="https://arxiv.org/abs/1409.0473">Bahdanau, Cho, Bengio (2015). Neural Machine Translation by Jointly Learning to Align and Translate. ICLR. arXiv:1409.0473.</a> Attention in machine translation: a translation model that weighs the words of the source sentence for every word it writes.</li>
+        </ol>
+      </div>
+      <div data-i18n="ch03-sources" lang="ro">
+        <ol class="sources">
+          <li><a href="https://arxiv.org/abs/1706.03762">Vaswani, Shazeer, Parmar et al. (2017). Attention Is All You Need. NeurIPS. arXiv:1706.03762.</a> Atenția cu produs scalar scalat, împărțirea la √d<sub>k</sub> și masca (secțiunile 3.2.1–3.2.3).</li>
+          <li><a href="https://arxiv.org/abs/1409.0473">Bahdanau, Cho, Bengio (2015). Neural Machine Translation by Jointly Learning to Align and Translate. ICLR. arXiv:1409.0473.</a> Atenția în traducerea automată: un model de traducere care cântărește cuvintele propoziției sursă pentru fiecare cuvânt pe care îl scrie.</li>
         </ol>
       </div>
     </article>

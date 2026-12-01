@@ -138,8 +138,11 @@ export function staticValues(ctx, lang = 'en') {
   return v;
 }
 
+/** A sentence in the quote marks of the language: “…” in English, „…” in Romanian. */
+export const quoted = (s, lang = 'en') => (lang === 'ro' ? `„${s}”` : `“${s}”`);
+
 /** The numbers that come from the repetition measurement (results is the list of finished jobs). */
-export function measureValues(results) {
+export function measureValues(results, lang = 'en') {
   const sum = summarise(results);
   const v = {};
   v['ch13-rp-greedy-share'] = percent(sum.greedy.share);
@@ -158,7 +161,7 @@ export function measureValues(results) {
     for (const l of lines) { if (seen.has(l)) counts.set(l, (counts.get(l) || 0) + 1); seen.add(l); }
   }
   const sentence = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
-  v['ch13-rp-sentence'] = `“${sentence}”`;
+  v['ch13-rp-sentence'] = quoted(sentence, lang);   // built again on a language change (ch13-sampling.js)
   v['ch13-rp-loop-n'] = String(lastLine.filter((l) => l === sentence).length);
   v.sentence = sentence;
   return v;

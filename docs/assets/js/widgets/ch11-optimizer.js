@@ -60,7 +60,7 @@ const ready = new Promise((resolve, reject) => {
   const go = () => {
     try {
       facts = computeFacts();
-      const words = (lang) => Object.assign(facts, wordFacts({ first: tr('ch11-w-first'), second: tr('ch11-w-second') }, lang));
+      const words = (lang) => Object.assign(facts, wordFacts({ first: tr('ch11-w-first'), second: tr('ch11-w-second') }, lang), { 'ch11-v-sc-name': tr(`ch11-size-${PLAYGROUND_DEFAULT}`) });
       words(getLang()); // computeFacts builds them in English: the page may open in Romanian
       const fill = () => fillValues(document.querySelector('article'), facts, { digits: 3 });
       fill();
@@ -195,7 +195,7 @@ window.__check = {
       race.step(120);
       const sgdRunner = race.race.runners[0];
       ok(sgdRunner.divergedAt !== null, 'SGD at a learning rate above the limit should diverge');
-      ok(/diverged at step/.test(race.statusText()) && /diverged at/.test(race.tableText()), 'the page should say that SGD diverged');
+      ok(race.statusText().includes(tr('ch11-race-diverged', { name: tr('ch11-name-sgd'), step: sgdRunner.divergedAt })) && race.tableText().includes(tr('ch11-diverged-at', { step: sgdRunner.divergedAt })), 'the page should say that SGD diverged');
       ok(race.race.runners.every((z) => z.path.every((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]))), 'a path holds a non-finite position');
       race.sliders.lrSgd.set(saved);
 
@@ -393,8 +393,8 @@ window.__check = {
       up.select('block0.norm1.weight', 1);
       {
         const tn = up.rec.tensors.find((x) => x.name === 'block0.norm1.weight');
-        ok(!tn.decayed && /not decayed/.test(up.root().textContent) && /Decay part = 0/.test(up.root().textContent), 'a norm gain should be shown as not decayed');
-        const gainCells = Array.from(up.root().querySelectorAll('.ch11-card')).find((c) => /Weight-decay part/.test(c.textContent))?.querySelectorAll('td') || [];
+        ok(!tn.decayed && up.root().textContent.includes(tr('ch11-up-nodecay-note')) && up.root().textContent.includes(tr('ch11-w-nodecay')), 'a norm gain should be shown as not decayed');
+        const gainCells = Array.from(up.root().querySelectorAll('.ch11-card')).find((c) => c.textContent.includes(tr('ch11-up-decay')))?.querySelectorAll('td') || [];
         ok(gainCells.length === 4 && Array.from(gainCells).every((c) => c.textContent === '0'), 'the decay part of a norm gain should read 0 everywhere');
       }
       up.set({ earlier: 0, lr, wd, clipOn: true, clip: 1 });
@@ -404,11 +404,11 @@ window.__check = {
     // ---- 5f. selecting a weight with the keyboard ----
     if (up) {
       up.select('block0.attn.q.weight', 0);
-      up.cellKey('Weights before', 'ArrowRight', 0);
+      up.cellKey(tr('ch11-up-before'), 'ArrowRight', 0);
       ok(up.state.cell === 1, 'ArrowRight on the first weight should select the second');
-      up.cellKey('Weights before', 'ArrowDown', 1);
+      up.cellKey(tr('ch11-up-before'), 'ArrowDown', 1);
       ok(up.state.cell === 5 && document.activeElement?.dataset?.k === '5', 'ArrowDown should select the weight one row down and keep the focus on it');
-      up.cellKey('Weights before', 'Enter', 5);
+      up.cellKey(tr('ch11-up-before'), 'Enter', 5);
       ok(up.state.cell === 5, 'Enter should keep the selection');
       up.select('block0.attn.q.weight', 0);
     }

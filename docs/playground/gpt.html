@@ -25,29 +25,47 @@
     <article class="chapter">
       <div class="where-strip"></div>
       <h1 data-i18n="gpt-title" lang="en">Tiny GPT</h1>
+      <h1 data-i18n="gpt-title" lang="ro">GPT în miniatură</h1>
       <div class="lead" data-i18n="gpt-goal" lang="en"><p>Train a small GPT live in your browser. Watch the loss fall, the text it writes improve, and its attention maps change.</p></div>
+      <div class="lead" data-i18n="gpt-goal" lang="ro"><p>Antrenează un GPT mic, pe loc, în browserul tău. Urmărește cum scade pierderea, cum se îmbunătățește textul pe care îl scrie și cum se schimbă hărțile lui de atenție.</p></div>
 
       <div data-i18n="gpt-intro" lang="en">
         <p>This is a real transformer, small enough to train on your own device in a few minutes. It reads text one <strong>character</strong> at a time and learns to guess the next one. Press <strong>Start</strong>: the numbers inside the model begin as random, and every training step nudges them so the guess gets a little better.</p>
         <p>It trains in a background worker, so the page stays responsive. Pick a different text, a different architecture or a bigger size under <em>Training text and model</em>; changing any of them starts again from step 0.</p>
       </div>
+      <div data-i18n="gpt-intro" lang="ro">
+        <p>Acesta este un transformer adevărat, destul de mic ca să se antreneze pe dispozitivul tău în câteva minute. Citește textul câte un <strong>caracter</strong> pe rând și învață să‑l ghicească pe următorul. Apasă <strong>Pornește</strong>: numerele din model pornesc aleatorii, iar fiecare pas de antrenare le ajustează puțin, ca ghicitul să devină ceva mai bun.</p>
+        <p>Se antrenează într‑un worker separat, în fundal, așa că pagina răspunde în continuare. Alege alt text, altă arhitectură sau o mărime mai mare la <em>Textul de antrenare și modelul</em>; dacă schimbi oricare dintre ele, antrenarea o ia de la capăt, de la pasul 0.</p>
+      </div>
 
       <div class="widget gpt-widget" data-widget="gpt-playground"></div>
 
       <h2 data-i18n="gpt-h-what" lang="en">What you are looking at</h2>
+      <h2 data-i18n="gpt-h-what" lang="ro">Ce vezi aici</h2>
       <div data-i18n="gpt-what" lang="en">
         <p>The <strong>loss</strong> is how surprised the model is by the next character, in nats per token (the logarithm base e of one over the probability it gave the right character). It starts near the loss of random guessing and falls as the model learns. The <strong>validation</strong> curve is measured on the last tenth of the text, which the model never trains on. On a long text such as Shakespeare it shows whether the model learns the text’s habits or only memorises it; on the made-up sentences and the sums the same lines come up in both parts, so the two curves stay close.</p>
         <p>The <strong>samples</strong> are text the model writes from the same prompt every so often, so you can watch it go from noise to words to sentences. The <strong>attention maps</strong> show, for each head, which earlier characters a character looks at. The <strong>graph</strong> is one real forward and backward pass of the model as it is now, and <strong>parameters</strong> lists every table of numbers it has learned.</p>
         <p>The three <strong>architectures</strong> are the same ideas at three dates: the 2017 transformer, GPT-2, and a modern Llama-style model. The <strong>size</strong> is the width and depth of the model. The page measures your device for two seconds and suggests the largest size that learns visibly within a few minutes.</p>
       </div>
+      <div data-i18n="gpt-what" lang="ro">
+        <p><strong>Pierderea</strong> arată cât de surprins este modelul de următorul caracter, în nats pe token (logaritmul în baza e al lui unu împărțit la probabilitatea pe care modelul a dat‑o caracterului corect). Pornește aproape de pierderea ghicitului la întâmplare și scade pe măsură ce modelul învață. Curba de <strong>validare</strong> se măsoară pe ultima zecime a textului, pe care modelul nu se antrenează niciodată. Pe un text lung, ca Shakespeare, ea arată dacă modelul învață obiceiurile textului sau doar îl memorează; pe propozițiile inventate și pe sume, aceleași rânduri apar în ambele părți, așa că cele două curbe rămân apropiate.</p>
+        <p><strong>Eșantioanele</strong> sunt texte pe care modelul le scrie din când în când, pornind de la același prompt, ca să poți urmări cum trece de la zgomot la cuvinte și apoi la propoziții. <strong>Hărțile de atenție</strong> arată, pentru fiecare cap, la ce caractere anterioare se uită un caracter. <strong>Graful</strong> este o trecere reală înainte și înapoi a modelului, așa cum este el acum, iar <strong>parametrii</strong> sunt lista tuturor tabelelor de numere pe care le‑a învățat.</p>
+        <p>Cele trei <strong>arhitecturi</strong> sunt aceleași idei la trei momente: transformerul din 2017, GPT-2 și un model modern în stilul Llama. <strong>Mărimea</strong> înseamnă lățimea și adâncimea modelului. Pagina îți măsoară dispozitivul timp de două secunde și sugerează cea mai mare mărime care învață vizibil în câteva minute.</p>
+      </div>
 
       <h2 data-i18n="gpt-h-sampling" lang="en">Writing text with temperature, top-k and top-p</h2>
+      <h2 data-i18n="gpt-h-sampling" lang="ro">Scrierea textului cu temperatură, top‑k și top‑p</h2>
       <div data-i18n="gpt-sampling" lang="en">
         <p>The model gives a probability to every possible next character. To write text, the page picks one at random, according to those probabilities, and repeats. <strong>Temperature</strong> sharpens or flattens the probabilities before the pick. <strong>Top-k</strong> and <strong>top-p</strong> cut off the unlikely characters. Try them in the Generate box: at temperature 0 the model always takes its favourite character, so the text can repeat itself; at 2 the text becomes much more random.</p>
         <p>The details are in <a data-chapter="ch13">chapter 13, Sampling</a>.</p>
       </div>
+      <div data-i18n="gpt-sampling" lang="ro">
+        <p>Modelul dă o probabilitate fiecărui caracter care poate urma. Ca să scrie text, pagina alege unul la întâmplare, după aceste probabilități, și repetă. <strong>Temperatura</strong> ascute sau aplatizează probabilitățile înainte de alegere. <strong>Top‑k</strong> și <strong>top‑p</strong> elimină caracterele puțin probabile. Încearcă‑le în caseta „Generează”: la temperatura 0, modelul ia mereu caracterul lui preferat, așa că textul se poate repeta; la 2, textul devine mult mai aleatoriu.</p>
+        <p>Detaliile sunt în <a data-chapter="ch13">Capitolul 13, Eșantionarea</a>.</p>
+      </div>
 
       <h2 data-i18n="gpt-h-try" lang="en">Things to try</h2>
+      <h2 data-i18n="gpt-h-try" lang="ro">Ce poți încerca</h2>
       <div data-i18n="gpt-try" lang="en">
         <ol class="gpt-list">
           <li>Press Start on the built-in sentences and watch the samples: first noise, then words, then sentences about cats on mats. The model has learned the habits of this made-up text, not facts about the world.</li>
@@ -59,6 +77,18 @@
           <li>Download the weights, reset, and load the file back: the model continues where you left off.</li>
         </ol>
         <p>Keyboard: Space starts and pauses (when no button or field has the focus).</p>
+      </div>
+      <div data-i18n="gpt-try" lang="ro">
+        <ol class="gpt-list">
+          <li>Apasă „Pornește” pe propozițiile incluse și urmărește eșantioanele: întâi zgomot, apoi cuvinte, apoi propoziții despre pisici pe covoare. Modelul a învățat obiceiurile acestui text inventat, nu fapte despre lume.</li>
+          <li>Alege <strong>Sume</strong>. După câteva sute de pași, scorul arată câte sume pe care nu le‑a văzut niciodată poate totuși rezolva modelul. Învață să „țină unu în minte” când adună?</li>
+          <li>Alege <strong>Shakespeare</strong> și antrenează câteva minute. Textul va arăta ca o piesă de teatru cu mult înainte să aibă sens.</li>
+          <li>Compară cele trei arhitecturi la aceeași mărime. A cărei pierdere scade cel mai repede la început?</li>
+          <li>Mărește rata de învățare treptat: pierderea devine tot mai zgomotoasă, iar în capătul de sus al scalei antrenarea o ia razna. Micșoreaz‑o până când pierderea se târăște. Dacă numerele depășesc vreodată limita și ajung la NaN, pagina îți spune și se oprește.</li>
+          <li>Deschide <strong>Atenție</strong> după antrenare și uită‑te ce face fiecare cap; unele capete s‑ar putea uita mai ales la caracterul anterior, dar asta rămâne să descoperi tu. Deschide <strong>Parametri</strong> și compară tabelele unui model antrenat cu cele de la pasul 0.</li>
+          <li>Descarcă ponderile, resetează și încarcă din nou fișierul: modelul continuă de unde ai rămas.</li>
+        </ol>
+        <p>Tastatură: bara de spațiu pornește antrenarea și o pune pe pauză (când niciun buton și niciun câmp nu are focusul).</p>
       </div>
     </article>
   </main>

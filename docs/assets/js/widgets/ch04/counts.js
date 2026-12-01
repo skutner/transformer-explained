@@ -11,6 +11,7 @@
 //   2 * L * h_kv * d_head
 
 import { fmtInt, fmtFixed } from '../../ui/util.js';
+import { needsDe } from '../../ui/words.js';
 
 /** The sizes of a model like LLaMA 65B (Touvron et al., 2023, LLaMA, table 2): width 8192, 64 heads, 80 layers. */
 export const BIG = { d: 8192, h: 64, L: 80 };
@@ -61,12 +62,15 @@ export function variantOf(h, kv) {
 export const kvHeadOf = (i, h, kv) => Math.floor(i / (h / kv));
 
 /** Plain-language size with decimal units: 2621440 -> "2.62 MB" (1 KB = 1000 bytes). `bytesWord` is the word for "bytes" in the page's language. */
-export function bytesText(n, bytesWord = 'bytes') {
+export function bytesText(n, bytesWord = 'bytes', lang) {
   const units = [bytesWord, 'KB', 'MB', 'GB', 'TB'];
   let v = n, i = 0;
   while (v >= 1000 && i < units.length - 1) { v /= 1000; i++; }
   const digits = i === 0 ? 0 : v >= 100 ? 0 : v >= 10 ? 1 : 2;
-  return `${fmtFixed(v, digits)} ${units[i]}`;
+  const num = fmtFixed(v, digits);
+  // Romanian: "64 de octeți", "512 octeți" (the page language; Node tests run in English)
+  const ro = (lang ?? globalThis.document?.documentElement?.lang) === 'ro';
+  return `${num}${i === 0 && ro && needsDe(num) ? ' de' : ''} ${units[i]}`;
 }
 
 export const int = fmtInt;

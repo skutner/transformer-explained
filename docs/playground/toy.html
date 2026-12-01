@@ -126,22 +126,34 @@
     <article class="chapter">
       <div class="where-strip"></div>
       <h1 data-i18n="toy-title" lang="en">Toy step-through</h1>
+      <h1 data-i18n="toy-title" lang="ro">Modelul-jucărie, pas cu pas</h1>
       <div class="lead" data-i18n="toy-goal" lang="en"><p>A transformer so small that every number fits on the screen. Run one training step, one operation at a time.</p></div>
+      <div class="lead" data-i18n="toy-goal" lang="ro"><p>Un transformer atât de mic încât fiecare număr încape pe ecran. Rulează un pas de antrenare, câte o operație pe rând.</p></div>
 
       <div data-i18n="toy-intro" lang="en">
         <p>This model reads four words and, at each position, guesses the word that comes next. It knows only six words: <em>the, cat, sat, on, mat</em> and a full stop. (“The” and “the” are one word here, to keep the table tiny.) It has <span data-value="toy-params"></span> numbers in all, and you can see every one of them.</p>
         <p>One training step has four parts: <strong>forward</strong> (compute the guess), <strong>loss</strong> (score the guess), <strong>backward</strong> (work out how each number should change) and <strong>update</strong> (change them). Press <strong>Step</strong>, or the right arrow key, and watch one operation at a time: what goes in and what comes out.</p>
       </div>
+      <div data-i18n="toy-intro" lang="ro">
+        <p>Modelul acesta citește patru cuvinte și, la fiecare poziție, ghicește cuvântul care urmează. Știe doar șase cuvinte, luate din propoziția „The cat sat on the mat.” („Pisica stă pe covor.”): <em>the, cat, sat, on, mat</em> și punctul final. („The” și „the” sunt aici un singur cuvânt, ca tabelul să rămână minuscul.) Are în total <span data-value="toy-params" data-de></span> numere și le poți vedea pe fiecare.</p>
+        <p>Un pas de antrenare are patru părți: <strong>înainte</strong> (calculează predicția), <strong>pierdere</strong> (notează predicția), <strong>înapoi</strong> (află cum ar trebui să se schimbe fiecare număr) și <strong>actualizare</strong> (le schimbă). Apasă <strong>Pas</strong> sau tasta săgeată dreapta și urmărește câte o operație pe rând: ce intră și ce iese.</p>
+      </div>
 
       <div class="widget toy-widget" data-widget="toy-playground"></div>
 
       <h2 data-i18n="toy-h-what" lang="en">What you are looking at</h2>
+      <h2 data-i18n="toy-h-what" lang="ro">Ce vezi aici</h2>
       <div data-i18n="toy-what" lang="en">
         <p>The model is the modern kind in miniature: one block with two attention heads of width 2, a feed-forward part of width 8, RMSNorm instead of LayerNorm and, if you leave it on, rotary positions (RoPE). The sentence at the top shows the example. Below each input word is the word the model should predict, and, once the scores exist, its guess.</p>
         <p>The graph is the real tape of operations the engine recorded, not a drawing of it. In the forward pass each box is colored by the size of its values; in the backward pass, by the size of its gradient, which says how much the loss would change if that number changed. Click a box to jump to its step. Drag to pan, scroll or pinch to zoom.</p>
       </div>
+      <div data-i18n="toy-what" lang="ro">
+        <p>Modelul este de tipul modern, în miniatură: un bloc cu două capete de atenție de lățime 2, o parte feed‑forward (MLP) de lățime 8, RMSNorm în loc de LayerNorm și, dacă o lași pornită, RoPE (codificare prin rotație). Propoziția de sus arată exemplul. Sub fiecare cuvânt de intrare este cuvântul pe care modelul ar trebui să‑l prezică și, după ce există scorurile, predicția lui.</p>
+        <p>Graful este banda (tape) reală de operații pe care a înregistrat‑o motorul de calcul, nu un desen al ei. În trecerea înainte, fiecare casetă este colorată după mărimea valorilor ei; în trecerea înapoi, după mărimea gradientului ei, care spune cât s‑ar schimba pierderea dacă acel număr s‑ar schimba. Dă clic pe o casetă ca să sari la pasul ei. Trage ca să muți imaginea, derulează sau apropie degetele ca să mărești sau să micșorezi.</p>
+      </div>
 
       <h2 data-i18n="toy-h-try" lang="en">Things to try</h2>
+      <h2 data-i18n="toy-h-try" lang="ro">Ce poți încerca</h2>
       <div data-i18n="toy-try" lang="en">
         <ol class="toy-list">
           <li>Step to the loss. At the start the guesses are close to random, so the right word gets a small probability and the loss is large.</li>
@@ -151,6 +163,16 @@
           <li>Change the learning rate to a very small and a very large value and train again. What changes?</li>
         </ol>
         <p>Keyboard: ← and → step back and forward, Space plays and pauses.</p>
+      </div>
+      <div data-i18n="toy-try" lang="ro">
+        <ol class="toy-list">
+          <li>Mergi pas cu pas până la pierdere. La început predicțiile sunt aproape aleatoare, deci cuvântul corect primește o probabilitate mică, iar pierderea este mare.</li>
+          <li>Parcurge pas cu pas trecerea înapoi și urmărește cum culorile se mută de la pierdere înapoi spre embedding.</li>
+          <li>Apasă <strong>Antrenează 50 de pași</strong>, apoi parcurge pas cu pas încă un pas de antrenare. Acum predicțiile ar trebui să fie corecte, iar pierderea mică.</li>
+          <li>Oprește RoPE. Casetele de rotație dispar și apare un tabel de poziții învățate.</li>
+          <li>Pune rata de învățare la o valoare foarte mică, apoi la una foarte mare, și antrenează din nou. Ce se schimbă?</li>
+        </ol>
+        <p>Tastatură: ← și → fac un pas înapoi sau înainte, iar bara de spațiu pornește și pune pauză.</p>
       </div>
     </article>
   </main>

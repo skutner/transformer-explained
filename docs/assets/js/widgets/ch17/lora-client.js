@@ -2,6 +2,8 @@
 // controller (lora-run.js) runs on the main thread in short slices, so the widget still works (more slowly for the
 // rest of the page). Messages are those listed in lora-run.js.
 
+import { t } from '../../ui/i18n.js';
+import S from '../../i18n/ch17.js';
 import { LoraController, fetchModelFiles } from './lora-run.js';
 
 export function createLoraClient() {
@@ -48,7 +50,7 @@ export function createLoraClient() {
       // The worker could not start (for example module workers are not supported): run here instead.
       e.preventDefault?.();
       if (!heard) startMain();
-      else emit({ type: 'error', run: 0, message: String(e.message || 'the worker stopped') });
+      else emit({ type: 'error', run: 0, message: String(e.message || t(S, 'ch17-lora-worker-stopped')) });
     };
   } catch {
     startMain();

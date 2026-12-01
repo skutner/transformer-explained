@@ -4,7 +4,7 @@
 import { slider, segmented, button } from '../../ui/controls.js';
 import { LinePlot } from '../../ui/plot.js';
 import { h, fmtInt } from '../../ui/util.js';
-import { t, onLangChange } from '../../ui/i18n.js';
+import { t, getLang, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch17.js';
 import { DEFAULTS, TARGET_SETS, adapterCount } from './lora-core.js';
 import { bus } from './lora-bus.js';
@@ -205,7 +205,7 @@ export function mountLora(host, { client, config }) {
     if (!v) { ui.probes.replaceChildren(h('p', { class: 'ch17-msg', text: tr('ch17-lora-loading') })); return; }
     const after = Boolean(state.result);
     ui.probes.replaceChildren(...v.probes.map((p) => h('section', { class: 'ch17-probe', 'data-probe': p.id },
-      h('h5', { class: 'ch17-h5' }, tr('ch17-lora-after-prompt'), ' ', h('code', { text: `“${p.prompt}”` })),
+      h('h5', { class: 'ch17-h5' }, tr('ch17-lora-after-prompt'), ' ', h('code', { text: getLang() === 'ro' ? `„${p.prompt}”` : `“${p.prompt}”` })),
       h('ul', { class: 'ch17-prows' },
         h('li', { class: 'ch17-prow ch17-prow-head', 'aria-hidden': 'true' },
           h('span', { text: tr('ch17-lora-col-token') }), h('span', { text: tr('ch17-lora-word-before') }), h('span', { text: tr('ch17-lora-word-after') })),

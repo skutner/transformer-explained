@@ -48,7 +48,9 @@ test('joinList and bigNumber in both languages', () => {
   assert.equal(bigNumber('19', 'million', 'ro'), '19 milioane');
   assert.equal(bigNumber('101', 'billion', 'ro'), '101 miliarde');
   assert.equal(bigNumber('1', 'billion', 'ro'), '1 miliard');
-  assert.equal(bigNumber('1.4', 'trillion', 'ro'), '1.4 trilioane');
+  assert.equal(bigNumber('1.4', 'trillion', 'ro'), '1.4 mii de miliarde');
+  assert.equal(bigNumber('1', 'trillion', 'ro'), '1 mie de miliarde');
+  assert.equal(bigNumber('20', 'trillion', 'ro'), '20 de mii de miliarde');
   assert.throws(() => bigNumber('3', 'zillion'));
 });
 

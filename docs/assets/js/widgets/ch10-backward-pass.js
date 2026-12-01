@@ -19,6 +19,8 @@ import { mountDeep } from './ch10/deep.js';
 import { proseValues, wordValues } from './ch10/values.js';
 
 const tr = (k, v) => t(S, k, v);
+/** Does `text` show the table string `key` in the current language? Every fixed part of the template must appear in it. */
+const shows = (text, key, vars) => tr(key, vars).split(/\{\w+\}/).every((part) => text.includes(part));
 const q = (name) => document.querySelector(`[data-widget="${name}"]`);
 const hosts = { chain: q('ch10-chain'), graph: q('ch10-graph'), blocks: q('ch10-blocks'), fd: q('ch10-fd'), deep: q('ch10-deep') };
 for (const host of Object.values(hosts)) host?.classList.add('ch10-widget');
@@ -214,9 +216,9 @@ window.__check = {
     ok(keep.ratio > 0.5 && keep.typicalRatio > 0.5, `a shortcut with a small branch should not fade (${keep.ratio}, ${keep.typicalRatio})`);
     ok(fade.mine[0] === 1 && fade.mine.length === 33, 'the curve starts at 1 at the top and has one point per layer');
     const c1 = dw.set({ depth: 32, gain: 0.8, residual: false });
-    ok(/faded/.test(hosts.deep.querySelector('.ch10-readout').textContent), 'the readout should say the gradient faded');
+    ok(shows(hosts.deep.querySelector('.ch10-readout').textContent, 'ch10-deep-read-fade'), 'the readout should say the gradient faded');
     dw.set({ depth: 32, gain: 1.2, residual: false });
-    ok(/grown/.test(hosts.deep.querySelector('.ch10-readout').textContent), 'the readout should say the gradient grew');
+    ok(shows(hosts.deep.querySelector('.ch10-readout').textContent, 'ch10-deep-read-grow'), 'the readout should say the gradient grew');
     dw.set({ depth: 32, gain: 0.8, residual: false });
     notes.deep = `gain 0.8: ${c1.ratio.toExponential(1)}; gain 1.2: ${grow.ratio.toFixed(0)}x; shortcut, gain 0.4: ${keep.ratio.toFixed(1)}x`;
 
@@ -234,13 +236,13 @@ window.__check = {
       ok(cw.current().x === 1.5 && cw.current().w === 2 && cw.current().b === -0.5, 'chain sliders did not change the state');
       ok(hosts.chain.querySelector('.ch10-readout').textContent.includes(`= ${lossNow.toFixed(2)}`), 'chain readout does not show the new loss');
       opt(hosts.chain, 'x').click();
-      ok(hosts.chain.querySelectorAll('.ch10-table tbody tr').length === 5 && /gradient for x is/.test(hosts.chain.querySelector('.ch10-verdict').textContent), 'the segmented control did not switch the path to x');
+      ok(hosts.chain.querySelectorAll('.ch10-table tbody tr').length === 5 && shows(hosts.chain.querySelector('.ch10-verdict').textContent, 'ch10-chain-verdict', { leaf: 'x' }), 'the segmented control did not switch the path to x');
       opt(hosts.chain, 'w').click(); cw.set(CHAIN.start);
       // blocks: the segmented control and the "Other numbers" button
       opt(hosts.blocks, 'matmul').click();
       ok(handles.blocks.current().kind === 'matmul' && hosts.blocks.querySelectorAll('.ch10-mat').length === 6, 'the block selector did not show the matrix product');
-      byText(hosts.blocks, 'Other numbers').click();
-      ok(handles.blocks.state.variant === 1 && /Example 2/.test(hosts.blocks.querySelector('.ch10-readout').textContent), '"Other numbers" did not draw a new example');
+      byText(hosts.blocks, tr('ch10-blocks-another')).click();
+      ok(handles.blocks.state.variant === 1 && hosts.blocks.querySelector('.ch10-readout').textContent.includes(tr('ch10-blocks-example-n', { n: 2 })), '"Other numbers" did not draw a new example');
       opt(hosts.blocks, 'add').click();
       // finite differences: select, precision, slider, plot
       const sel = hosts.fd.querySelector('select');
@@ -267,21 +269,21 @@ window.__check = {
       // graph: the buttons play the passes, pause keeps the place, and a paused backward pass resumes where it stopped
       opt(hosts.graph, 'fast').click();
       gw.reset();
-      byText(hosts.graph, 'Run forward').click();
+      byText(hosts.graph, tr('ch10-graph-run-forward')).click();
       ok(gw.state.playing === 'forward', 'Run forward did not start playing');
       ok(await until(() => gw.state.phase === 'forward' && gw.state.index === n - 1 && !gw.state.playing), 'the forward animation did not reach the loss');
-      byText(hosts.graph, 'Run backward').click();
+      byText(hosts.graph, tr('ch10-graph-run-backward')).click();
       ok(await until(() => gw.state.phase === 'backward' && gw.state.index <= n - 8), 'the backward animation did not start');
-      byText(hosts.graph, 'Pause').click();
+      byText(hosts.graph, tr('ch10-graph-pause')).click();
       const stopped = gw.state.index;
       await sleep(500);
       ok(!gw.state.playing && gw.state.index === stopped, 'Pause did not keep the place');
-      byText(hosts.graph, 'Run backward').click();
+      byText(hosts.graph, tr('ch10-graph-run-backward')).click();
       ok(await until(() => gw.state.index !== stopped), 'the paused backward pass did not continue');
       ok(gw.state.phase === 'backward' && gw.state.index < stopped, `a paused backward pass should resume where it stopped (${stopped} -> ${gw.state.index})`);
       ok(await until(() => gw.state.index === 0 && !gw.state.playing), 'the backward animation did not reach the first operation');
       ok(gv.progress.phase === 'backward' && gv.progress.index === 0, 'the graph does not show the end of the backward pass');
-      byText(hosts.graph, 'Reset').click();
+      byText(hosts.graph, tr('ch10-graph-reset')).click();
       ok(gw.state.phase === 'none' && gv.progress.index === -1, 'Reset did not go back to the start');
       opt(hosts.graph, 'normal').click();
     }

@@ -31,11 +31,22 @@ export class LossPanel {
     this.reset(null);
   }
 
+  /** Language change: the stat labels, the plot's axes, legend and aria-label, the note and the score, in place. The curves stay. */
   relabel() {
     this.stat.step.label.textContent = t(strings, 'gpt-s-stat-step');
     this.stat.train.label.textContent = t(strings, 'gpt-s-loss-train');
     this.stat.val.label.textContent = t(strings, 'gpt-s-loss-val');
     this.stat.speed.label.textContent = t(strings, 'gpt-s-stat-speed');
+    this.plot.setLabels({
+      xLabel: t(strings, 'gpt-s-loss-x'), yLabel: t(strings, 'gpt-s-loss-y'), ariaLabel: t(strings, 'gpt-s-loss-plot'),
+      series: { train: t(strings, 'gpt-s-loss-train'), val: t(strings, 'gpt-s-loss-val') },
+    });
+    this._note();
+    this.setScore(this.scoreMsg);
+  }
+
+  _note() {
+    this.noteEl.textContent = this.vocab ? t(strings, 'gpt-s-loss-note', { chance: Math.log(this.vocab).toFixed(2) }) : '';
   }
 
   /** A new run: empty curves. `vocab` gives the chance level ln(vocab). */
@@ -44,7 +55,7 @@ export class LossPanel {
     this.plot.clear();
     this.last = { train: null, val: null, step: 0 };
     this.vocab = vocab;
-    this.noteEl.textContent = vocab ? t(strings, 'gpt-s-loss-note', { chance: Math.log(vocab).toFixed(2) }) : '';
+    this._note();
     this.render({ step: 0, total: null, speed: null });
   }
 
@@ -78,6 +89,7 @@ export class LossPanel {
   }
 
   setScore(msg) {
+    this.scoreMsg = msg || null;
     if (!msg) { this.score.hidden = true; this.score.textContent = ''; return; }
     this.score.hidden = false;
     const ex = msg.examples && msg.examples[0];

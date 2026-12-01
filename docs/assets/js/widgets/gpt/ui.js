@@ -23,3 +23,9 @@ export function textField({ label, value = '', placeholder = '', maxlength, id =
 
 /** A one-line explanation under a control. */
 export const note = (text, cls = '') => h('p', { class: ['gpt-note', cls], text });
+
+/** Renames a button made by controls.button() in place (its text <span>), so its focus and state stay on a language change. */
+export function setButtonLabel(b, text) {
+  const span = b.querySelector('span');
+  if (span) span.textContent = text;
+}

@@ -22,7 +22,7 @@ import { GraphPanel } from './gpt/graph.js';
 import { ParamsPanel } from './gpt/params.js';
 import { FilesPanel, downloadText } from './gpt/files.js';
 import { fetchModelView, viewFromJson } from './gpt/model-view.js';
-import { makePanel } from './gpt/ui.js';
+import { makePanel, setButtonLabel } from './gpt/ui.js';
 
 const TAB_PANELS = { train: ['loss'], samples: ['samples'], attention: ['attention'], graph: ['graph'], params: ['params', 'files'] };
 const TABS = Object.keys(TAB_PANELS);
@@ -48,6 +48,7 @@ class GptPage {
     this.view = null;
     this.suggestion = null;
     this.notice = null;
+    this.noticeText = null; // () => the notice in the current language
     this.lossLog = { first: null, last: null };
     this.attentionMsg = null;
     this.listeners = [];
@@ -180,15 +181,44 @@ class GptPage {
     return holder;
   }
 
+  /**
+   * Language change (the page's one subscription, removed in destroy): every label, in place. Nothing is rebuilt that holds
+   * state or focus, the worker is not touched, and the run, tab, settings, samples and maps stay as they are.
+   */
   relabel() {
+    setButtonLabel(this.stepBtn, t(strings, 'gpt-s-step10'));
+    setButtonLabel(this.resetBtn, t(strings, 'gpt-s-reset'));
+    this.transport.setAttribute('aria-label', t(strings, 'gpt-s-transport'));
     this.updateTransport();
+    if (this.noticeText) this.say(this.notice.kind, this.noticeText);
+    this.tabs.setAttribute('aria-label', t(strings, 'gpt-s-tabs'));
+    for (const [key, b] of Object.entries(this.tabButtons)) b.textContent = t(strings, `gpt-s-tab-${key}`);
+    this.settingsHost.setAttribute('aria-label', t(strings, 'gpt-s-settings'));
+    for (const [key, p] of Object.entries(this.panels)) p.titleEl.textContent = t(strings, `gpt-s-panel-${key}`);
+    this._expandLabels();
+    this.settings.relabel();
     this.loss.relabel();
+    this.samples.relabel();
+    this.attention.relabel();
+    this.graph.relabel();
+    this.params.relabel();
+    this.files.relabel();
+    this._dialogRelabel?.();
+  }
+
+  /** The Expand or Close text and aria-label of each panel's button, for the panel that is expanded now. */
+  _expandLabels() {
+    for (const [k, p] of Object.entries(this.panels)) {
+      const on = k === this.expanded;
+      p.expand.querySelector('span').textContent = t(strings, on ? 'gpt-s-collapse' : 'gpt-s-expand');
+      p.expand.setAttribute('aria-label', t(strings, on ? 'gpt-s-collapse-label' : 'gpt-s-expand-label', { panel: t(strings, `gpt-s-panel-${k}`) }));
+    }
   }
 
   _startWorker() {
     this.client = new TrainClient(new URL('../worker/train-worker.js', import.meta.url), {
       onMessage: (msg) => this.onMessage(msg),
-      onCrash: () => { this.run.running = false; this.updateTransport(); this.say('error', t(strings, 'gpt-s-n-crash')); },
+      onCrash: () => { this.run.running = false; this.updateTransport(); this.say('error', () => t(strings, 'gpt-s-n-crash')); },
     });
   }
 
@@ -270,9 +300,8 @@ class GptPage {
       if (on) { p.el.setAttribute('role', 'dialog'); p.el.setAttribute('aria-modal', 'true'); p.el.setAttribute('aria-labelledby', p.titleEl.id); } else if (k === was) { p.el.removeAttribute('role'); p.el.removeAttribute('aria-modal'); }
       p.el.classList.toggle('is-expanded', on);
       p.expand.setAttribute('aria-pressed', String(on));
-      p.expand.querySelector('span').textContent = t(strings, on ? 'gpt-s-collapse' : 'gpt-s-expand');
-      p.expand.setAttribute('aria-label', t(strings, on ? 'gpt-s-collapse-label' : 'gpt-s-expand-label', { panel: t(strings, `gpt-s-panel-${k}`) }));
     }
+    this._expandLabels();
     this.backdrop.hidden = !next;
     if (next) this._release = trapFocus(this.panels[next].el);
     if (next) this.panels[next].expand.focus({ preventScroll: true });
@@ -281,9 +310,12 @@ class GptPage {
 
   // ------------------------------------------------------------------------------------------ notices and transport
 
+  /** Shows a notice. `text` is a function that gives it in the current language, so that a language change can say it again. */
   say(kind, text) {
-    this.notice = { kind, text };
-    this.noteEl.textContent = text;
+    this.noticeText = typeof text === 'function' ? text : () => text;
+    const shown = this.noticeText();
+    this.notice = { kind, text: shown };
+    this.noteEl.textContent = shown;
     this.noteEl.dataset.kind = kind;
   }
 
@@ -303,7 +335,7 @@ class GptPage {
   async initRun() {
     this.run = { ...this.run, ready: false, running: false, step: 0 };
     this.updateTransport();
-    this.say('info', t(strings, 'gpt-s-n-loading'));
+    this.say('info', () => t(strings, 'gpt-s-n-loading'));
     const c = this.cfg;
     try {
       await this.client.request({
@@ -345,13 +377,17 @@ class GptPage {
     this.settings.sync(this.cfg, { contextLength: msg.contextLength });
     this.client.send({ type: 'settings', sampleEvery: this.samples.every.get(), attentionEvery: this.attention.every.get(), attentionText: attText || null });
     const notes = msg.notes || {};
-    let text = loaded
-      ? t(strings, 'gpt-s-n-loaded', { name: this.loadedName || 'file', step: fmtInt(msg.step), arch: t(strings, `gpt-s-arch-${msg.arch}`), size: t(strings, `gpt-s-size-lower-${SIZE_PRESETS[msg.size] ? msg.size : 'small'}`) })
-      : t(strings, 'gpt-s-n-ready', { params: fmtInt(msg.params), vocab: msg.vocabSize });
-    if (msg.needsText) text = t(strings, 'gpt-s-n-needs-text', { name: this.loadedName || 'file', step: fmtInt(msg.step) });
-    if (notes.replaced) text += ` ${t(strings, 'gpt-s-n-replaced', { n: fmtInt(notes.replaced) })}`;
-    if (notes.truncated) text += ` ${t(strings, 'gpt-s-n-truncated')}`;
-    this.say('info', text);
+    const fileName = this.loadedName;
+    this.say('info', () => {
+      const name = fileName || t(strings, 'gpt-s-file-default');
+      let text = loaded
+        ? t(strings, 'gpt-s-n-loaded', { name, step: fmtInt(msg.step), arch: t(strings, `gpt-s-arch-${msg.arch}`), size: t(strings, `gpt-s-size-lower-${SIZE_PRESETS[msg.size] ? msg.size : 'small'}`) })
+        : t(strings, 'gpt-s-n-ready', { params: fmtInt(msg.params), vocab: msg.vocabSize });
+      if (msg.needsText) text = t(strings, 'gpt-s-n-needs-text', { name, step: fmtInt(msg.step) });
+      if (notes.replaced) text += ` ${t(strings, 'gpt-s-n-replaced', { n: fmtInt(notes.replaced) })}`;
+      if (notes.truncated) text += ` ${t(strings, 'gpt-s-n-truncated')}`;
+      return text;
+    });
     this.updateTransport();
     this.showAttention(attText).catch(() => {});
     this.maybeRefreshViews();
@@ -375,9 +411,10 @@ class GptPage {
     this.run.step = msg.step;
     this.updateTransport();
     if (msg.reason === 'steps' || msg.reason === 'done') this.hiddenPause = false; // it ended by itself: nothing to resume
-    if (this.hiddenPause) this.say('info', t(strings, 'gpt-s-n-hidden'));
-    else if (msg.reason === 'done') this.say('info', t(strings, 'gpt-s-n-done', { step: fmtInt(msg.step) }));
-    else if (msg.reason === 'diverged') { /* the error message said why */ } else if (msg.wasRunning || msg.reason === 'user') this.say('info', t(strings, 'gpt-s-n-paused', { step: fmtInt(msg.step) }));
+    const step = fmtInt(msg.step);
+    if (this.hiddenPause) this.say('info', () => t(strings, 'gpt-s-n-hidden'));
+    else if (msg.reason === 'done') this.say('info', () => t(strings, 'gpt-s-n-done', { step }));
+    else if (msg.reason === 'diverged') { /* the error message said why */ } else if (msg.wasRunning || msg.reason === 'user') this.say('info', () => t(strings, 'gpt-s-n-paused', { step }));
     this.dirty = { graph: true, params: true };
     this.maybeRefreshViews();
   }
@@ -410,7 +447,7 @@ class GptPage {
     if (msg.code === 'diverged' || msg.code === 'text-missing') { this.run.running = false; this.updateTransport(); }
     // a refused file leaves the current run as it was; a refused text or a failed download does not
     if (!msg.kept && ['text-too-short', 'text-one-char', 'load-failed'].includes(msg.code)) { this.run.ready = false; this.run.running = false; this.updateTransport(); }
-    this.say('error', this.errorText(msg));
+    this.say('error', () => this.errorText(msg));
     this.lastError = msg;
   }
 
@@ -432,7 +469,7 @@ class GptPage {
   /** A model loaded without its text cannot train yet: say what to do instead of starting. */
   blockedByText() {
     if (!this.run.needsText) return false;
-    this.say('error', t(strings, 'gpt-s-n-text-missing'));
+    this.say('error', () => t(strings, 'gpt-s-n-text-missing'));
     return true;
   }
 
@@ -440,7 +477,8 @@ class GptPage {
     if (!this.run.ready || this.blockedByText()) return;
     this.hiddenPause = false;
     this.run.running = true;
-    this.say('info', t(strings, this.speedRunning ? 'gpt-s-n-after-speed' : 'gpt-s-n-running'));
+    const key = this.speedRunning ? 'gpt-s-n-after-speed' : 'gpt-s-n-running';
+    this.say('info', () => t(strings, key));
     this.updateTransport();
     this.client.send({ type: 'start' });
   }
@@ -496,14 +534,14 @@ class GptPage {
 
   async useCustomText(text) {
     const info = this.settings.updateCount();
-    if (!info.ok) { this.say('error', t(strings, 'gpt-s-n-too-short', { have: info.n, need: info.need })); return false; }
+    if (!info.ok) { this.say('error', () => t(strings, 'gpt-s-n-too-short', { have: info.n, need: info.need })); return false; }
     let stored = true;
     try { localStorage.setItem(STORE_TEXT, text); } catch {
       stored = false; // over the quota: the old text must not stay behind as if it were this one
       try { localStorage.removeItem(STORE_TEXT); } catch { /* nothing to remove */ }
     }
     const result = await this.useText(text);
-    if (!stored) this.say('info', `${this.noteEl.textContent} ${t(strings, 'gpt-s-n-not-stored')}`);
+    if (!stored) { const before = this.noticeText; this.say('info', () => `${before()} ${t(strings, 'gpt-s-n-not-stored')}`); }
     return result;
   }
 
@@ -511,7 +549,7 @@ class GptPage {
     if (this.run.ready && this.run.needsText && this.run.source === 'custom') {
       // a model that was loaded without its text: keep the weights and the step, give it the text
       this.cfg.custom = text;
-      this.say('info', t(strings, 'gpt-s-n-loading'));
+      this.say('info', () => t(strings, 'gpt-s-n-loading'));
       try { await this.client.request({ type: 'text', text }); } catch { /* the reader has been told why */ }
       return true;
     }
@@ -530,14 +568,22 @@ class GptPage {
     const titleId = `${this.id}-dlg-title`;
     const yes = h('button', { type: 'button', class: 'btn btn-primary', text: t(strings, 'gpt-s-confirm-yes') });
     const no = h('button', { type: 'button', class: 'btn', text: t(strings, 'gpt-s-confirm-no') });
-    dlg.replaceChildren(h('h2', { id: titleId, class: 'gpt-dialog-title', text: t(strings, 'gpt-s-confirm-title') }),
-      h('p', { text: t(strings, 'gpt-s-confirm-body', { n: fmtInt(n) }) }), h('div', { class: 'gpt-row' }, yes, no));
+    const title = h('h2', { id: titleId, class: 'gpt-dialog-title', text: t(strings, 'gpt-s-confirm-title') });
+    const body = h('p', { text: t(strings, 'gpt-s-confirm-body', { n: fmtInt(n) }) });
+    dlg.replaceChildren(title, body, h('div', { class: 'gpt-row' }, yes, no));
+    // while the question is open, a language change renames it in place (relabel calls this)
+    this._dialogRelabel = () => {
+      title.textContent = t(strings, 'gpt-s-confirm-title');
+      body.textContent = t(strings, 'gpt-s-confirm-body', { n: fmtInt(n) });
+      yes.textContent = t(strings, 'gpt-s-confirm-yes');
+      no.textContent = t(strings, 'gpt-s-confirm-no');
+    };
     return new Promise((resolve) => {
       const opener = document.activeElement;
       let answer = false;
       yes.addEventListener('click', () => { answer = true; dlg.close(); });
       no.addEventListener('click', () => dlg.close());
-      dlg.addEventListener('close', () => { resolve(answer); opener?.focus?.({ preventScroll: true }); }, { once: true });
+      dlg.addEventListener('close', () => { this._dialogRelabel = null; resolve(answer); opener?.focus?.({ preventScroll: true }); }, { once: true });
       dlg.showModal();
       no.focus();
     });
@@ -611,7 +657,8 @@ class GptPage {
     const snap = await this.client.request({ type: 'snapshot' });
     const name = `tiny-gpt-${this.cfg.arch}-${this.cfg.size}-step${snap.step}.json`;
     downloadText(snap.json, name);
-    this.files.setStatus(t(strings, 'gpt-s-n-saved', { name, kb: fmtInt(snap.json.length / 1024) }));
+    const kb = fmtInt(snap.json.length / 1024);
+    this.files.setStatus(() => t(strings, 'gpt-s-n-saved', { name, kb }));
     return snap.json;
   }
 
@@ -621,10 +668,10 @@ class GptPage {
     try {
       const r = await this.client.request({ type: 'load', weights: text });
       this.settings.sync(this.cfg, { contextLength: r.contextLength });
-      this.files.setStatus(this.noteEl.textContent);
+      this.files.setStatus(this.noticeText);
       return r;
     } catch (e) {
-      this.files.setStatus(this.noteEl.textContent);
+      this.files.setStatus(this.noticeText);
       return null;
     }
   }
@@ -636,7 +683,7 @@ class GptPage {
       if (this.run.running) {
         this.hiddenPause = true;
         this.pause();
-        this.say('info', t(strings, 'gpt-s-n-hidden'));
+        this.say('info', () => t(strings, 'gpt-s-n-hidden'));
       }
     } else if (this.hiddenPause) {
       // the worker remembers whether it was in the middle of a "+10 steps" request, and goes on with just what was left
@@ -645,7 +692,7 @@ class GptPage {
       this.run.running = true;
       this.updateTransport();
       this.client.send({ type: 'resume' });
-      this.say('info', t(strings, 'gpt-s-n-resumed'));
+      this.say('info', () => t(strings, 'gpt-s-n-resumed'));
     }
   }
 

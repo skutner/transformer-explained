@@ -2,7 +2,8 @@
 // The widgets are mounted at once (they need no model). The numbers of the prose are filled in one call, after the
 // demo model's description has arrived (the page says what the demo model uses).
 
-import { onLangChange } from '../ui/i18n.js';
+import { t, onLangChange } from '../ui/i18n.js';
+import S from '../i18n/ch05.js';
 import { fmtInt } from '../ui/util.js';
 import { fillValues } from '../ui/values.js';
 import { getDemoModel } from '../model/demo.js';
@@ -162,21 +163,24 @@ window.__check = {
       ok(near(dot(vecs.q, vecs.k), ropeState(vecs, 0, 0, 10000).dot, 1e-5), 'rope: at m = n = 0 nothing is rotated');
     }
 
-    // 7. the widgets themselves, driven the way a reader drives them
+    // 7. the widgets themselves, driven the way a reader drives them (texts compared in the page's language)
     {
+      // the fixed words of a string, between its {placeholders}
+      const fixed = (key) => t(S, key).split(/\{\w+\}/).map((x) => x.trim()).filter((x) => x.length > 1);
+      const says = (text, key) => fixed(key).every((part) => text.includes(part));
       const sh = handles.shuffle;
       sh.set({ mode: 'none', mask: false, second: 'swap' });
-      ok(/same output vector/.test(sh.verdictText()), `shuffle widget says the outputs are the same (got "${sh.verdictText()}")`);
+      ok(says(sh.verdictText(), 'ch05-sh-v-all'), `shuffle widget says the outputs are the same (got "${sh.verdictText()}")`);
       ok(hosts.shuffle.querySelectorAll('.ch05-outtable tbody tr.is-same').length === 6, 'shuffle widget: six rows marked "same"');
       sh.set({ mode: 'rope', mask: false, second: 'swap' });
-      ok(!/same output vector/.test(sh.verdictText()) && hosts.shuffle.querySelectorAll('.ch05-outtable tbody tr.is-diff').length >= 5, 'shuffle widget: with RoPE the rows are marked "different"');
+      ok(!says(sh.verdictText(), 'ch05-sh-v-all') && hosts.shuffle.querySelectorAll('.ch05-outtable tbody tr.is-diff').length >= 5, 'shuffle widget: with RoPE the rows are marked "different"');
       sh.set({ mode: 'none', mask: true, second: 'neighbours' });
       ok(hosts.shuffle.querySelectorAll('.ch05-outtable tbody tr.is-same').length === 4, `shuffle widget: with the mask and two neighbours swapped, four words keep their output (got ${hosts.shuffle.querySelectorAll('.ch05-outtable tbody tr.is-same').length})`);
       sh.set({ mode: 'none', mask: false, second: 'swap' });
 
       const sn = handles.sinusoidal;
       sn.set(5, 9);
-      ok(/equal/i.test(sn.readText()), 'sinusoidal widget reads out equal dot products');
+      ok(says(sn.readText(), 'ch05-sin-same'), 'sinusoidal widget reads out equal dot products');
       ok(hosts.sinusoidal.querySelectorAll('canvas').length === 3, 'sinusoidal widget: one table and two strips');
 
       const rp = handles.rope;
@@ -203,7 +207,7 @@ window.__check = {
       // the pair readout shows the sign of the offset
       sh.set({ mode: 'rope', mask: false, second: 'neighbours', a: 1, b: 2 });
       const pairText = hosts.shuffle.querySelector('.ch05-pair-out')?.textContent || '';
-      ok(/after/.test(pairText) && /before/.test(pairText) && /has changed/.test(pairText), `shuffle widget: with RoPE and the neighbours swapped the readout shows the flipped offset and a changed score (got "${pairText}")`);
+      ok(says(pairText, 'ch05-sh-rel-after') && says(pairText, 'ch05-sh-rel-before') && says(pairText, 'ch05-sh-score-diff'), `shuffle widget: with RoPE and the neighbours swapped the readout shows the flipped offset and a changed score (got "${pairText}")`);
     }
 
     // leave the widgets as a reader finds them

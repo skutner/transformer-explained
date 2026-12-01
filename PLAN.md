@@ -433,6 +433,20 @@ The build stays within these limits:
     - `check-pages local --lang en`: 380/380 rows on 20 pages (8 sizes, light and dark, resize, reduced motion, lang-switch).
     - `check-webkit local`: 40/40 rows.
     - `check-webkit local --sizes phone --ios-text 23`: 20/20.
+- **1 Dec 2026, M7 Romanian.**
+  - **Pilot:** Home, chapter 1 and the graph-view strings, checked by the coordinator before the fan-out. It found two CSS rules that broke once a Romanian block follows its hidden English twin, both fixed.
+  - **Translation:** nine translators, each owning two pages and their string tables: about 1,000 prose blocks and about 2,900 strings. Then two harmonizers, each reading half the site against the English. They unified the terms (DEVELOPMENT.md section 4, "Settled …") and fixed 21 meaning errors.
+  - **New shared pieces:**
+    - `data-de` (Romanian "de" after counts of 20 or more);
+    - `bigNumber` in the long scale (English trillion = „mii de miliarde”);
+    - ids of bilingual blocks move to the visible twin;
+    - `tools/i18n-structure.mjs` (pair structure) and `tools/i18n-nbhyphen.mjs` (non-breaking hyphens in Romanian text).
+  - **Widgets that did not follow a live switch, fixed:** the two playgrounds, which now relabel in place and keep the run, tab, settings and focus. Several self-checks that compared English text now compare against the page's own strings.
+  - **Earlier mistakes found during the translation and fixed:**
+    - a literal `\1` in two chapter 11 paragraphs, which also kept two formulas from rendering;
+    - stale "coming soon" sentences in chapters 6, 8 and 9;
+    - an overflowing DPO diagram footer on phones.
+  - **Reviews:** an independent code review of the M7 JavaScript; its findings were fixed.
 - **M6 to-do (collected while building), now done:**
   - A site-wide cross-reference pass: Home and chapters 1–2 still write some chapter references as plain text instead of `<a data-chapter>`.
   - One cross-chapter code review of the widget code (robustness, listener leaks, accessibility), since chapters were fact-checked but their widget code was reviewed only by self-checks.

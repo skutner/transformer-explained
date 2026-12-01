@@ -260,12 +260,14 @@ function collectHeadings() {
     while (used.has(id)) id = `${base}-${i++}`;
     used.add(id);
     hd.id = id;
+    hd.dataset.genId = ''; // generated here: each language keeps its own (i18n.js moves only authored ids)
   }
   state.headings = all.filter((n) => !n.closest('[hidden]')).map((n) => ({ id: n.id, level: n.tagName === 'H2' ? 2 : 3, text: n.textContent.trim(), el: n }));
 }
 
 function renderOutline() {
   collectHeadings();
+  currentSection = null; // the links are new: mark the current section on them again
   els.outline.replaceChildren();
   if (state.headings.length >= 2) {
     els.outline.append(h('nav', { 'aria-label': t(shell, 'shell-outline') },

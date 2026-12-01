@@ -14,7 +14,7 @@ import {
   PROMPTS, TEMPERATURES, N_NEW, N_ROWS, MEASURE, view, rankOrder, distribution, entropyBits, generateText, analyseLines,
   linePrefixProbabilities, keptCount, logitsAfter,
 } from './ch13/core.js';
-import { buildContext, staticValues, languageValues, measureValues, lineValues } from './ch13/values.js';
+import { buildContext, staticValues, languageValues, measureValues, lineValues, quoted } from './ch13/values.js';
 import { mountGreedy } from './ch13/greedy.js';
 import { mountTemperature } from './ch13/temperature.js';
 import { mountLab, TOP_K_MAX } from './ch13/lab.js';
@@ -56,7 +56,11 @@ const ready = getDemoModel().then(({ model, tokenizer, manifest }) => {
   handles.repeat = mountRepeat(hosts.repeat, ctx);
   fill();
   // values that contain words ("a, b and c") are built again in the new language, then written into the prose
-  onLangChange(() => { Object.assign(values, languageValues(ctx, getLang())); fill(); });
+  onLangChange(() => {
+    Object.assign(values, languageValues(ctx, getLang()));
+    if (measured) values['ch13-rp-sentence'] = measured['ch13-rp-sentence'] = quoted(measured.sentence, getLang());
+    fill();
+  });
   phase = 'ready';
   for (const host of Object.values(hosts)) host.dataset.ready = 'true';
   document.documentElement.dataset.ch13Ready = 'true';
@@ -74,7 +78,7 @@ const ready = getDemoModel().then(({ model, tokenizer, manifest }) => {
   }));
   handles.lines.catch(() => {});
   handles.repeat.done.then((summary) => {
-    measured = measureValues(handles.repeat.results());
+    measured = measureValues(handles.repeat.results(), getLang());
     Object.assign(values, measured);
     fill();
     return summary;
@@ -201,7 +205,7 @@ window.__check = {
     ctl.sliders.topK.set(3);
     await settle();
     ok(lab.view().keptCount === 3, `top-k 3 in the lab keeps ${lab.view().keptCount} tokens`);
-    ok(lab.rowsText().filter((r) => r.includes('cut by top-k')).length === Math.min(N_ROWS, ctx.V) - 3, 'the lab does not mark the 7 cut rows');
+    ok(lab.rowsText().filter((r) => r.includes(tr('ch13-cut-topk'))).length === Math.min(N_ROWS, ctx.V) - 3, 'the lab does not mark the 7 cut rows');
     ctl.sliders.topK.set(0);
     ctl.sliders.topP.set(0.5);
     ok(lab.view().keptCount === Number(values['ch13-p5-cat']), 'the lab and the prose disagree on top-p 0.5');

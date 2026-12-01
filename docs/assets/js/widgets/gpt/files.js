@@ -4,7 +4,7 @@ import { h } from '../../ui/util.js';
 import { button } from '../../ui/controls.js';
 import { t } from '../../ui/i18n.js';
 import strings from '../../i18n/gpt.js';
-import { note } from './ui.js';
+import { note, setButtonLabel } from './ui.js';
 
 /** Hand `text` to the browser as a file download. Returns the file name. */
 export function downloadText(text, name, type = 'application/json') {
@@ -30,9 +30,24 @@ export class FilesPanel {
       this.input.value = '';
       await load(await file.text(), file.name);
     });
-    this.status = h('p', { class: 'gpt-note', role: 'status', 'aria-live': 'polite', text: t(strings, 'gpt-s-files-status') });
-    host.append(note(t(strings, 'gpt-s-files-help')), h('div', { class: 'gpt-row' }, this.save, this.load, this.input), this.status);
+    this.status = h('p', { class: 'gpt-note', role: 'status', 'aria-live': 'polite' });
+    this.help = note(t(strings, 'gpt-s-files-help'));
+    host.append(this.help, h('div', { class: 'gpt-row' }, this.save, this.load, this.input), this.status);
+    this.setStatus(() => t(strings, 'gpt-s-files-status'));
   }
 
-  setStatus(text) { this.status.textContent = text; }
+  /** `text` is a string, or a function that gives it in the current language (so that a language change can say it again). */
+  setStatus(text) {
+    this.statusText = text;
+    this.status.textContent = typeof text === 'function' ? text() : text;
+  }
+
+  /** Language change: buttons, the file input's label, the note and the status, in place. */
+  relabel() {
+    setButtonLabel(this.save, t(strings, 'gpt-s-save'));
+    setButtonLabel(this.load, t(strings, 'gpt-s-load'));
+    this.input.setAttribute('aria-label', t(strings, 'gpt-s-load-aria'));
+    this.help.textContent = t(strings, 'gpt-s-files-help');
+    this.setStatus(this.statusText);
+  }
 }

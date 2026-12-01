@@ -32,8 +32,9 @@ class ToyPage {
     this.maps = [];
     this.lossPoints = new Map(); // training step -> loss
     this.shown = new Set(); // cycles whose loss has been revealed
-    this.trainNote = '';
+    this.trainDone = null; // { from, to, n } of the last "Train 50 steps", written out in render() in the current language
     this.listeners = [];
+    this.texts = []; // [element, key, attribute?] of the labels built once in _build(), written again on a language change
     this._build();
     this._newTrace();
     this._mountGraph();
@@ -92,7 +93,7 @@ class ToyPage {
     this.trainer.reset(opts);
     this.shown = new Set();
     this.lossPoints = new Map();
-    this.trainNote = '';
+    this.trainDone = null;
     this._newTrace();
     this._plotLosses();
     this.render();
@@ -169,7 +170,7 @@ class ToyPage {
     const losses = this.trainer.train(n);
     losses.forEach((l, i) => this.lossPoints.set(first + i, l));
     const to = this.trainer.evaluate();
-    this.trainNote = t(strings, 'toy-train-done', { from: from.toFixed(2), to: to.toFixed(2), n });
+    this.trainDone = { from: from.toFixed(2), to: to.toFixed(2), n };
     this.shown = new Set();
     this._newTrace();
     this._plotLosses();
@@ -182,6 +183,8 @@ class ToyPage {
   _build() {
     const uidPrefix = uid('toy');
     this.id = uidPrefix;
+    const tx = (el, key, attr) => { this.texts.push([el, key, attr]); return el; }; // a label that follows the language
+    const btnText = (b, key) => tx(b.querySelector(':scope > span'), key);
 
     // sentence
     this.seqEl = h('div', { class: 'toy-seq', role: 'group', 'aria-label': t(strings, 'toy-sentence-label') });
@@ -191,6 +194,7 @@ class ToyPage {
       value: TOY_DEFAULTS.example,
       onChange: (id) => { this.trainer.setExample(id); this._recompute(); this.render(); },
     });
+    tx(this.seqEl, 'toy-sentence-label', 'aria-label');
     this.sentence = h('section', { class: 'toy-sentence' }, this.seqEl, this.exampleSeg.el);
 
     // transport
@@ -203,14 +207,15 @@ class ToyPage {
       format: (v) => t(strings, 'toy-speed-fmt', { n: v }),
       onInput: (v) => { this.speed = v; this.graph?.setFlow(!(this.playing && v > 4)); },
     });
-    this.transport = h('div', { class: 'toy-transport', role: 'group', 'aria-label': t(strings, 'toy-transport') },
-      h('div', { class: 'toy-buttons' }, this.backBtn, this.stepBtn, this.playBtn, this.resetBtn), this.speedSl.el);
+    btnText(this.backBtn, 'toy-back'); btnText(this.stepBtn, 'toy-step'); btnText(this.resetBtn, 'toy-reset');
+    this.transport = tx(h('div', { class: 'toy-transport', role: 'group', 'aria-label': t(strings, 'toy-transport') },
+      h('div', { class: 'toy-buttons' }, this.backBtn, this.stepBtn, this.playBtn, this.resetBtn), this.speedSl.el), 'toy-transport', 'aria-label');
     this.status = h('p', { class: 'toy-status', role: 'status', 'aria-live': 'polite' });
 
     // tabs (narrow)
     const tabDefs = [['steps', 'toy-tab-steps'], ['graph', 'toy-tab-graph'], ['numbers', 'toy-tab-numbers']];
     this.tabButtons = {};
-    this.tabs = h('div', { class: 'toy-tabs', role: 'tablist', 'aria-label': t(strings, 'toy-tabs') },
+    this.tabs = tx(h('div', { class: 'toy-tabs', role: 'tablist', 'aria-label': t(strings, 'toy-tabs') },
       tabDefs.map(([key, label]) => {
         const b = h('button', { type: 'button', class: 'toy-tab', role: 'tab', id: `${this.id}-tab-${key}`, 'aria-controls': `${this.id}-panel-${key}`, 'aria-selected': 'false', tabindex: '-1', text: t(strings, label) });
         b.addEventListener('click', () => this.setTab(key));
@@ -225,19 +230,19 @@ class ToyPage {
           this.tabButtons[next].focus();
         });
         this.tabButtons[key] = b;
-        return b;
-      }));
+        return tx(b, label);
+      })), 'toy-tabs', 'aria-label');
 
     // panels
     this.stepsPanel = h('section', { class: 'toy-panel toy-steps', id: `${this.id}-panel-steps`, role: 'tabpanel', 'aria-labelledby': `${this.id}-tab-steps` },
-      h('h3', { class: 'toy-panel-title', text: t(strings, 'toy-steps-title') }));
+      tx(h('h3', { class: 'toy-panel-title', text: t(strings, 'toy-steps-title') }), 'toy-steps-title'));
     this.stepList = new StepsList(this.stepsPanel, { onPick: (n) => { this.pause(); this.goTo(n); } });
     this.graphHost = h('div', { class: 'toy-graph-host' });
     this.graphPanel = h('section', { class: 'toy-panel toy-graph', id: `${this.id}-panel-graph`, role: 'tabpanel', 'aria-labelledby': `${this.id}-tab-graph` },
-      h('h3', { class: 'toy-panel-title', text: t(strings, 'toy-graph-title') }), this.graphHost);
+      tx(h('h3', { class: 'toy-panel-title', text: t(strings, 'toy-graph-title') }), 'toy-graph-title'), this.graphHost);
     this.numbersHost = h('div', { class: 'toy-numbers-body' });
     this.numbersPanel = h('section', { class: 'toy-panel toy-numbers', id: `${this.id}-panel-numbers`, role: 'tabpanel', 'aria-labelledby': `${this.id}-tab-numbers` },
-      h('h3', { class: 'toy-panel-title', text: t(strings, 'toy-numbers-title') }), this.numbersHost);
+      tx(h('h3', { class: 'toy-panel-title', text: t(strings, 'toy-numbers-title') }), 'toy-numbers-title'), this.numbersHost);
     this.right = h('div', { class: 'toy-right' }, this.graphPanel, this.numbersPanel);
     this.grid = h('div', { class: 'toy-grid' }, this.stepsPanel, this.right);
 
@@ -258,18 +263,19 @@ class ToyPage {
     });
     this.rope = toggle({ label: t(strings, 'toy-rope'), checked: true, onChange: (on) => this.reset({ rope: on }) });
     this.trainBtn = button({ label: t(strings, 'toy-train'), variant: 'primary', onClick: () => this.train(50) });
+    btnText(this.trainBtn, 'toy-train');
     this.trainStatus = h('p', { class: 'toy-train-status', role: 'status', 'aria-live': 'polite' });
     this.plotHost = h('div', { class: 'toy-plot' });
     this.settings = h('details', { class: 'toy-settings' },
-      h('summary', { text: t(strings, 'toy-settings') }),
+      tx(h('summary', { text: t(strings, 'toy-settings') }), 'toy-settings'),
       h('div', { class: 'toy-settings-body' },
         this.settingsGrid = h('div', { class: 'toy-settings-grid' },
-          h('div', { class: 'ctl toy-seed-ctl' }, h('label', { class: 'ctl-label', for: this.seedInput.id, text: t(strings, 'toy-seed') }), this.seedInput,
-            h('p', { class: 'toy-note', text: t(strings, 'toy-seed-note') })),
+          h('div', { class: 'ctl toy-seed-ctl' }, tx(h('label', { class: 'ctl-label', for: this.seedInput.id, text: t(strings, 'toy-seed') }), 'toy-seed'), this.seedInput,
+            tx(h('p', { class: 'toy-note', text: t(strings, 'toy-seed-note') }), 'toy-seed-note')),
           this.lr.el,
-          h('div', {}, this.rope.el, h('p', { class: 'toy-note', text: t(strings, 'toy-rope-note') }))),
+          h('div', {}, this.rope.el, tx(h('p', { class: 'toy-note', text: t(strings, 'toy-rope-note') }), 'toy-rope-note'))),
         h('div', { class: 'toy-train-row' }, this.trainBtn, this.trainStatus),
-        h('p', { class: 'toy-note', text: t(strings, 'toy-train-note') }),
+        tx(h('p', { class: 'toy-note', text: t(strings, 'toy-train-note') }), 'toy-train-note'),
         this.plotHost));
     this.plot = new LinePlot(this.plotHost, {
       series: [{ id: 'loss', label: t(strings, 'toy-loss-series') }], xLabel: t(strings, 'toy-loss-x'), yLabel: t(strings, 'toy-loss-y'),
@@ -280,13 +286,36 @@ class ToyPage {
     this.host.replaceChildren(this.root);
 
     this.listeners.push(onResize(this.root, (w) => this._setMode(w >= WIDE_AT ? 'wide' : 'narrow')));
-    this.listeners.push(onLangChange(() => this.render()));
+    this.listeners.push(onLangChange(() => {
+      // render() builds the Numbers panel again; a focused table there gets focus back at the same place
+      const focusable = () => [...this.numbersHost.querySelectorAll('[tabindex="0"], button, a[href], input, select')];
+      const at = this.numbersHost.contains(document.activeElement) ? focusable().indexOf(document.activeElement) : -1;
+      this.relabel();
+      this.render();
+      if (at >= 0) focusable()[at]?.focus({ preventScroll: true });
+    }));
     this._setMode(this.host.clientWidth >= WIDE_AT ? 'wide' : 'narrow');
 
     this.listeners.push(registerShortcut('ArrowRight', () => t(strings, 'toy-step'), () => { this.pause(); this.step(1); }));
     this.listeners.push(registerShortcut('ArrowLeft', () => t(strings, 'toy-back'), () => { this.pause(); this.step(-1); }));
     this.listeners.push(registerShortcut(' ', () => t(strings, 'toy-play'), () => this.togglePlay()));
     document.addEventListener('visibilitychange', this._vis = () => { if (document.hidden) this.pause(); });
+  }
+
+  /** A language change: the labels built once in _build() are written again in place, so settings, values and focus stay. */
+  relabel() {
+    for (const [el, key, attr] of this.texts) {
+      if (attr) el.setAttribute(attr, t(strings, key)); else el.textContent = t(strings, key);
+    }
+    this.exampleSeg.setLabel(t(strings, 'toy-example'));
+    this.exampleSeg.setOptions(EXAMPLES.map((e) => ({ value: e.id, label: t(strings, `toy-example-${e.id}`) })));
+    this.speedSl.setLabel(t(strings, 'toy-speed'));
+    this.speedSl.set(this.speedSl.get(), { silent: true }); // writes the value again with this language's format
+    this.lr.setLabel(t(strings, 'toy-lr'));
+    this.rope.setLabel(t(strings, 'toy-rope'));
+    this.plot.setLabels({ xLabel: t(strings, 'toy-loss-x'), yLabel: t(strings, 'toy-loss-y'), ariaLabel: t(strings, 'toy-loss-plot'), series: { loss: t(strings, 'toy-loss-series') } });
+    this._updatePlayButton();
+    this.stepList.relabel();
   }
 
   // The graph view needs a tape, so it is created after the first training step has been run.
@@ -390,7 +419,7 @@ class ToyPage {
     this._renderStatus(trace, step);
     this.backBtn.disabled = this.cur < 0 && this.ti === 0;
     fillValues(document.querySelector('#site-content article') || document, { 'toy-params': this.trainer.model.paramCount() });
-    this.trainStatus.textContent = this.trainNote;
+    this.trainStatus.textContent = this.trainDone ? t(strings, 'toy-train-done', this.trainDone) : '';
   }
 
   _renderSentence(trace, step) {

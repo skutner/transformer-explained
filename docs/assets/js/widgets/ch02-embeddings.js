@@ -5,7 +5,8 @@ import { h } from '../ui/util.js';
 import { t, onLangChange } from '../ui/i18n.js';
 import { fillValues } from '../ui/values.js';
 import S from '../i18n/ch02.js';
-import { buildContext } from './ch02/context.js';
+import { buildContext, RUNNING } from './ch02/context.js';
+import { tokens } from '../model/inspect.js';
 import { mountLookup } from './ch02/lookup.js';
 import { mountMap } from './ch02/map.js';
 import { mountSimilarity } from './ch02/similarity.js';
@@ -59,8 +60,10 @@ window.__check = {
     const problems = [];
     const ok = (cond, msg) => { if (!cond) problems.push(msg); };
     // the lookup: the toy product equals reading the row
-    ok(hosts.lookup.querySelectorAll('.ch02-strip').length === ctx.values['ch02-n-tokens'], 'lookup shows one strip per token');
-    ok(/yes/.test(hosts.lookup.querySelector('.ch02-toy .widget-caption')?.textContent || ''), 'one-hot times the toy table equals the row');
+    // the sentence the widget shows (the Romanian one on a Romanian page)
+    const shownIds = tokens(ctx.tok, RUNNING[handles.lookup.state.sentence]).ids.length;
+    ok(hosts.lookup.querySelectorAll('.ch02-strip').length === shownIds, 'lookup shows one strip per token');
+    ok(hosts.lookup.querySelector('.ch02-toy .widget-caption')?.textContent === tr('ch02-oh-same', { id: handles.lookup.state.toyId, same: tr('ch02-oh-yes') }), 'one-hot times the toy table equals the row');
     // the map: choosing a word updates the neighbour list
     const dog = ctx.tok.encode(' dog')[0];
     handles.map.select(dog);

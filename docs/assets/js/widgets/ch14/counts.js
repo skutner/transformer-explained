@@ -14,6 +14,7 @@
 // Norms, RoPE, softmax and additions are not matrix products and are not counted.
 
 import { fmtInt, fmtFixed } from '../../ui/util.js';
+import { needsDe } from '../../ui/words.js';
 
 /** Numbers kept by the cache for one token. */
 export const kvPerToken = ({ L, kv, dh }) => 2 * L * kv * dh;
@@ -77,12 +78,15 @@ export function closedForm(s, N) {
  * `bytesWord` is the word for the unit "bytes" in the page language (KB, MB and so on are symbols); the caller passes
  * it, and builds the text again when the language changes.
  */
-export function bytesText(n, bytesWord = 'bytes') {
+export function bytesText(n, bytesWord = 'bytes', lang) {
   const units = [bytesWord, 'KB', 'MB', 'GB', 'TB', 'PB'];
   let v = n, i = 0;
   while (v >= 1000 && i < units.length - 1) { v /= 1000; i++; }
   const digits = i === 0 ? (Number.isInteger(v) ? 0 : 1) : v >= 100 ? 0 : v >= 10 ? 1 : 2;
-  return `${fmtFixed(v, digits)} ${units[i]}`;
+  const num = fmtFixed(v, digits);
+  // Romanian: "64 de octeți", "512 octeți" (the page language; Node tests run in English)
+  const ro = (lang ?? globalThis.document?.documentElement?.lang) === 'ro';
+  return `${num}${i === 0 && ro && needsDe(num) ? ' de' : ''} ${units[i]}`;
 }
 
 export const int = fmtInt;

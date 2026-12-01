@@ -31,7 +31,8 @@ const SCALE = {
   thousand: { en: ['thousand', 'thousand'], ro: ['mie', 'mii'] },
   million: { en: ['million', 'million'], ro: ['milion', 'milioane'] },
   billion: { en: ['billion', 'billion'], ro: ['miliard', 'miliarde'] },
-  trillion: { en: ['trillion', 'trillion'], ro: ['trilion', 'trilioane'] },
+  // Romanian counts in the long scale: a trilion is 10^18, so the English trillion (10^12) is „mii de miliarde”.
+  trillion: { en: ['trillion', 'trillion'], ro: ['mie de miliarde', 'mii de miliarde'] },
 };
 
 /**

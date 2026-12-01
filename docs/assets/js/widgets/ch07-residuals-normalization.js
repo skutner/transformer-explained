@@ -193,7 +193,7 @@ window.__check = {
       const o2 = nm.outputs();
       ok(maxDiff(o2.ln, o1.ln) < 1e-3, 'LayerNorm should not change when every number is shifted');
       ok(maxDiff(o2.rms, o1.rms) > 0.02, 'RMSNorm should change when every number is shifted');
-      ok(nm.compareText().includes(`${maxDiff(o2.ln, o1.ln).toFixed(2)} and`) && nm.compareText().includes(`${maxDiff(o2.rms, o1.rms).toFixed(2)}.`), 'the last line compares with the state before the press');
+      ok(nm.compareText() === tr('ch07-nm-compare', { ln: maxDiff(o2.ln, o1.ln).toFixed(2), rms: maxDiff(o2.rms, o1.rms).toFixed(2) }), 'the last line compares with the state before the press'); // in the page's language
       let presses = 0;
       for (;;) {
         const x0 = nm.state.x.slice(), o3 = nm.outputs();

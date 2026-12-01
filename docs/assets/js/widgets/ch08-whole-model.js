@@ -292,7 +292,7 @@ window.__check = {
     const hrefs = Array.from(hosts.compare.querySelectorAll('tbody th a')).map((a) => a.dataset.chapter || a.getAttribute('href'));
     ok(hrefs.length === ROWS.length && hrefs.every((u) => /^(ch0[1-7]|#counting)$/.test(u)), `the row links are wrong: ${hrefs.join(' ')}`);
     ok(Array.from(hosts.compare.querySelectorAll('tbody th a[data-chapter]')).every((a) => a.hasAttribute('href') && /chapters\/\d\d-[a-z-]+\.html$/.test(new URL(a.href).pathname)), 'a ready chapter link has no href');
-    ok(document.querySelectorAll('article :is([data-i18n], .widget) a[href$=".html"]:not([data-chapter])').length === 0, 'a hard-coded link to another page is left in the chapter');
+    ok([...document.querySelectorAll('article :is([data-i18n], .widget) a[href]:not([data-chapter])')].filter((a) => { const u = new URL(a.href); return u.origin === location.origin && u.pathname !== location.pathname && /\.html$/.test(u.pathname); }).length === 0, 'a hard-coded link to another page is left in the chapter');
 
     // 5. the prose has all its numbers
     const missing = Array.from(document.querySelectorAll('span[data-value].missing')).map((n) => n.dataset.value);

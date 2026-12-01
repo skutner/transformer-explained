@@ -71,6 +71,13 @@ export function applyLanguage(root = document) {
     const langOf = (el) => (el.getAttribute('lang') || 'en').toLowerCase();
     const chosen = els.find((el) => langOf(el) === current) || els.find((el) => langOf(el) === 'en') || els[0];
     for (const el of els) el.hidden = el !== chosen;
+    // An id (an anchor such as #counting) belongs to the twin that is shown, so a link never lands on a hidden block.
+    // Only an id written in the page moves; ids that page.js generates for headings (data-gen-id) stay with their twin.
+    const idEl = els.find((el) => el.dataset.i18nId || (el.id && !('genId' in el.dataset)));
+    if (idEl) {
+      const id = idEl.dataset.i18nId || idEl.id;
+      for (const el of els) { el.dataset.i18nId = id; if (el === chosen) el.id = id; else el.removeAttribute('id'); }
+    }
     // <details> uses its first <summary> child, so the visible language's summary must come first.
     if (chosen.tagName === 'SUMMARY' && chosen.parentElement?.firstElementChild !== chosen) chosen.parentElement.prepend(chosen);
   }

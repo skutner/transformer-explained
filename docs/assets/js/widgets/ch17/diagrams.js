@@ -104,7 +104,9 @@ function dpoDiagram(width) {
   const gap = 34;
   const half = Math.floor((w - 12) / 2);
   const y1 = 4, y2 = y1 + boxH + gap, y3 = y2 + boxH + gap;
-  const H = y3 + boxH + 40;
+  // the footer gets one line per sentence: a phone is too narrow for both on one line
+  const foot = tr('ch17-dpo-none').split(/(?<=\.)\s+/);
+  const H = y3 + boxH + 22 + foot.length * 18;
   const root = svg(width, H, { label: tr('ch17-dpo-label'), desc: tr('ch17-dpo-desc') });
   root.append(
     box(x0, y1, w, boxH, { kind: 'token', text: tr('ch17-dpo-a'), sub: tr('ch17-dpo-a-sub') }),
@@ -118,7 +120,7 @@ function dpoDiagram(width) {
     // the update: the loss is used to change the policy (the reference stays frozen)
     arrow(x0 + half * 0.75, y3, x0 + half * 0.75, y2 + boxH, { kind: 'backward' }),
     label(x0 + half * 0.75 + 8, y2 + boxH + gap / 2, tr('ch17-dpo-update'), { anchor: 'start', size: 12, weight: 500, cls: 'dtext-sub' }),
-    label(width / 2, H - 14, tr('ch17-dpo-none'), { size: 13, weight: 600 }));
+    ...foot.map((line, i) => label(width / 2, y3 + boxH + 28 + i * 18, line, { size: 13, weight: 600 })));
   return root;
 }
 

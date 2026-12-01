@@ -27,12 +27,13 @@ export class StepsList {
     this.steps = steps;
     this.el.replaceChildren();
     this.rows = [];
+    this.groups = []; // { phase, n, name, count }: the headings, written again in place by relabel()
     for (const phase of GROUPS) {
       const inGroup = steps.filter((s) => s.phase === phase);
       if (!inGroup.length) continue;
-      this.el.append(h('div', { class: ['toy-step-group', `is-${phase}`], role: 'presentation' },
-        h('span', { class: 'toy-step-group-name', text: t(strings, `toy-group-${phase}`) }),
-        h('span', { class: 'toy-step-group-count', text: t(strings, 'toy-group-count', { n: inGroup.length }) })));
+      const group = { phase, n: inGroup.length, name: h('span', { class: 'toy-step-group-name' }), count: h('span', { class: 'toy-step-group-count' }) };
+      this.groups.push(group);
+      this.el.append(h('div', { class: ['toy-step-group', `is-${phase}`], role: 'presentation' }, group.name, group.count));
       for (const s of inGroup) {
         const { name, sub } = labelOf(s);
         const row = h('button', {
@@ -43,8 +44,18 @@ export class StepsList {
         this.rows[s.number] = row;
       }
     }
+    this.relabel();
     this.setCurrent(Math.min(this.cur, steps.length - 1), { scroll: false });
     if (hadFocus) this._tabStop()?.focus({ preventScroll: true });
+  }
+
+  /** The list's own words in the current language, in place: the rows (and so focus and scroll) stay as they are. */
+  relabel() {
+    this.el.setAttribute('aria-label', t(strings, 'toy-steps-label'));
+    for (const g of this.groups || []) {
+      g.name.textContent = t(strings, `toy-group-${g.phase}`);
+      g.count.textContent = t(strings, 'toy-group-count', { n: g.n });
+    }
   }
 
   _tabStop() {

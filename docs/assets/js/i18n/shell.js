@@ -9,7 +9,7 @@ export default {
   'shell-search-label': { en: 'Find a chapter', ro: 'Caută un capitol' },
   'shell-search-placeholder': { en: 'Find a chapter ( / )', ro: 'Caută un capitol ( / )' },
   'shell-search-empty': { en: 'No chapter matches.', ro: 'Niciun capitol nu se potrivește.' },
-  'shell-progress': { en: '{n} of {total} chapters visited', ro: '{n} din {total} capitole vizitate' },
+  'shell-progress': { en: '{n} of {total} chapters visited', ro: 'Capitole vizitate: {n} din {total}' },
   'shell-visited': { en: 'visited', ro: 'vizitat' },
   'shell-soon': { en: 'coming soon', ro: 'în curând' },
   'shell-home': { en: 'Home', ro: 'Acasă' },
@@ -30,6 +30,6 @@ export default {
   'shell-sc-escape': { en: 'Close a panel or the menu', ro: 'Închide un panou sau meniul' },
   'shell-sc-group-site': { en: 'Site', ro: 'Site' },
   'shell-sc-group-widget': { en: 'This page', ro: 'Această pagină' },
-  'shell-scroll-hint': { en: 'Scroll sideways to see more', ro: 'Derulează în lateral pentru mai mult' },
+  'shell-scroll-hint': { en: 'Scroll sideways to see more', ro: 'Derulează în lateral ca să vezi mai mult' },
   'shell-math-label': { en: 'Math details', ro: 'Detalii matematice' },
 };

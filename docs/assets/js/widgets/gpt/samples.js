@@ -2,9 +2,9 @@
 
 import { h, fmtInt } from '../../ui/util.js';
 import { slider, segmented, button } from '../../ui/controls.js';
-import { t } from '../../ui/i18n.js';
+import { t, applyLangToLinks } from '../../ui/i18n.js';
 import strings from '../../i18n/gpt.js';
-import { textField, note } from './ui.js';
+import { textField, note, setButtonLabel } from './ui.js';
 
 const KEEP = 3; // samples kept on screen
 const EVERY = [0, 100, 200, 500];
@@ -16,8 +16,11 @@ export class SamplesPanel {
    */
   constructor(host, { generate, onEvery, chapter }) {
     this.generate = generate;
+    this.chapter = chapter;
     this.items = [];
     this.vocab = 0;
+    this.goKey = 'gpt-s-gen-go'; // "Generate", then "Generate again" once there is a text
+    this.lastGen = null; // the last answer of Generate, for its note
 
     // while training
     this.every = segmented({
@@ -49,18 +52,24 @@ export class SamplesPanel {
     this.out = h('pre', { class: 'gpt-gen-out', 'aria-live': 'polite', 'aria-label': t(strings, 'gpt-s-gen-out') });
     this.outNote = h('p', { class: 'gpt-note', 'aria-live': 'polite' });
     this.more = h('p', { class: 'gpt-note' });
+    this.samplesTitle = h('h4', { class: 'gpt-sub-title', text: t(strings, 'gpt-s-samples-title') });
+    this.genTitle = h('h4', { class: 'gpt-sub-title', text: t(strings, 'gpt-s-gen-title') });
+    this.help = {
+      temperature: note(t(strings, 'gpt-s-gen-help-temperature')),
+      topk: note(t(strings, 'gpt-s-gen-help-topk')),
+      topp: note(t(strings, 'gpt-s-gen-help-topp')),
+    };
 
     host.append(
+      h('div', { class: 'gpt-sub' }, this.samplesTitle, this.every.el, this.list, this.empty),
       h('div', { class: 'gpt-sub' },
-        h('h4', { class: 'gpt-sub-title', text: t(strings, 'gpt-s-samples-title') }), this.every.el, this.list, this.empty),
-      h('div', { class: 'gpt-sub' },
-        h('h4', { class: 'gpt-sub-title', text: t(strings, 'gpt-s-gen-title') }),
+        this.genTitle,
         this.prompt.el,
         h('div', { class: 'gpt-sliders' },
           this.length.el,
-          h('div', {}, this.temperature.el, note(t(strings, 'gpt-s-gen-help-temperature'))),
-          h('div', {}, this.topK.el, note(t(strings, 'gpt-s-gen-help-topk'))),
-          h('div', {}, this.topP.el, note(t(strings, 'gpt-s-gen-help-topp')))),
+          h('div', {}, this.temperature.el, this.help.temperature),
+          h('div', {}, this.topK.el, this.help.topk),
+          h('div', {}, this.topP.el, this.help.topp)),
         h('div', { class: 'gpt-row' }, this.go),
         this.out, this.outNote, this.more));
     this.more.append(chapter());
@@ -80,9 +89,52 @@ export class SamplesPanel {
   }
 
   clear() {
+    this.lastGen = null;
     this.out.textContent = t(strings, 'gpt-s-gen-empty');
     this.out.classList.add('is-empty');
     this.outNote.textContent = '';
+  }
+
+  /** Language change: labels, options, notes, the samples' headers and the chapter link, in place. Samples, the prompt, the slider values and the generated text stay. */
+  relabel() {
+    this.every.setLabel(t(strings, 'gpt-s-samples-every'));
+    this.every.setOptions(EVERY.map((n) => ({ value: n, label: t(strings, `gpt-s-every-${n}`) })));
+    this.samplesTitle.textContent = t(strings, 'gpt-s-samples-title');
+    this.empty.textContent = t(strings, 'gpt-s-samples-empty');
+    this.items.forEach((it, i) => {
+      const head = this.list.children[i]?.querySelector('.gpt-sample-head');
+      if (!head) return;
+      head.querySelector('strong').textContent = this._stepText(it);
+      head.querySelector('.gpt-sample-prompt').textContent = this._promptText(it);
+    });
+    this.genTitle.textContent = t(strings, 'gpt-s-gen-title');
+    this.prompt.setLabel(t(strings, 'gpt-s-gen-prompt'));
+    this.length.setLabel(t(strings, 'gpt-s-gen-length'));
+    this.temperature.setLabel(t(strings, 'gpt-s-gen-temperature'));
+    this.topK.setLabel(t(strings, 'gpt-s-gen-topk'));
+    this.topP.setLabel(t(strings, 'gpt-s-gen-topp'));
+    for (const s of [this.length, this.topK, this.topP]) s.set(s.get(), { silent: true }); // their value text has words ("off", "characters")
+    this.help.temperature.textContent = t(strings, 'gpt-s-gen-help-temperature');
+    this.help.topk.textContent = t(strings, 'gpt-s-gen-help-topk');
+    this.help.topp.textContent = t(strings, 'gpt-s-gen-help-topp');
+    setButtonLabel(this.go, t(strings, this.goKey));
+    this.out.setAttribute('aria-label', t(strings, 'gpt-s-gen-out'));
+    if (this.out.classList.contains('is-empty')) this.out.textContent = t(strings, 'gpt-s-gen-empty');
+    this._outNote();
+    // the chapter link is built again; if it had the focus, the new one gets it
+    const focused = this.more.contains(document.activeElement);
+    this.more.replaceChildren(this.chapter());
+    applyLangToLinks(this.more); // the new link keeps ?lang=ro like every other internal link
+    if (focused) this.more.querySelector('a, span')?.focus?.({ preventScroll: true });
+  }
+
+  _stepText(it) { return t(strings, 'gpt-s-sample-step', { step: fmtInt(it.step) }); }
+
+  _promptText(it) { return it.seeded || !it.prompt ? t(strings, 'gpt-s-sample-prompt-none') : t(strings, 'gpt-s-sample-prompt', { prompt: it.prompt }); }
+
+  _outNote() {
+    const r = this.lastGen;
+    this.outNote.textContent = !r ? '' : r.skipped ? t(strings, 'gpt-s-gen-skipped', { n: r.skipped }) : r.seeded ? t(strings, 'gpt-s-gen-seeded') : '';
   }
 
   /** A sample the worker made during training. */
@@ -92,8 +144,8 @@ export class SamplesPanel {
     this.empty.hidden = true;
     this.list.replaceChildren(...this.items.map((it, i) => h('article', { class: ['gpt-sample', i === 0 && 'is-new'] },
       h('header', { class: 'gpt-sample-head' },
-        h('strong', { text: t(strings, 'gpt-s-sample-step', { step: fmtInt(it.step) }) }),
-        h('span', { class: 'gpt-sample-prompt', text: it.seeded || !it.prompt ? t(strings, 'gpt-s-sample-prompt-none') : t(strings, 'gpt-s-sample-prompt', { prompt: it.prompt }) })),
+        h('strong', { text: this._stepText(it) }),
+        h('span', { class: 'gpt-sample-prompt', text: this._promptText(it) })),
       h('pre', { class: 'gpt-text' }, h('span', { class: 'gpt-text-prompt', text: it.prompt }), it.text))));
   }
 
@@ -117,8 +169,10 @@ export class SamplesPanel {
     }
     this.out.classList.remove('is-empty');
     this.out.replaceChildren(h('span', { class: 'gpt-text-prompt', text: r.prompt }), r.text);
-    this.outNote.textContent = r.skipped ? t(strings, 'gpt-s-gen-skipped', { n: r.skipped }) : r.seeded ? t(strings, 'gpt-s-gen-seeded') : '';
-    this.go.querySelector('span').textContent = t(strings, 'gpt-s-gen-again');
+    this.lastGen = { skipped: r.skipped, seeded: r.seeded };
+    this._outNote();
+    this.goKey = 'gpt-s-gen-again';
+    setButtonLabel(this.go, t(strings, this.goKey));
     return r;
   }
 }

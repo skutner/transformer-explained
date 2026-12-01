@@ -7,7 +7,7 @@ import { t } from '../../ui/i18n.js';
 import strings from '../../i18n/gpt.js';
 import { SIZE_PRESETS, SIZE_ORDER } from '../../worker/presets.js';
 import { minTextLength, HELD_OUT_SUMS } from '../../worker/train-core.js';
-import { textField, note } from './ui.js';
+import { textField, note, setButtonLabel } from './ui.js';
 
 export const SOURCE_IDS = ['sentences', 'additions', 'shakespeare', 'creanga', 'custom'];
 export const ARCH_IDS = ['original2017', 'gpt2', 'modern'];
@@ -60,6 +60,7 @@ export class SettingsPanel {
     this.sizeNote = note('');
     this.speedBtn = button({ label: t(strings, 'gpt-s-speed-button'), onClick: () => onSpeedTest() });
     this.speedNote = h('p', { class: 'gpt-note gpt-suggest', role: 'status', 'aria-live': 'polite', text: t(strings, 'gpt-s-speed-none') });
+    this.speedState = {}; // what the speed note says (none, running or a result), so that relabel() can say it again
 
     this.lr = slider({
       label: t(strings, 'gpt-s-lr'), min: 0, max: LR_STEPS.length - 1, step: 1, value: nearestLrIndex(SIZE_PRESETS.small.lr),
@@ -74,15 +75,19 @@ export class SettingsPanel {
     });
     this.seed.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.seed.input.dispatchEvent(new Event('change')); });
 
+    this.lrNote = note(t(strings, 'gpt-s-lr-note'));
+    this.seedNote = note(t(strings, 'gpt-s-seed-note'));
+    this.changingNote = note(t(strings, 'gpt-s-changing'), 'gpt-changing');
     this.summary = h('summary', { class: 'gpt-settings-sum' });
+    this.summaryCfg = null;
     this.details = h('details', { class: 'gpt-settings' }, this.summary,
       h('div', { class: 'gpt-settings-body' },
         this.source.el, this.sourceNote, this.customBox,
         this.arch.el, this.archNote,
         this.size.el, this.sizeNote, h('div', { class: 'gpt-row' }, this.speedBtn), this.speedNote,
-        this.lr.el, note(t(strings, 'gpt-s-lr-note')),
-        this.seed.el, note(t(strings, 'gpt-s-seed-note')),
-        note(t(strings, 'gpt-s-changing'), 'gpt-changing')));
+        this.lr.el, this.lrNote,
+        this.seed.el, this.seedNote,
+        this.changingNote));
     host.append(this.details);
     this._notes();
   }
@@ -99,9 +104,40 @@ export class SettingsPanel {
     this.seed.input.value = String(cfg.seed);
     this.customBox.hidden = cfg.source !== 'custom' && this.source.get() !== 'custom';
     this._notes();
+    this.summaryCfg = { source: cfg.source, arch: cfg.arch, size: cfg.size };
+    this._summary();
+  }
+
+  _summary() {
+    const c = this.summaryCfg;
+    if (!c) return;
     this.summary.textContent = t(strings, 'gpt-s-settings-sum', {
-      source: t(strings, `gpt-s-src-${cfg.source}`), arch: t(strings, `gpt-s-arch-${cfg.arch}`), size: t(strings, `gpt-s-size-${cfg.size}`),
+      source: t(strings, `gpt-s-src-${c.source}`), arch: t(strings, `gpt-s-arch-${c.arch}`), size: t(strings, `gpt-s-size-${c.size}`),
     });
+  }
+
+  /** Language change: every label, option, note and the summary, in place. Choices, the text in the box and the open or closed <details> stay. */
+  relabel() {
+    this.source.setLabel(t(strings, 'gpt-s-text'));
+    this.source.setOptions(SOURCE_IDS.map((id) => ({ value: id, label: t(strings, `gpt-s-src-${id}`) })));
+    this.customInput.placeholder = t(strings, 'gpt-s-custom-placeholder');
+    this.customLabel.textContent = t(strings, 'gpt-s-custom-label');
+    setButtonLabel(this.customUse, t(strings, 'gpt-s-custom-use'));
+    setButtonLabel(this.customClear, t(strings, 'gpt-s-custom-clear'));
+    if (this.customCount.textContent) this.updateCount();
+    this.arch.setLabel(t(strings, 'gpt-s-arch'));
+    this.arch.setOptions(ARCH_IDS.map((id) => ({ value: id, label: t(strings, `gpt-s-arch-${id}`) })));
+    this.size.setLabel(t(strings, 'gpt-s-size'));
+    this.size.setOptions(SIZE_ORDER.map((id) => ({ value: id, label: t(strings, `gpt-s-size-${id}`) })));
+    setButtonLabel(this.speedBtn, t(strings, 'gpt-s-speed-button'));
+    this.setSpeed(this.speedState);
+    this.lr.setLabel(t(strings, 'gpt-s-lr'));
+    this.seed.setLabel(t(strings, 'gpt-s-seed'));
+    this.lrNote.textContent = t(strings, 'gpt-s-lr-note');
+    this.seedNote.textContent = t(strings, 'gpt-s-seed-note');
+    this.changingNote.textContent = t(strings, 'gpt-s-changing');
+    this._notes();
+    this._summary();
   }
 
   _source(v) {
@@ -139,6 +175,7 @@ export class SettingsPanel {
   }
 
   setSpeed({ running = false, result = null } = {}) {
+    this.speedState = { running, result };
     if (running) this.speedNote.textContent = t(strings, 'gpt-s-speed-running');
     else if (result) {
       const f = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1));

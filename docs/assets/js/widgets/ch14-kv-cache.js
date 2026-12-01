@@ -194,10 +194,10 @@ window.__check = {
       ok(cell('passes', 'cache') === int(tokenPasses(step, true)) && cell('passes', 'nocache') === int(tokenPasses(step, false)), `step ${step}: token passes in the table`);
       ok(cell('total', 'cache') === int(cumulativeWork(s, step, true).total) && cell('total', 'nocache') === int(cumulativeWork(s, step, false).total), `step ${step}: multiply-adds in the table equal the formula`);
       for (const g of GROUPS) ok(cell(`g-${g}`, 'cache') === int(cumulativeWork(s, step, true)[g]) && cell(`g-${g}`, 'nocache') === int(cumulativeWork(s, step, false)[g]), `step ${step}: ${g} row of the table`);
-      ok(host_text_has(hosts.cache, '.c14-logits', 'logits'), `step ${step}: the logits line is shown`);
+      ok(host_text_has(hosts.cache, '.c14-logits', lead('ch14-an-logits')), `step ${step}: the logits line is shown`);
     }
     ok(cellKind(true, 0, 3) === 'kept' && cellKind(false, 0, 3) === 'again' && cellKind(true, 2, 3) === 'new' && cellKind(true, 3, 3) === 'future', 'cell kinds');
-    ok(hosts.cache.querySelector('.c14-checked')?.textContent.includes('formulas'), 'the page says that the formulas agree');
+    ok(hosts.cache.querySelector('.c14-checked')?.textContent.includes(lead('ch14-an-formulas-ok')), 'the page says that the formulas agree');
     // a long text is cut at the window; an empty text breaks nothing; the default comes back
     anim.setText('The cat sat on the mat. '.repeat(10));
     ok(anim.trace.ids.length === cfg.contextLength && anim.trace.cut > 0, 'a long text is cut at the window');
@@ -233,5 +233,10 @@ window.__check = {
 };
 
 function host_text_has(host, sel, word) {
-  return (host.querySelector(sel)?.textContent ?? '').toLowerCase().includes(word);
+  return (host.querySelector(sel)?.textContent ?? '').toLowerCase().includes(word.toLowerCase());
+}
+
+// The start of a string in the page's language, up to its first {placeholder}: what a check looks for.
+function lead(key) {
+  return tr(key).split('{')[0].trim().slice(0, 40);
 }
