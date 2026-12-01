@@ -373,7 +373,7 @@ The build stays within these limits:
 - [x] M3 ch9–12, tiny GPT playground live and checked at all sizes (`a496327` and `a9e2fb2`)
 - [x] M4 ch13–15 live and checked at all sizes (`7fca6ad` and `a9e2fb2`)
 - [x] M5 ch16–17 live and checked at all sizes (`a9e2fb2`, live 360/360 rows, 1 Dec 2026)
-- [ ] M6 code review, fact-check, screenshot review (phone, tablet, desktop), fixes, README; full English site checked live
+- [x] M6 code review, fact-check, screenshot review (phone, tablet, desktop), fixes, README; full English site checked live (`92e0e63`: live 380/380 rows in Chrome and 40/40 in WebKit, 1 Dec 2026)
 - [ ] M7 Romanian complete, parity 0, both languages checked live at all sizes
 
 ## 16. Progress log

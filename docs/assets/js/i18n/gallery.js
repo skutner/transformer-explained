@@ -36,7 +36,7 @@ export default {
   'gal-scroll-title': { en: 'A wide matrix inside a scroll box', ro: 'O matrice lată într-o casetă derulabilă' },
   'gal-scroll-cap': { en: 'The page never scrolls sideways; wide content scrolls inside its own box.', ro: 'Pagina nu se derulează niciodată lateral; conținutul lat se derulează în propria casetă.' },
   'gal-diagram-title': { en: 'One transformer block, with every semantic color', ro: 'Un bloc de transformer, cu toate culorile semantice' },
-  'gal-diagram-label': { en: 'Diagram of one transformer block: tokens, embedding, normalization, attention with query, key and value, a residual stream, an MLP and the backward gradient', ro: 'Diagrama unui bloc de transformer: tokeni, embedding, normalizare, atenție cu query, key și value, flux rezidual, MLP și gradientul înapoi' },
+  'gal-diagram-label': { en: 'Diagram of one transformer block: tokens, embedding, normalization, attention with query, key and value, a residual stream, an MLP and the backward gradient', ro: 'Diagrama unui bloc de transformer: tokenuri, embedding, normalizare, atenție cu query, key și value, flux rezidual, MLP și gradientul înapoi' },
   'gal-d-tokens': { en: 'Tokens', ro: 'Tokeni' },
   'gal-d-embed': { en: 'Embedding', ro: 'Embedding' },
   'gal-d-norm': { en: 'Norm', ro: 'Norm' },

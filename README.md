@@ -6,7 +6,7 @@ A website that explains, in simple terms, how the transformer inside a modern la
 
 ## What's on the site
 
-- **Seventeen chapters** in five parts: from text to numbers (tokenization, embeddings), the forward pass (attention, multi-head and grouped-query attention, position, the MLP block, residuals and normalization, the whole model), learning (loss, the backward pass, the optimizer, the training loop), using a model (sampling, the KV cache, making it faster and smaller) and beyond (training at scale, chat models). Each chapter has a plain-language story first, then diagrams and widgets to play with, then fold-out "Math details" boxes with the exact equations and worked examples, and its sources.
+- **Seventeen chapters** in six parts: from text to numbers (tokenization, embeddings), the forward pass (attention, multi-head and grouped-query attention, position, the MLP block, residuals and normalization, the whole model), learning (loss, the backward pass, the optimizer, the training loop), generating text (sampling, the KV cache, faster and smaller), training at scale, and after pretraining (making a chat model). Each chapter has a plain-language story first, then diagrams and widgets to play with, then fold-out "Math details" boxes with the exact equations and worked examples, and its sources.
 - **A step-through toy model** where every number is visible, with the architecture and the computation graph side by side.
 - **A tiny GPT** that trains in your browser on Shakespeare, Romanian prose or a made-up text, with live loss curves, attention maps and samples.
 - **A small demo model** (164 thousand parameters, trained on short English and Romanian sentences) that the chapters inspect: its tokens, embeddings, attention heads and predictions.

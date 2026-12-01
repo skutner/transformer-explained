@@ -152,6 +152,11 @@ Widget mount: chapter widget modules find their `.widget[data-widget="…"]` ele
 - **Examples:** an example about the demo model's English text stays in English (the model learned English and Romanian sentences); where a widget offers a Romanian example, the Romanian prose uses it.
 - **Citations:** authors, titles and venues stay as they are; "Published in X (2024)" becomes "Publicat în X (2024)"; "et al." stays.
 - **English loanwords** take the hyphen before Romanian endings when the English spelling is kept: embedding-ul, embedding-uri. "token" is adapted: tokenul, tokenuri.
+- **Counts (de):** in HTML write `<span data-value="ch01-n-chars" data-de></span> caractere` (the attribute, never a hand-written "de"): `ui/values.js` adds " de" when the number needs it (20 or more, ending in 00 or 20–99). In JS strings word a count so that any number is grammatical: a label before the number ("Tokenuri: {n}", "operații: {n}") or "alte {n}", "cele {k} mai mari".
+- **Names:** chapter and page names exactly as in `chapters.js` (Capitolul 3 is „Atenția”, the playgrounds are „Modelul-jucărie, pas cu pas” and „GPT în miniatură”). Cross-references read "Capitolul 9", "Capitolele 3, 4 și 5".
+- **Pattern files (the pilot, 1 Dec 2026):** docs/index.html, docs/chapters/01-tokenization.html and docs/assets/js/i18n/home.js, ch01.js, graph-view.js. Further choices made there: widget → widget-ul, widget-uri; id → id-ul, id-uri ("Id" as a column header); engine → motor de calcul; UI verbs as imperatives (Resetează, Pornește, Pauză, Îmbină, Pas); button names quoted in prose with „…”. The running example is translated in brackets at its first use on a page: „The cat sat on the mat.” („Pisica stă pe covor.”); free word examples that the model does not compute may become Romanian.
+- **Hyphens:** type an ordinary hyphen; a final pass turns the hyphens of loanword endings and short clitics (id‑uri, MLP‑ul, i‑a, într‑o) into non-breaking hyphens.
+- **Check:** `node tools/i18n-structure.mjs docs <your files>` must report 0 errors (same tags, attributes, data-value keys, TeX, code, links, digits and narrow spaces in each pair; no cedilla letters; „ and ” balanced), and `node tools/i18n-parity.mjs` 0 missing for your files.
 - **Glossary** (use these, and introduce the English term once in brackets where readers will meet it elsewhere):
 
 | English | Română |

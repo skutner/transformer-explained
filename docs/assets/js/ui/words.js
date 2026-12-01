@@ -16,6 +16,17 @@ export function joinList(items, word = 'and', lang = 'en') {
   return `${list.slice(0, -1).join(', ')} ${w} ${list[list.length - 1]}`;
 }
 
+/**
+ * Romanian puts "de" between a count and its noun when the whole number ends in 00 or 20 to 99 ("23 de caractere",
+ * "100 de tokenuri", but "19 caractere", "101 caractere", "1.5 milioane"). needsDe("1\u202F232") -> true.
+ */
+export function needsDe(value) {
+  const plain = String(value).replace(/[\s\u00A0\u202F\u2009]/g, '');
+  if (!/^\d+$/.test(plain)) return false;
+  const n = Number(plain);
+  return n >= 20 && (n % 100 === 0 || n % 100 >= 20);
+}
+
 const SCALE = {
   thousand: { en: ['thousand', 'thousand'], ro: ['mie', 'mii'] },
   million: { en: ['million', 'million'], ro: ['milion', 'milioane'] },
@@ -33,10 +44,7 @@ export function bigNumber(n, unit, lang = 'en') {
   if (!words) throw new Error(`bigNumber: unknown unit ${unit}`);
   const s = String(n);
   if (lang !== 'ro') return `${s} ${words.en[0]}`;
-  const plain = s.replace(/[\s\u202F]/g, '');
-  if (plain === '1') return `1 ${words.ro[0]}`;
-  const whole = /^\d+$/.test(plain) ? Number(plain) : null;
-  const de = whole !== null && whole >= 20 && (whole % 100 === 0 || whole % 100 >= 20);
-  return `${s} ${de ? 'de ' : ''}${words.ro[1]}`;
+  if (s.replace(/[\s\u202F]/g, '') === '1') return `1 ${words.ro[0]}`;
+  return `${s} ${needsDe(s) ? 'de ' : ''}${words.ro[1]}`;
 }
 

@@ -62,3 +62,10 @@ test('rounding and signs agree between the formatters', () => {
   assert.equal(formatNumber(-0.0004), '−4.00e−4');
   assert.equal(formatNumber(-0.04, 1), '0');
 });
+
+test('needsDe follows the Romanian rule for counts', async () => {
+  const { needsDe } = await import('../docs/assets/js/ui/words.js');
+  for (const [v, want] of [['1', false], ['19', false], ['20', true], ['23', true], ['100', true], ['101', false], ['119', false], ['120', true], [`1${NNBSP}232`, true], ['1.5', false], ['—', false], ['0', false]]) {
+    assert.equal(needsDe(v), want, v);
+  }
+});

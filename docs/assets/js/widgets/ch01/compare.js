@@ -4,7 +4,7 @@
 
 import { h, uid } from '../../ui/util.js';
 import { button } from '../../ui/controls.js';
-import { t, onLangChange } from '../../ui/i18n.js';
+import { t, getLang, onLangChange } from '../../ui/i18n.js';
 import strings from '../../i18n/ch01.js';
 import { hex, show } from './pairs.js';
 import { keepFocus, liveRegion } from './a11y.js';
@@ -74,7 +74,7 @@ export function mountCompare(host, lexiconPromise) {
     const nBytes = by.reduce((n, c) => n + c.bytes.length, 0);
     live.say(tr('ch01-c-live', { chars, bpe: bs.length, cs: cs.length, ws: ws.length, bytes: nBytes }));
     const lost = (items) => {
-      const missing = items.filter((c) => c.unk).map((c) => `“${show(c.shown)}”`);
+      const missing = items.filter((c) => c.unk).map((c) => (getLang() === 'ro' ? `„${show(c.shown)}”` : `“${show(c.shown)}”`));
       return missing.length ? h('p', { class: 'c1-note', text: tr('ch01-c-lost', { list: [...new Set(missing)].join(', ') }) }) : null;
     };
 

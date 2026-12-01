@@ -357,7 +357,8 @@ html select:not([multiple]):not([size]) {
 .math-details[open] > summary { border-bottom: 1px solid var(--border); }
 @media (hover: hover) { .math-details > summary:hover { background: color-mix(in srgb, var(--surface-2) 70%, var(--accent-tint)); } }
 .math-details > :not(summary) { margin: 0; padding: var(--space-4) var(--space-4) 0; }
-.math-details > :not(summary):last-child { padding-bottom: var(--space-4); }
+/* the last visible block (its twin in the other language may come after it, hidden) */
+.math-details > :not(summary, [hidden]):not(:has(~ :not(summary, [hidden]))) { padding-bottom: var(--space-4); }
 .math-details > :not(summary) > :last-child { margin-bottom: 0; }
 .math-details p { margin: 0 0 var(--flow); }
 

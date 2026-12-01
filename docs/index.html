@@ -24,22 +24,36 @@
   <main id="site-content">
     <article class="chapter home">
       <h1 data-i18n="home-title" lang="en">How a transformer works</h1>
+      <h1 data-i18n="home-title" lang="ro">Cum funcționează un transformer</h1>
 
       <div class="lead" data-i18n="home-lead" lang="en">
         <p>A language model does one simple thing: it reads some text and guesses the next piece. Everything else, from chat to code, is that one guess repeated.</p>
+      </div>
+      <div class="lead" data-i18n="home-lead" lang="ro">
+        <p>Un model de limbaj face un singur lucru simplu: citește un text și ghicește bucata următoare. Tot restul, de la chat la cod, este aceeași ghicire, repetată.</p>
       </div>
 
       <div data-i18n="home-intro" lang="en">
         <p>Take the sentence “The cat sat on the mat.” Hide the last word. A model sees “The cat sat on the” and gives every possible next piece a probability. “mat” gets a high one.</p>
         <p>This site opens that box, one step at a time. Each chapter has a short story, a picture you can play with, and a fold-out box for the exact math. The numbers you see come from real code running in your browser.</p>
       </div>
+      <div data-i18n="home-intro" lang="ro">
+        <p>Ia propoziția „The cat sat on the mat.” („Pisica stă pe covor.”). Ascunde ultimul cuvânt. Un model vede „The cat sat on the” și dă o probabilitate fiecărei bucăți care ar putea urma. „mat” primește una mare.</p>
+        <p>Site-ul acesta deschide cutia, pas cu pas. Fiecare capitol are o poveste scurtă, o imagine cu care te poți juca și o casetă care se deschide, cu matematica exactă. Numerele pe care le vezi vin din cod real, care rulează în browserul tău.</p>
+      </div>
 
       <h2 data-i18n="home-h-predict" lang="en">Predict the next token</h2>
+      <h2 data-i18n="home-h-predict" lang="ro">Prezice următorul token</h2>
 
       <div data-i18n="home-predict-1" lang="en">
         <p>You have met this idea before. When your phone suggests the next word as you type, it is guessing what comes next. A large language model (LLM) does the same thing, with far more skill. Then it goes one step further: it adds its guess to the text and guesses again. A whole answer is built this way, one small piece at a time.</p>
         <p>Those pieces are called <strong>tokens</strong>. A token is a short chunk of text: often a whole word, sometimes part of a word, sometimes just a space or a comma. Every token the model knows has a number, its <strong>id</strong>. The model does not work with letters. It works with a list of ids.</p>
         <p>The model’s answer is not one word. It is a <strong>probability</strong> for every token it knows: a number from 0% to 100% that says how likely that token is to come next. All the probabilities together add up to 100%.</p>
+      </div>
+      <div data-i18n="home-predict-1" lang="ro">
+        <p>Ai mai întâlnit ideea asta. Când telefonul îți sugerează următorul cuvânt în timp ce scrii, ghicește ce urmează. Un model mare de limbaj (LLM, de la „large language model”) face același lucru, mult mai priceput. Apoi merge un pas mai departe: își adaugă presupunerea la text și ghicește din nou. Un răspuns întreg se construiește așa, câte o bucată mică pe rând.</p>
+        <p>Bucățile acestea se numesc <strong>tokenuri</strong>. Un token este o bucată scurtă de text: adesea un cuvânt întreg, uneori o parte dintr-un cuvânt, alteori doar un spațiu sau o virgulă. Fiecare token pe care îl știe modelul are un număr, <strong>id-ul</strong> lui. Modelul nu lucrează cu litere. Lucrează cu o listă de id-uri.</p>
+        <p>Răspunsul modelului nu este un singur cuvânt. Este o <strong>probabilitate</strong> pentru fiecare token pe care îl știe: un număr de la 0% la 100% care spune cât de probabil este ca acel token să urmeze. Toate probabilitățile la un loc dau 100%.</p>
       </div>
 
       <div class="widget" data-widget="home-predict"></div>
@@ -48,11 +62,19 @@
         <p>This model is tiny. It has about <span data-value="home-params">…</span> numbers inside it and knows <span data-value="home-vocab">…</span> tokens. Many modern LLMs have billions of numbers and a vocabulary of tens of thousands of tokens or more.</p>
         <p>We trained it, with the same engine you will meet in the chapters, on a small made-up text of simple English and Romanian sentences. In that text cats usually sit on mats, so after “The cat sat on the” the model gives “␣mat” (␣ marks the space that belongs to the token) about <span data-value="home-p-mat">…</span>. That is a habit of one little text, not a fact about cats. A real LLM learns from a huge amount of text written by people, so its habits are much richer.</p>
       </div>
+      <div data-i18n="home-predict-2" lang="ro">
+        <p>Modelul acesta este minuscul. Are în el cam <span data-value="home-params">…</span> de numere și știe <span data-value="home-vocab">…</span> de tokenuri. Multe LLM-uri moderne au miliarde de numere și un vocabular de zeci de mii de tokenuri sau mai mult.</p>
+        <p>L-am antrenat, cu același motor de calcul pe care îl vei întâlni în capitole, pe un mic text inventat, cu propoziții simple în engleză și în română. În textul acela pisicile stau de obicei pe covor, așa că după „The cat sat on the” modelul îi dă lui „␣mat” (␣ marchează spațiul care aparține tokenului) cam <span data-value="home-p-mat">…</span>. E un obicei al unui singur text mic, nu un adevăr despre pisici. Un LLM adevărat învață dintr-o cantitate uriașă de text scris de oameni, așa că obiceiurile lui sunt mult mai bogate.</p>
+      </div>
 
       <h2 data-i18n="home-h-machine" lang="en">The whole machine in one picture</h2>
+      <h2 data-i18n="home-h-machine" lang="ro">O singură imagine cu toată mașinăria</h2>
 
       <div data-i18n="home-machine-1" lang="en">
         <p>Now let us open the box. The picture below runs the same tiny model on any text you type. Follow the numbered steps: they light up in order. Try the example buttons, or press “Add the top token” to make the model write, one token at a time.</p>
+      </div>
+      <div data-i18n="home-machine-1" lang="ro">
+        <p>Acum hai să deschidem cutia. Imaginea de mai jos rulează același model minuscul pe orice text scrii. Urmărește pașii numerotați: se aprind pe rând. Încearcă butoanele cu exemple sau apasă „Adaugă tokenul cel mai probabil” ca modelul să scrie, câte un token pe rând.</p>
       </div>
 
       <div class="widget" data-widget="home-pipeline"></div>
@@ -68,11 +90,26 @@
         </ol>
         <p>This model reads at most <span data-value="home-ctx">…</span> tokens at once. That limit is called its <strong>context window</strong>. Real models read thousands of tokens at once, and some read more than a hundred thousand.</p>
       </div>
+      <div data-i18n="home-machine-2" lang="ro">
+        <p>Ce face fiecare pas:</p>
+        <ol class="home-steps">
+          <li><span class="step-label">Text.</span> Caracterele pe care le-ai scris.</li>
+          <li><span class="step-label">Tokenuri și vectori.</span> Textul este tăiat în tokenuri, iar fiecare token este înlocuit cu id-ul lui. Unde se fac tăieturile decide un tokenizator, învățat din text înainte de antrenarea modelului și păstrat apoi neschimbat. Apoi fiecare id alege un rând dintr-un tabel de numere pe care l-a învățat modelul. Rândul este un <strong>vector</strong>: o listă de <span data-value="home-dmodel">…</span> de numere, numită și <strong>embedding</strong>. În imagine fiecare număr este o celulă colorată. În acest model, ca în multe modele moderne, vectorul depinde aici doar de tokenul lui, nu de vecini sau de locul lui în text. <a data-chapter="ch05">Capitolul 5</a> arată cum intră în joc ordinea tokenurilor.</li>
+          <li><span class="step-label">Blocuri de transformer.</span> Vectorii trec prin <span data-value="home-layers">…</span> blocuri, unul după altul. Un bloc are două părți. <strong>Atenția</strong> îi permite fiecărui token să se uite la tokenurile dinaintea lui, și la el însuși, și să adune ce îi trebuie. <strong>MLP</strong>-ul (perceptronul multistrat, în engleză „multi-layer perceptron”) este o rețea mică ce lucrează pe vectorul fiecărui token separat. Fiecare parte își adaugă rezultatul la vector, în loc să-l înlocuiască.</li>
+          <li><span class="step-label">Probabilități.</span> Vectorul ultimului token este transformat într-un scor pentru fiecare token pe care îl știe modelul, iar scorurile sunt transformate în probabilități care dau împreună 100%. Când modelul scrie, doar vectorul ultimului token este folosit pentru asta, dar atenția a amestecat deja în el informația tokenurilor dinainte.</li>
+          <li><span class="step-label">Alege unul și adaugă-l.</span> Un token este ales și adăugat la text, iar bucla rulează din nou, cu textul mai lung. Butonul alege tokenul cel mai probabil. Chatboții aleg de obicei la întâmplare, cu șanse pe măsura probabilităților (adesea ușor remodelate înainte; <a data-chapter="ch13">Capitolul 13</a>), așa că aceeași întrebare poate primi răspunsuri diferite.</li>
+        </ol>
+        <p>Modelul acesta citește cel mult <span data-value="home-ctx">…</span> de tokenuri deodată. Limita se numește <strong>fereastra de context</strong>. Modelele reale citesc mii de tokenuri deodată, iar unele peste o sută de mii.</p>
+      </div>
 
       <h2 data-i18n="home-h-learn" lang="en">How it learns</h2>
+      <h2 data-i18n="home-h-learn" lang="ro">Cum învață</h2>
 
       <div data-i18n="home-learn-1" lang="en">
         <p>At the start, the model’s numbers are random, so its guesses are nonsense. Learning means changing the numbers, a little at a time, so that the guesses get better. Take a piece of training text, hide the next token, and run this loop:</p>
+      </div>
+      <div data-i18n="home-learn-1" lang="ro">
+        <p>La început, numerele modelului sunt aleatorii, așa că ce ghicește nu are niciun sens. A învăța înseamnă a schimba numerele, puțin câte puțin, ca presupunerile să devină mai bune. Ia o bucată de text de antrenare, ascunde tokenul următor și rulează bucla aceasta:</p>
       </div>
 
       <div class="widget" data-widget="home-learn-loop"></div>
@@ -86,8 +123,18 @@
         </ol>
         <p>Then do it again with the next piece of text. Real models repeat this loop hundreds of thousands of times, and each step learns from millions of tokens at once. Each step changes the numbers only a little, but the changes add up. The tiny model on this page learned with the same four steps.</p>
       </div>
+      <div data-i18n="home-learn-2" lang="ro">
+        <ol class="home-steps">
+          <li><span class="step-label">Înainte.</span> Rulează modelul pe text și obține probabilitățile lui pentru tokenul următor. Asta ai văzut mai sus.</li>
+          <li><span class="step-label">Pierdere.</span> Uită-te la tokenul care a urmat cu adevărat în textul de antrenare. <strong>Pierderea</strong> (loss) este un singur număr care spune cât de surprins a fost modelul: mică atunci când i-a dat acelui token o probabilitate mare, mare atunci când i-a dat una mică. De exemplu, dacă tokenul următor adevărat este „␣mat”, iar modelul i-a dat <span data-value="home-p-mat1">…</span>, pierderea este <span data-value="home-loss-mat">…</span>. Dacă i-ar fi dat doar <span data-value="home-p-low">…</span>, pierderea ar fi fost <span data-value="home-loss-low">…</span>.</li>
+          <li><span class="step-label">Înapoi.</span> Calculează, pentru fiecare număr din model, dacă pierderea ar scădea când îl mărești sau îl micșorezi puțin, și cu cât. Asta ne spune cine e de vină pentru greșeală. Pasul se numește <strong>trecerea înapoi</strong> (backward pass), pentru că munca pornește de la pierdere și merge înapoi prin model.</li>
+          <li><span class="step-label">Actualizare.</span> Împinge fiecare număr cu un pas mic în direcția în care scade pierderea. O regulă numită <strong>optimizator</strong> decide cât de mari sunt pașii.</li>
+        </ol>
+        <p>Apoi fă la fel cu următoarea bucată de text. Modelele reale repetă bucla de sute de mii de ori, iar fiecare pas învață din milioane de tokenuri deodată. Fiecare pas schimbă numerele doar puțin, dar schimbările se adună. Micul model de pe această pagină a învățat cu aceiași patru pași.</p>
+      </div>
 
       <h2 data-i18n="home-h-read" lang="en">How to read this site</h2>
+      <h2 data-i18n="home-h-read" lang="ro">Cum să citești acest site</h2>
 
       <div data-i18n="home-read" lang="en">
         <ul>
@@ -99,20 +146,36 @@
           <li><span class="step-label">Sources.</span> Each chapter ends with the papers it is based on.</li>
         </ul>
       </div>
+      <div data-i18n="home-read" lang="ro">
+        <ul>
+          <li><span class="step-label">Întâi povestea, apoi matematica.</span> Fiecare capitol începe cu o poveste scurtă, în cuvinte simple, și cu o imagine cu care te poți juca. Ecuațiile exacte stau în casete închise, „Detalii matematice”. Le poți sări și tot vei putea urmări totul.</li>
+          <li><span class="step-label">Numere adevărate.</span> Fiecare număr despre micul model de pe acest site, din text și din imagini, este calculat de cod care rulează în browserul tău, cu un mic motor de calcul scris pentru acest site. Niciunul nu este scris de mână. Numerele despre modelele reale vin din articolele lor, enumerate la sfârșitul fiecărui capitol.</li>
+          <li><span class="step-label">Un exemplu care ne însoțește.</span> Majoritatea capitolelor urmăresc aceeași propoziție, „The cat sat on the mat.”, pe drumul ei de la text la predicție. O bandă din partea de sus a fiecărui capitol arată unde suntem pe acest drum.</li>
+          <li><span class="step-label">Terenuri de joacă.</span> Două pagini pentru experimente: un <a data-chapter="toy">model-jucărie</a> în care se vede fiecare număr și un <a data-chapter="gpt">GPT în miniatură</a> pe care îl antrenezi în browser.</li>
+          <li><span class="step-label">Două limbi.</span> Treci între engleză și română din meniu (traducerea în română este încă în lucru). De la tastatură, apasă <kbd>/</kbd> ca să cauți un capitol.</li>
+          <li><span class="step-label">Surse.</span> Fiecare capitol se încheie cu articolele pe care se bazează.</li>
+        </ul>
+      </div>
 
       <h2 data-i18n="home-h-chapters" lang="en">Chapters</h2>
+      <h2 data-i18n="home-h-chapters" lang="ro">Capitole</h2>
 
       <div data-i18n="home-chapters" lang="en">
         <p>Six parts, in the order we suggest reading them. A chapter marked “coming soon” is still being written.</p>
+      </div>
+      <div data-i18n="home-chapters" lang="ro">
+        <p>Șase părți, în ordinea în care îți sugerăm să le citești. Un capitol marcat „în curând” este încă în lucru.</p>
       </div>
 
       <div class="wide home-parts" id="home-parts"></div>
 
       <h3 class="home-sub" data-i18n="home-h-play" lang="en">Playgrounds</h3>
+      <h3 class="home-sub" data-i18n="home-h-play" lang="ro">Terenuri de joacă</h3>
 
       <div class="wide home-play" id="home-play"></div>
 
       <h2 data-i18n="home-h-sources" lang="en">Sources</h2>
+      <h2 data-i18n="home-h-sources" lang="ro">Surse</h2>
       <div data-i18n="home-sources" lang="en">
         <p>For the claims about real models on this page:</p>
         <ol class="sources">
@@ -121,6 +184,16 @@
           <li><a href="https://arxiv.org/abs/2302.13971">Touvron et al. (2023, LLaMA). LLaMA: Open and Efficient Foundation Language Models. arXiv:2302.13971.</a> Training tokens, batch size and steps.</li>
           <li><a href="https://arxiv.org/abs/2307.09288">Touvron et al. (2023, Llama 2). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv:2307.09288.</a> Training tokens, batch size and steps.</li>
           <li><a href="https://arxiv.org/abs/2407.21783">Grattafiori, Dubey, Jauhri et al. (2024, Llama 3). The Llama 3 Herd of Models. arXiv:2407.21783.</a> Context longer than a hundred thousand tokens.</li>
+        </ol>
+      </div>
+      <div data-i18n="home-sources" lang="ro">
+        <p>Pentru afirmațiile despre modelele reale de pe această pagină:</p>
+        <ol class="sources">
+          <li><a href="https://arxiv.org/abs/1706.03762">Vaswani et al. (2017). Attention Is All You Need. NeurIPS. arXiv:1706.03762.</a> Transformerul.</li>
+          <li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford et al. (2019). Language Models are Unsupervised Multitask Learners. OpenAI report.</a> GPT-2: mărimea vocabularului și lungimea contextului.</li>
+          <li><a href="https://arxiv.org/abs/2302.13971">Touvron et al. (2023, LLaMA). LLaMA: Open and Efficient Foundation Language Models. arXiv:2302.13971.</a> Tokenurile de antrenare, mărimea lotului și numărul de pași.</li>
+          <li><a href="https://arxiv.org/abs/2307.09288">Touvron et al. (2023, Llama 2). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv:2307.09288.</a> Tokenurile de antrenare, mărimea lotului și numărul de pași.</li>
+          <li><a href="https://arxiv.org/abs/2407.21783">Grattafiori, Dubey, Jauhri et al. (2024, Llama 3). The Llama 3 Herd of Models. arXiv:2407.21783.</a> Context mai lung de o sută de mii de tokenuri.</li>
         </ol>
       </div>
     </article>

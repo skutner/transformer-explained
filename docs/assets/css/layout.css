@@ -153,7 +153,9 @@ body > .skip-link { z-index: 100; }
 .chapter > h1 { margin-bottom: 0.15em; }
 .chapter > h2 { margin-top: 1.7em; }
 .chapter > h3 { margin-top: 1.1em; }
-.chapter > h2 + *, .chapter > h3 + * { margin-top: -0.25em; }
+/* The block right after a heading sits closer to it. Each heading and block may have a hidden twin in the other
+   language ([hidden] siblings), so skip those, and never pull a heading (a Romanian h2 after its hidden English h2) up. */
+.chapter > :is(h2, h3) + :not(h2, h3, [hidden]), .chapter > :is(h2, h3) + [hidden] + :not(h2, h3) { margin-top: -0.25em; }
 .chapter :is(p, ul, ol, blockquote, pre, figure):not(:last-child) { margin-bottom: var(--flow); }
 .chapter ul, .chapter ol { padding-left: 1.4em; }
 .chapter li + li { margin-top: 0.3em; }

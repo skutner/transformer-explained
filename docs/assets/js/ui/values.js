@@ -5,8 +5,11 @@
 //   fillValues(chapterElement, { score: 0.8123, q: [0.12, -0.4, 0.07, 0.3] });
 // Numbers use formatNumber (a minus sign is "−"); arrays become a compact vector "[0.12, −0.40, 0.07, …]"; strings
 // are used as they are. A span with no value shows an em dash, gets the class "missing" and logs console.warn.
+// In a Romanian block, <span data-value="n" data-de></span> caractere gets " de" after the number when Romanian needs it
+// ("23 de caractere", "19 caractere"; see needsDe in words.js), so a changed value never breaks the grammar.
 
 import { formatNumber } from './util.js';
+import { needsDe } from './words.js';
 
 const warned = new Set();
 
@@ -44,6 +47,7 @@ export function fillValues(root, values, { format, maxItems = 3, digits = 2 } = 
         ? `[${Array.from(v).slice(0, maxItems).map((x) => format(x, key)).join(', ')}${v.length > maxItems ? ', …' : ''}]`
         : vectorString(v, { maxItems, digits });
     } else el.textContent = String(v);
+    if (el.hasAttribute('data-de') && el.closest('[lang]')?.getAttribute('lang') === 'ro' && needsDe(el.textContent)) el.textContent += ' de';
   }
   return missing;
 }

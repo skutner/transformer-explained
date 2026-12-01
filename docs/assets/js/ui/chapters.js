@@ -32,12 +32,12 @@ const c = (num, part, slug, en, ro) => ({
 
 export const CHAPTERS = [
   c(1, 1, 'tokenization', 'Tokenization', 'Tokenizarea'),
-  c(2, 1, 'embeddings', 'Embeddings', 'Vectorii de înglobare'),
+  c(2, 1, 'embeddings', 'Embeddings', 'Embedding-urile'),
   c(3, 2, 'attention', 'Attention', 'Atenția'),
-  c(4, 2, 'multi-head-gqa', 'Multi-head and grouped-query attention', 'Atenția cu mai multe capete și pe grupuri'),
+  c(4, 2, 'multi-head-gqa', 'Multi-head and grouped-query attention', 'Atenția cu mai multe capete și cu interogări grupate'),
   c(5, 2, 'position', 'Position', 'Poziția'),
   c(6, 2, 'mlp', 'The MLP block', 'Blocul MLP'),
-  c(7, 2, 'residuals-normalization', 'Residuals and normalization', 'Reziduuri și normalizare'),
+  c(7, 2, 'residuals-normalization', 'Residuals and normalization', 'Conexiuni reziduale și normalizare'),
   c(8, 2, 'whole-model', 'The whole model', 'Modelul întreg'),
   c(9, 3, 'loss', 'Loss', 'Pierderea'),
   c(10, 3, 'backward-pass', 'The backward pass', 'Trecerea înapoi'),

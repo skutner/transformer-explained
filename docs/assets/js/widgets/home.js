@@ -50,7 +50,7 @@ function pieceNodes(piece) {
   return dots ? [h('span', { class: 'hp-dot', 'aria-hidden': 'true', text: '␣'.repeat(dots) }), text] : [text];
 }
 
-const quoted = (s) => `“${s}”`;
+const quoted = (s) => (getLang() === 'ro' ? `„${s}”` : `“${s}”`);
 
 /** A list of `count` bars: token label, bar, percent. Built once; set() only changes its contents. */
 function makeBars(count) {

@@ -279,7 +279,7 @@ window.__check = {
     ok(shown > 0 && shown < all, `the cut-down graph shows ${shown} of ${all} nodes`);
     aw.step(1);
     ok(aw.gv.filter === null, 'following the token should show the whole graph again');
-    ok(hosts.arch.querySelector('.ch08-ar-steps .ch08-ar-body a[href$=".html"]') !== null, 'a step caption has no link to a chapter');
+    ok([...hosts.arch.querySelectorAll('.ch08-ar-steps .ch08-ar-body a[href]')].some((a) => /\.html$/.test(new URL(a.href).pathname)), 'a step caption has no link to a chapter');
     aw.goto(0);
 
     // 4. the comparison table is read from the three presets
@@ -291,7 +291,7 @@ window.__check = {
     ok(cell('count', 0).textContent === int(new GPT({ ...ARCH.original2017, ...demoSizes() }).paramCount()), 'the count row does not match the engine');
     const hrefs = Array.from(hosts.compare.querySelectorAll('tbody th a')).map((a) => a.dataset.chapter || a.getAttribute('href'));
     ok(hrefs.length === ROWS.length && hrefs.every((u) => /^(ch0[1-7]|#counting)$/.test(u)), `the row links are wrong: ${hrefs.join(' ')}`);
-    ok(Array.from(hosts.compare.querySelectorAll('tbody th a[data-chapter]')).every((a) => /chapters\/\d\d-[a-z-]+\.html$/.test(a.getAttribute('href') || '')), 'a ready chapter link has no href');
+    ok(Array.from(hosts.compare.querySelectorAll('tbody th a[data-chapter]')).every((a) => a.hasAttribute('href') && /chapters\/\d\d-[a-z-]+\.html$/.test(new URL(a.href).pathname)), 'a ready chapter link has no href');
     ok(document.querySelectorAll('article :is([data-i18n], .widget) a[href$=".html"]:not([data-chapter])').length === 0, 'a hard-coded link to another page is left in the chapter');
 
     // 5. the prose has all its numbers
