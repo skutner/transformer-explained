@@ -19,7 +19,7 @@ export const PARTS = [
 
 // Chapters whose pages exist and pass the checks. The coordinator adds an id
 // here when a chapter is done; every other chapter shows as "coming soon".
-export const READY = new Set(['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'ch07', 'ch08', 'ch09', 'ch10', 'ch11', 'ch13', 'ch14']);
+export const READY = new Set(['ch01', 'ch02', 'ch03', 'ch04', 'ch05', 'ch06', 'ch07', 'ch08', 'ch09', 'ch10', 'ch11', 'ch12', 'ch13', 'ch14', 'ch15', 'ch16', 'ch17']);
 
 const c = (num, part, slug, en, ro) => ({
   id: 'ch' + String(num).padStart(2, '0'),

@@ -1,0 +1,107 @@
+/* Chapter 16 (Training at scale) widgets: the parallelism animations, the FlashAttention tiling, the online softmax and the router.
+   Shared tokens and classes first; only what is specific to this chapter is here. */
+
+.c16-widget { min-height: 8rem; }
+.c16-error { border-left: 4px solid var(--c-backward); padding-left: var(--space-3); color: var(--ink); }
+.chapter .tex.display { padding-block: 0.9rem; } /* a formula that scrolls sideways is a touch target: keep it at least 44 px tall */
+
+.c16-body { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-3); min-width: 0; }
+.c16-stepper { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-5); }
+.c16-stepper > .ctl-slider { flex: 1 1 14rem; min-width: 0; }
+.c16-frame { min-width: 0; margin: var(--space-3) 0; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.c16-diagram { min-width: 0; } /* no padding or border: mountDiagram measures this box */
+.c16-caption { margin: 0; min-height: 3.6em; font-size: var(--step--1); line-height: 1.5; color: var(--ink); }
+.c16-steps { margin: 0; padding-left: 1.6em; font-size: var(--step--1); color: var(--ink-2); line-height: 1.45; }
+.c16-steps li { padding: 0.15em 0.4em; margin: 0.1em 0; border-radius: var(--radius-s); }
+.c16-steps li.is-current { color: var(--ink); font-weight: 600; background: color-mix(in srgb, var(--accent-tint) 70%, transparent); }
+.c16-sub-title { margin: var(--space-4) 0 var(--space-2); font-size: var(--step-0); font-weight: 650; }
+.c16-real { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--ink-2); line-height: 1.5; }
+.c16-warn { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border-left: 4px solid var(--c-value); background: var(--surface-2); font-size: var(--step--1); line-height: 1.5; border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+.c16-input {
+  display: block; width: 100%; box-sizing: border-box; margin: 0.25rem 0 var(--space-3); padding: 0.55rem 0.7rem;
+  font: 16px/1.45 var(--font-mono); color: var(--ink); background: var(--bg); border: 1px solid var(--border-strong); border-radius: var(--radius-s); min-height: 44px;
+}
+.c16-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+/* ---------- Diagram parts ---------- */
+.diagram .c16-card { fill: var(--surface-2); stroke: var(--border-strong); stroke-width: 1.5; }
+.diagram .c16-card-fast { stroke: var(--accent); stroke-width: 2; }
+.diagram .c16-chip.c16-own .dshape { fill: color-mix(in srgb, var(--k) 30%, var(--surface)); }
+.diagram .c16-chip.c16-copy .dshape { fill: color-mix(in srgb, var(--k) 12%, var(--surface)); }
+.diagram .c16-chip.c16-temp .dshape { fill: color-mix(in srgb, var(--k) 8%, var(--surface)); stroke-dasharray: 2 3; }
+.diagram .c16-chip.c16-none .dshape { fill: transparent; stroke: var(--border-strong); stroke-dasharray: 5 4; stroke-width: 1.5; }
+.diagram .c16-chip.c16-none .dtext { fill: var(--ink-2); font-weight: 400; }
+.diagram .c16-chip.c16-hot .dshape { stroke: var(--ink); stroke-width: 3.5; }
+.diagram .c16-matrix .dtext { stroke: color-mix(in srgb, var(--k) 12%, var(--surface)); stroke-width: 4px; stroke-linejoin: round; }
+.diagram .c16-band { fill: color-mix(in srgb, var(--k) 55%, transparent); stroke: none; }
+.diagram .c16-bus.c16-none .dshape { fill: transparent; }
+.diagram .c16-busline { stroke: var(--border-strong); stroke-width: 3; stroke-linecap: round; }
+.diagram .c16-busline.is-on { stroke: var(--c-forward); }
+.diagram .c16-cell-future { fill: none; stroke: var(--border); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.7; }
+.diagram .c16-cell-idle { fill: color-mix(in srgb, var(--ink) 7%, transparent); stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 4 3; }
+@media (prefers-reduced-motion: no-preference) {
+  .diagram .c16-flow .dline { stroke-dasharray: 6 5; animation: c16-dash 0.9s linear infinite; }
+}
+@keyframes c16-dash { to { stroke-dashoffset: -11; } }
+.c16-chip-idle { background: transparent; border-style: dashed; }
+.c16-chip-idle::before { background: transparent; border: 1px dashed var(--ink-2); }
+
+/* online softmax chart */
+.diagram .c16-os-cell { fill: transparent; stroke: none; }
+.diagram .c16-os-cell.is-odd { fill: color-mix(in srgb, var(--ink) 5%, transparent); }
+.diagram .c16-os-cell.is-current { stroke: var(--ink); stroke-width: 2; }
+.diagram .c16-os-bar.is-done { fill: color-mix(in srgb, var(--c-attn) 70%, var(--surface)); stroke: var(--c-attn); stroke-width: 1.5; }
+.diagram .c16-os-bar.is-hot { stroke: var(--ink); stroke-width: 2.5; }
+.diagram .c16-os-bar.is-todo { fill: transparent; stroke: var(--border-strong); stroke-dasharray: 4 3; stroke-width: 1.5; }
+.diagram .c16-os-masked { fill: transparent; stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.diagram .c16-os-masked.is-done { fill: color-mix(in srgb, var(--ink) 20%, transparent); }
+.diagram .c16-os-zero { stroke: var(--border-strong); stroke-width: 1; }
+.diagram .c16-os-max { stroke: var(--c-backward); stroke-width: 2; stroke-dasharray: 6 4; }
+
+/* ---------- Tables ---------- */
+.c16-zero-table, .c16-os-table, .c16-moe-table { width: 100%; border-collapse: collapse; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.c16-zero-table th, .c16-zero-table td, .c16-os-table th, .c16-os-table td, .c16-moe-table th, .c16-moe-table td { padding: 0.3em 0.5em; border-bottom: 1px solid var(--border); }
+.c16-zero-table td, .c16-os-table td { text-align: right; white-space: nowrap; }
+.c16-zero-table th[scope="col"], .c16-os-table th[scope="col"] { text-align: right; vertical-align: bottom; font-weight: 600; white-space: normal; }
+.c16-zero-table th[scope="col"]:first-child, .c16-os-table th[scope="col"]:first-child { text-align: left; }
+.c16-zero-table th[scope="row"], .c16-os-table th[scope="row"] { text-align: left; font-weight: 500; white-space: nowrap; }
+.c16-zero-table tr.is-current th, .c16-zero-table tr.is-current td, .c16-os-table tr.is-current th, .c16-os-table tr.is-current td { background: color-mix(in srgb, var(--accent-tint) 60%, transparent); }
+.c16-zero-table td.is-total { font-weight: 650; }
+.c16-os-table .c16-empty { text-align: left; color: var(--ink-2); }
+
+/* ZeRO bars */
+.c16-bars { margin: var(--space-3) 0; }
+.c16-bar-legend { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-2); }
+.c16-bar-row { display: grid; grid-template-columns: minmax(6.5rem, 9.5rem) minmax(0, 1fr) minmax(4.2rem, auto); align-items: center; gap: var(--space-2); padding: 0.2rem 0; font-size: var(--step--1); }
+.c16-bar-name { color: var(--ink); }
+.c16-bar-track { display: flex; height: 1.1rem; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.c16-bar-seg { display: block; height: 100%; background: var(--k); border-right: 1px solid var(--surface); min-width: 0; }
+.c16-bar-num { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* router */
+.c16-moe-controls { gap: var(--space-3) var(--space-5); margin-bottom: var(--space-3); align-items: flex-end; }
+.c16-moe-table th[scope="col"] { text-align: center; font-weight: 600; }
+.c16-moe-table th[scope="col"]:first-child { text-align: left; }
+.c16-moe-table td { position: relative; text-align: center; min-width: 3.4rem; }
+.c16-moe-table td.is-chosen { background: color-mix(in srgb, var(--c-mlp) 24%, var(--surface)); font-weight: 700; box-shadow: inset 0 0 0 2px var(--ink); }
+.c16-moe-table tr.is-selected th { background: color-mix(in srgb, var(--accent-tint) 60%, transparent); }
+.c16-pick { margin-right: 0.25em; font-size: 1em; }
+.c16-pbar { display: block; height: 4px; margin: 3px 0 0; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
+.c16-pbar > span { display: block; height: 100%; background: var(--c-mlp); }
+.c16-tokbtn {
+  min-height: var(--touch); min-width: var(--touch); padding: 0.2em 0.6em; font: inherit; font-family: var(--font-mono); font-size: var(--step--1);
+  color: var(--ink); background: transparent; border: 1px solid var(--border); border-radius: var(--radius-s); cursor: pointer; white-space: pre;
+}
+.c16-tokbtn[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent); font-weight: 650; }
+.c16-tokbtn:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.c16-moe-detail { margin: var(--space-3) 0; font-size: var(--step--1); line-height: 1.5; }
+.c16-moe-detail p { margin: 0 0 0.3em; }
+.c16-moe-y { font-family: var(--font-mono); font-weight: 650; overflow-wrap: anywhere; }
+.c16-load-row { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) minmax(11rem, 17rem); align-items: center; gap: var(--space-2); padding: 0.15rem 0; font-size: var(--step--1); }
+.c16-load-name { font-weight: 650; }
+.c16-load-track { position: relative; display: block; height: 1rem; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.c16-load-bar { display: block; height: 100%; background: var(--c-mlp); border-radius: 4px; }
+.c16-load-mean { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--ink); }
+.c16-load-num { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@container widget (max-width: 560px) { .c16-load-row { grid-template-columns: 2rem minmax(0, 1fr); } .c16-load-num { grid-column: 2; } }
+.c16-os-resultwrap { margin-top: var(--space-4); }

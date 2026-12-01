@@ -1,0 +1,129 @@
+/* Chapter 12 (The training loop) widgets: the live run, the overfitting run, the number explorer and the loss-scale
+   picture. Uses the shared tokens and classes first; only chapter-specific pieces live here. */
+
+.ch12-widget { min-height: 8rem; }
+.ch12-bad { color: var(--c-backward); font-weight: 600; }
+.ch12-plot-host { min-width: 0; margin-top: var(--space-3); }
+.ch12-setup { margin: 0 0 var(--space-3); font-size: var(--step--1); color: var(--ink-2); line-height: 1.45; }
+.ch12-actions { gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
+.ch12-status, .ch12-progress { margin: 0; font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; min-height: 1.3em; }
+.ch12-progress { flex: 1 1 14rem; min-width: 0; }
+.ch12-subtitle { margin: var(--space-4) 0 var(--space-2); font-size: var(--step-0); font-weight: 650; }
+
+/* ---------- Progress bar and numbers of the live run ---------- */
+.ch12-bar { --pct: 0%; height: 0.5rem; margin: 0 0 var(--space-2); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.ch12-bar-fill { display: block; height: 100%; width: var(--pct); background: var(--accent); border-radius: 999px; }
+.ch12-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; padding: 0; }
+.ch12-stat { min-width: 0; }
+.ch12-stat dt { font-size: var(--step--1); color: var(--ink-2); }
+.ch12-stat dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* ---------- Samples ---------- */
+.chapter ol.ch12-samples, .ch12-samples { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.ch12-sample { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: var(--space-2) var(--space-3); background: var(--surface-2); border-radius: var(--radius-s); }
+.ch12-sample-step { font-size: var(--step--1); color: var(--ink-2); font-weight: 600; }
+.ch12-sample-text { font-family: var(--font-mono); font-size: var(--step--1); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ch12-sample-box { margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); background: var(--surface-2); border-radius: var(--radius-s); }
+
+/* ---------- Overfitting ---------- */
+.ch12-of-controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-3); }
+.ch12-result { margin-top: var(--space-3); }
+.ch12-verdict { margin: var(--space-3) 0 0; }
+.ch12-of-table { margin-top: var(--space-3); }
+.ch12-of-table th, .ch12-of-table td { padding: 0.3em 0.4em; }
+.ch12-of-table thead th { text-align: right; font-weight: 600; color: var(--ink-2); }
+.ch12-of-table thead th:first-child { text-align: left; }
+.ch12-of-table-cap { caption-side: top; text-align: left; font-weight: 650; padding: 0.3em 0.1em; font-size: var(--step--1); }
+
+/* ---------- Tables in the fold-outs ---------- */
+.ch12-table th, .ch12-table td { padding: 0.3em 0.4em; }
+.ch12-table thead th { text-align: right; font-weight: 600; color: var(--ink-2); }
+.ch12-table thead th:first-child { text-align: left; }
+.ch12-table th[scope="row"] { font-weight: 600; }
+
+/* ---------- Number explorer ---------- */
+.ch12-pr-input { margin-bottom: var(--space-3); }
+.ch12-input {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  box-sizing: border-box;
+  margin: 0.25rem 0 var(--space-1);
+  padding: 0.55rem 0.7rem;
+  min-height: 44px;
+  font: 16px/1.45 var(--font-mono);
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-s);
+}
+.ch12-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.ch12-input[aria-invalid="true"] { border-color: var(--c-backward); }
+.ch12-hint { margin: 0; font-size: var(--step--1); color: var(--ink-2); }
+.ch12-input-error { margin: var(--space-1) 0 0; font-size: var(--step--1); color: var(--c-backward); font-weight: 600; min-height: 1.3em; }
+.ch12-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+.ch12-chips .btn { font-family: var(--font-mono); }
+.ch12-source { margin: 0; font-size: var(--step--1); color: var(--ink-2); flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+
+.ch12-fmts { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); }
+@container widget (min-width: 900px) { .ch12-fmts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ch12-fmt { min-width: 0; padding: var(--space-3); background: var(--surface-2); border: 1px solid var(--border); border-left: 4px solid var(--border-strong); border-radius: var(--radius-s); }
+.ch12-fmt[data-kind="overflow"], .ch12-fmt[data-kind="underflow"] { border-left-color: var(--c-backward); }
+.ch12-fmt[data-kind="subnormal"] { border-left-color: var(--c-value); }
+.ch12-fmt[data-kind="exact"], .ch12-fmt[data-kind="zero"] { border-left-color: var(--c-mlp); }
+.ch12-fmt-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--space-3); }
+.ch12-fmt-name { font-weight: 650; }
+.ch12-fmt-split { font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ch12-fmt-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); margin: var(--space-2) 0 var(--space-1); }
+.ch12-fmt-label { font-size: var(--step--1); color: var(--ink-2); }
+.ch12-fmt-num { font-family: var(--font-mono); font-size: var(--step-1); font-weight: 650; overflow-wrap: anywhere; min-width: 0; }
+.ch12-fmt-verdict, .ch12-fmt-spacing { margin: 0 0 var(--space-2); font-size: var(--step--1); line-height: 1.4; }
+.ch12-fmt-spacing { color: var(--ink-2); }
+.ch12-bits-wrap { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.ch12-bits { min-width: 0; }
+.ch12-bits-name { display: block; font-size: 0.75rem; line-height: 1.2; color: var(--ink-2); margin-bottom: 0.15rem; font-weight: 600; }
+.ch12-bits-row { display: flex; flex-wrap: wrap; gap: 2px; }
+.ch12-bit {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.15rem; height: 1.5rem;
+  font: 600 0.8rem/1 var(--font-mono);
+  color: var(--ink);
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+}
+.ch12-bits-sign .ch12-bit { background: color-mix(in srgb, var(--series-2) 35%, var(--surface)); }
+.ch12-bits-exp .ch12-bit { background: color-mix(in srgb, var(--series-1) 35%, var(--surface)); }
+.ch12-bits-mant .ch12-bit { background: color-mix(in srgb, var(--series-3) 35%, var(--surface)); }
+
+/* ---------- Range picture (powers of ten) ---------- */
+.ch12-picture-host { margin-top: var(--space-4); }
+.ch12-tracks { position: relative; display: flex; flex-direction: column; gap: var(--space-2); padding-top: 1.6rem; }
+.ch12-track { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+.ch12-track-name { font-size: var(--step--1); font-weight: 650; }
+.ch12-track-bar { position: relative; display: block; height: 1.1rem; background: var(--surface-2); border-radius: 3px; }
+.ch12-range { position: absolute; top: 0; bottom: 0; display: block; min-width: 2px; }
+.ch12-range-norm { background: var(--c-norm); }
+.ch12-range-sub { background: repeating-linear-gradient(45deg, var(--c-value) 0 3px, transparent 3px 6px); border: 1px solid var(--c-value); box-sizing: border-box; }
+.ch12-overlay { position: absolute; top: 0; bottom: 0; right: 0; left: calc(2.6rem + var(--space-2)); pointer-events: none; }
+.ch12-marker { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--ink); }
+.ch12-marker-label { position: absolute; top: 0; left: 50%; transform: translate(-50%, 0); white-space: nowrap; font-size: 0.75rem; font-weight: 650; background: var(--surface); padding: 0 0.25rem; border-radius: 3px; }
+.ch12-axis { position: relative; height: 1.4rem; margin: 0.2rem 0 0; }
+.ch12-picture .ch12-axis { margin-left: calc(2.6rem + var(--space-2)); }
+.ch12-axis-tick { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.75rem; line-height: 1.2; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ch12-legend, .chapter ul.ch12-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; list-style: none; margin: var(--space-2) 0 0; padding: 0; font-size: var(--step--1); color: var(--ink); line-height: 1.3; }
+.ch12-legend li { display: inline-flex; align-items: center; gap: 0.5rem; }
+.ch12-key { display: inline-block; flex: none; width: 1.1rem; height: 0.8rem; border-radius: 2px; }
+
+/* ---------- Loss-scale histogram ---------- */
+.ch12-hist { margin: var(--space-3) 0 0; }
+.ch12-hist-bars { display: flex; align-items: flex-end; height: 9rem; gap: 1px; padding: 0 0 1px; border-bottom: 1px solid var(--border-strong); background: var(--surface-2); border-radius: 3px 3px 0 0; }
+.ch12-hbar { flex: 1 1 0; min-width: 0; display: block; }
+.ch12-h-lost { background: var(--c-backward); }
+.ch12-h-subnormal { background: var(--c-value); }
+.ch12-h-normal { background: var(--c-mlp); }
+.ch12-h-overflow { background: var(--c-embed); background-image: repeating-linear-gradient(45deg, transparent 0 3px, rgba(0, 0, 0, 0.35) 3px 5px); }
+.ch12-hist .ch12-axis { height: 1.5rem; }
+.ch12-axis-title { margin: 0; font-size: var(--step--1); color: var(--ink-2); text-align: center; }
+.ch12-ls-stats { margin-top: var(--space-3); }
+.ch12-ls-stats p { margin: 0 0 var(--space-2); font-size: var(--step--1); line-height: 1.45; }
+.ch12-ls-stats p:first-child { font-size: var(--step-0); }

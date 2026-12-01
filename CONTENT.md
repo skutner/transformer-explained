@@ -327,7 +327,7 @@ Each chapter opens with a one-line "Where we are" strip that shows this pipeline
   - LoRA (train small low-rank add-ons)
 - **Widgets:**
   - **Chat template and loss mask:** which tokens count toward the loss.
-  - **Live LoRA fine-tune:** take the small pre-trained English model and fine-tune it with LoRA on a short Romanian text; watch the samples change and compare the trainable parameter counts.
+  - **Live LoRA fine-tune:** take the small pre-trained demo model and fine-tune it with LoRA on a few sentences that teach a new, visible habit (cats now sit on the roof); watch the probabilities and samples change, see the habit leak to other animals unless ordinary sentences are mixed in, and compare the trainable parameter counts. (The demo model already knows the made-up Romanian sentences, so Romanian would show nothing new.)
 - **Math details:** the masked loss; the RLHF objective with KL; the DPO loss; LoRA W' = W + (α/r)BA.
 - **Sources:**
   - Wei et al. 2021, FLAN (2109.01652)

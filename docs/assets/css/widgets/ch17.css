@@ -1,0 +1,91 @@
+/* Chapter 17 (Making a chat model) widgets: chat template and loss mask, RLHF and DPO diagrams, LoRA fine-tune, DPO numbers.
+   Uses the shared tokens and classes first; only what is specific to this chapter lives here. */
+
+.ch17-widget { min-height: 8rem; }
+.ch17-error { border-left: 4px solid var(--c-backward); padding-left: var(--space-3); color: var(--ink); }
+.ch17-lead { margin: 0 0 var(--space-3); color: var(--ink-2); font-size: var(--step--1); line-height: 1.45; }
+.ch17-note { margin: var(--space-2) 0 0; color: var(--ink-2); font-size: var(--step--1); line-height: 1.45; }
+.ch17-msg { margin: var(--space-3) 0; padding: var(--space-3); border-left: 4px solid var(--c-norm); background: var(--surface-2); font-size: var(--step--1); line-height: 1.45; }
+.chapter h4.ch17-h4, .ch17-h4 { margin: var(--space-5) 0 var(--space-2); font-size: var(--step-0); font-weight: 650; }
+.chapter h5.ch17-h5, .ch17-h5 { margin: 0 0 var(--space-2); font-size: var(--step--1); font-weight: 650; color: var(--ink); }
+.ch17-controls { display: grid; gap: var(--space-3) var(--space-5); grid-template-columns: 1fr; margin-bottom: var(--space-3); }
+@container widget (min-width: 640px) { .ch17-controls { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); align-items: start; } }
+.ch17-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-3); }
+.ch17-status { margin: 0 0 var(--space-2); font-size: var(--step--1); color: var(--ink-2); min-height: 1.45em; }
+.ch17-status.ch17-error { color: var(--ink); }
+.ch17-progress { display: block; width: 100%; height: 0.5rem; margin: 0 0 var(--space-3); accent-color: var(--accent); }
+.ch17-progress[hidden] { display: none; }
+.ctl.is-disabled { opacity: 0.6; }
+
+/* ---------- Readouts ---------- */
+.ch17-stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem var(--space-4); margin: var(--space-3) 0 0; padding: var(--space-3); background: var(--surface-2); border-radius: var(--radius); font-variant-numeric: tabular-nums; }
+.ch17-stats dt { font-size: var(--step--1); color: var(--ink-2); align-self: center; }
+.ch17-stats dd { margin: 0; font-weight: 700; text-align: right; padding: 0 0.35rem; border-radius: 4px; }
+.ch17-stats dd.is-on { background: var(--accent-tint); box-shadow: inset 0 0 0 2px var(--accent); }
+.ch17-share { margin: var(--space-2) 0 0; height: 0.7rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.ch17-share-fill { display: block; height: 100%; background: var(--series-1); min-width: 2px; }
+.ch17-sumline { margin: var(--space-3) 0 0; font-size: var(--step--1); line-height: 1.45; }
+.ch17-plot { min-height: 220px; }
+
+/* ---------- Chat template ---------- */
+.ch17-examples { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.ch17-examples .btn { font-size: var(--step--1); text-align: left; }
+.ch17-fields { display: grid; gap: var(--space-3); grid-template-columns: 1fr; margin: 0 0 var(--space-3); }
+@container widget (min-width: 640px) { .ch17-fields { grid-template-columns: 1fr 1fr 2fr; } }
+.ch17-field { min-width: 0; }
+.ch17-input { display: block; width: 100%; box-sizing: border-box; min-height: var(--touch); margin-top: 0.25rem; padding: 0.5rem 0.75rem; font: inherit; font-size: max(16px, 1rem); color: var(--ink); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-s); }
+.ch17-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ch17-mode { margin: 0 0 var(--space-3); }
+.chapter ol.ch17-strip, .ch17-strip { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-3); align-items: flex-start; }
+.chapter .ch17-strip > li + li { margin-top: 0; }
+.ch17-group { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; max-width: 100%; padding: 0.4rem 0.5rem 0.5rem; border: 1px solid color-mix(in srgb, var(--k) 45%, transparent); border-radius: var(--radius-s); background: color-mix(in srgb, var(--k) 8%, var(--surface)); }
+.ch17-group-name { font-size: var(--step--1); font-weight: 650; color: var(--ink); line-height: 1.2; }
+.chapter ul.ch17-chips, .ch17-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.chapter .ch17-chips > li + li { margin-top: 0; }
+.ch17-chip { display: flex; flex-direction: column; align-items: center; min-width: 2.2rem; padding: 0.2rem 0.4rem; border-radius: 6px; border: 2px solid var(--k); background: var(--surface); color: var(--ink); line-height: 1.25; }
+.ch17-chip .ch17-piece { font-family: var(--font-mono); font-size: var(--step--1); background: none; padding: 0; white-space: pre; }
+.ch17-chip.is-marker .ch17-piece { font-weight: 700; }
+.ch17-chip .ch17-loss { font-size: 0.8125rem; font-variant-numeric: tabular-nums; font-weight: 650; }
+.ch17-chip.is-skipped { border-style: dashed; border-width: 1px; background: var(--surface-2); color: var(--ink-2); }
+.ch17-chip.is-skipped .ch17-loss { font-weight: 400; }
+
+/* ---------- Probabilities before and after ---------- */
+.ch17-probes { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+.chapter ul.ch17-prows, .ch17-prows { list-style: none; margin: 0; padding: 0; }
+.chapter .ch17-prows > li + li { margin-top: 0; }
+.ch17-prow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; padding: 0.45rem 0; border-top: 1px solid var(--border); }
+.ch17-prow-head { display: none; }
+@container widget (min-width: 520px) {
+  .ch17-prow, .ch17-prow-head { grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0.2rem 1rem; }
+  .ch17-prow-head { display: grid; padding: 0 0 0.3rem; border-top: 0; font-size: var(--step--1); font-weight: 600; color: var(--ink-2); }
+  .ch17-prow .ch17-pname { display: none; }
+}
+.ch17-prow.is-focus .ch17-ptok { font-weight: 700; }
+.ch17-ptok { font-family: var(--font-mono); font-size: var(--step--1); background: none; padding: 0; }
+.ch17-pbar { display: flex; align-items: center; gap: 0.5rem; }
+.ch17-pname { flex: none; width: 3.1rem; font-size: var(--step--1); color: var(--ink-2); }
+.ch17-track { position: relative; flex: 1 1 auto; min-width: 3rem; height: 0.8rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.ch17-fill { display: block; height: 100%; }
+.ch17-before .ch17-fill { background: var(--ink-2); }
+.ch17-after .ch17-fill { background: var(--series-1); }
+.ch17-num { flex: none; min-width: 3.1rem; text-align: right; font-size: var(--step--1); font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* ---------- Samples ---------- */
+.ch17-samples { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+@container widget (min-width: 560px) { .ch17-samples { grid-template-columns: 1fr 1fr; } }
+.chapter ol.ch17-sample-list, .ch17-sample-list { margin: 0; padding-left: 1.6em; }
+.ch17-sample-list li { font-size: var(--step--1); overflow-wrap: anywhere; }
+.ch17-sample-list code { background: none; padding: 0; }
+
+/* ---------- Merge, runs table, DPO ---------- */
+.ch17-merge p { margin: 0; font-size: var(--step--1); line-height: 1.45; }
+.ch17-table th, .ch17-table td { white-space: nowrap; }
+.ch17-table td { text-align: right; }
+.ch17-table td:nth-child(3), .ch17-table td:nth-child(4) { text-align: left; }
+.ch17-table tr.is-key th, .ch17-table tr.is-key td { font-weight: 700; }
+.ch17-dpo-card + .ch17-dpo-card { margin-top: var(--space-5); }
+.ch17-dpo-card code { background: none; padding: 0; }
+.ch17-dpo-out .ch17-note { margin: 0 0 var(--space-3); }
+
+/* ---------- Diagrams ---------- */
+.ch17-frozen .dshape { stroke-dasharray: 6 4; }
