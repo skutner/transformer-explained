@@ -677,7 +677,7 @@ async function switchLang(s, c, ctx, add, desktop, from, to, tables, loaded, st)
   add(`lang-${to}-widgets`, m.widgets.bad.length === 0, `${m.widgets.bad.length} of ${m.widgets.total} widgets not mounted after the switch to ${to}: ${list(m.widgets.bad)}`);
   const limit = Math.min(m.innerWidth, desktop.w);
   add(`lang-${to}-hscroll`, m.scrollWidth <= limit + 1, `scrollWidth ${m.scrollWidth} vs viewport ${limit} in ${to}`);
-  st.values[to] = await settledValues(s);
+  st.values[to] = await readLangValues(s, `after switching to ${to}`);
   // Errors that arrive after the reads above still belong to this switch.
   await sleep(200);
   await waitQuiet(c, quiet);
@@ -691,6 +691,20 @@ async function switchLang(s, c, ctx, add, desktop, from, to, tables, loaded, st)
 // Computed values can be filled late, after a page's own work (a measurement, a worker run). Read them until two
 // reads 600 ms apart agree and none is still a placeholder ("", "…", "—"), for up to 30 s; then use the last read.
 const PENDING_VALUE = /^(|…|\.\.\.|—)$/; // "—" is fillValues' missing value; "–" is a real formatted value (formatNumber of NaN)
+async function readLangValues(s, stage) {
+  // A page may explicitly start deferred computations and wait for their DOM updates.
+  const prepared = await s.evaluate(`(async () => {
+    if (typeof window.__check?.prepareValues !== 'function') return false;
+    await window.__check.prepareValues();
+    return true;
+  })()`, { timeoutMs: 180000 });
+  if (!prepared) return settledValues(s);
+  const values = await s.call(valueProbe);
+  const missing = Object.keys(values).filter((key) => PENDING_VALUE.test(values[key]));
+  if (missing.length) throw new Error(`computed values still missing ${stage}: ${list(missing)}`);
+  return values;
+}
+
 async function settledValues(s, timeoutMs = 30000) {
   const end = Date.now() + timeoutMs;
   let prev = await s.call(valueProbe);
@@ -713,7 +727,7 @@ async function valuesAssertion(client, ctx, page, desktop, add, st) {
       if (ctx.playgrounds.has(page.file)) await waitUntil(() => s.call(hasCheck), ctx.playgroundWaitMs, 250);
       await s.call(openAllDetails);
       await sleep(300);
-      fresh.push(await settledValues(s));
+      fresh.push(await readLangValues(s, `on fresh ro load ${i + 1}`));
     }
   } finally { await s.close(); }
   const skip = new Set([...new Set([...Object.keys(fresh[0]), ...Object.keys(fresh[1])])].filter((k) => fresh[0][k] !== fresh[1][k]));
@@ -741,7 +755,7 @@ async function checkLangSwitch(client, ctx, page) {
     const mine = new Set([...i18nFilesRequested(c)].filter((f) => !before.has(f)));
     const loaded = () => new Set([...i18nFilesRequested(c)].filter((f) => !mine.has(f)));
     add('lang-tables', errors.length === 0, errors.length ? `i18n tables that did not import: ${list(errors)}` : `${ctx.i18nFiles.length} tables imported, ${before.size} of them loaded by the page`);
-    const st = { values: { en0: await settledValues(s) } };
+    const st = { values: { en0: await readLangValues(s, 'on the initial en load') } };
     if (await switchLang(s, c, ctx, add, desktop, 'en', 'ro', tables, loaded(), st)
       && await switchLang(s, c, ctx, add, desktop, 'ro', 'en', tables, loaded(), st)) {
       await valuesAssertion(client, ctx, page, desktop, add, st);

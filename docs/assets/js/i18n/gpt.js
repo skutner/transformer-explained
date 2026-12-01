@@ -71,7 +71,7 @@ export default {
 
   // ---- settings
   'gpt-s-settings': { en: 'Training text and model', ro: 'Textul de antrenare și modelul' },
-  'gpt-s-settings-sum': { en: '{source} · {arch} · {size}', ro: '{source} · {arch} · {size}' },
+  'gpt-s-settings-sum': { en: '{source} · {arch} · {size}', ro: '{source} · {arch} · {size}' },
   'gpt-s-text': { en: 'Training text', ro: 'Textul de antrenare' },
   'gpt-s-src-sentences': { en: 'Sentences', ro: 'Propoziții' },
   'gpt-s-src-additions': { en: 'Sums', ro: 'Sume' },

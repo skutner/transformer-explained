@@ -25,7 +25,9 @@ export function frame({ width, height, xRange, yRange, xTicks, yTicks, xLabel, y
   }
   for (const v of xTicks) {
     grid.append(line(X(v), m.t, X(v), m.t + ph, { class: 'ch11-gridline' }));
-    grid.append(el('text', { x: X(v), y: m.t + ph + 17, 'text-anchor': 'middle', class: 'ch11-tick', text: fmtX(v) }));
+    // a tick label at the right edge would stick out of the picture: end it at the tick instead of centring it
+    const atEnd = X(v) + 4 * String(fmtX(v)).length > width;
+    grid.append(el('text', { x: X(v), y: m.t + ph + 17, 'text-anchor': atEnd ? 'end' : 'middle', class: 'ch11-tick', text: fmtX(v) }));
   }
   grid.append(rect(m.l, m.t, pw, ph, { class: 'ch11-frame', fill: 'none' }));
   if (xLabel) grid.append(el('text', { x: m.l + pw / 2, y: height - 6, 'text-anchor': 'middle', class: 'ch11-axis-label', text: xLabel }));

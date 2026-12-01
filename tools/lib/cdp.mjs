@@ -58,6 +58,12 @@ export async function launchChrome({ chromePath = findChrome(), extraArgs = [] }
     '--disable-default-apps',
     '--hide-scrollbars',
     '--mute-audio',
+    // The checker runs several pages at once; Chrome would treat all but one as background tabs and throttle their
+    // timers (setTimeout once a second), which makes pages that yield to the browser often (ch13's measurement) slow
+    // enough to time out. A reader's tab is in front, so the checker runs every page as if it were.
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
     ...extraArgs,
     'about:blank',
   ];

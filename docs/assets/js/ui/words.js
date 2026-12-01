@@ -37,7 +37,7 @@ const SCALE = {
 
 /**
  * A number with a scale word, as prose writes it: bigNumber('400', 'million') -> "400 million" (ro: "400 de milioane"),
- * bigNumber('1.4', 'trillion') -> "1.4 trillion" (ro: "1.4 trilioane"), bigNumber('1', 'billion') -> ro "1 miliard".
+ * bigNumber('1.4', 'trillion') -> "1.4 trillion" (ro: "1.4 mii de miliarde"), bigNumber('1', 'billion') -> ro "1 miliard".
  * `n` is the already formatted number. Romanian puts "de" after whole numbers whose last two digits are 0 or 20 to 99.
  */
 export function bigNumber(n, unit, lang = 'en') {

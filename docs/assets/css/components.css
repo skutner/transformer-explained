@@ -163,6 +163,7 @@ html select:not([multiple]):not([size]) {
   border-radius: calc(var(--radius) + 3px);
 }
 .ctl-seg-btn {
+  flex: 1 1 auto; /* when the options wrap, the ones on a line share its width, so none is stranded alone and small */
   min-height: calc(var(--hit) - 6px);
   min-width: calc(var(--hit) - 6px);
   padding: 0 0.9em;
@@ -175,6 +176,7 @@ html select:not([multiple]):not([size]) {
   border-radius: var(--radius);
   cursor: pointer;
   white-space: nowrap;
+  text-align: center;
   touch-action: manipulation;
 }
 .ctl-seg-btn[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--border-strong), 0 1px 2px rgba(0, 0, 0, 0.12); }
@@ -456,3 +458,33 @@ span[data-value].missing { color: var(--ink-2); }
 
 /* A cross-reference to a page that is not ready yet reads as plain text. */
 a.xref-pending { color: inherit; text-decoration: none; cursor: default; }
+
+/* ---------- Dark theme: bars and tracks need an edge ----------
+   A track filled with --surface-2 sits at about 1.1:1 on a card in the dark theme. Giving it the strong border (3.5:1) keeps
+   the fill contrast against the track. The widget track classes are listed here once so a new one is added in one place. */
+@media (prefers-color-scheme: dark) {
+  .sb-bar, .hp-bar-track, .ch02-nb-bar, .ch03-btrack, .ch07-bar-track, .ch08-out-track, .ch09-track, .ch09-dtrack, .ch12-track-bar,
+  .ch13-track, .c16-bar-track, .c16-load-track, .ch15-pbar-track, .ch17-track {
+    outline: 1px solid var(--border-strong);
+    outline-offset: -1px;
+  }
+  .ctl-range::-webkit-slider-runnable-track { box-shadow: 0 0 0 1px var(--border-strong); }
+  .ctl-range::-moz-range-track { box-shadow: 0 0 0 1px var(--border-strong); }
+}
+
+/* ---------- Wrapping rows whose options share the width ----------
+   .wrap-even is a row of buttons or chips that stays as narrow as its content when everything fits on one line, and when it
+   wraps fills the width with every option on a line growing evenly, so no option sits alone at a small width. The widget
+   rows listed beside it have their own class names and are given the same layout here (the ".widget" prefix outranks their rules). */
+.wrap-even,
+.widget .ch02-presets, .widget .ch09-examples, .widget .ch09-marks, .widget .ch15-actions, .widget .c16-moe-controls,
+.chapter ol.ch15-stages, .chapter ul.chips.wrap-even {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  vertical-align: top;
+}
+.wrap-even > *, .widget .ch02-presets > *, .widget .ch09-examples > *, .widget .ch09-marks > *, .widget .ch15-actions > *,
+.widget .c16-moe-controls > *, .chapter ol.ch15-stages > li { flex: 1 1 auto; justify-content: center; text-align: center; }
+.chapter ol.ch15-stages > li { display: flex; }
+.chapter ol.ch15-stages > li > .ch15-stage { flex: 1 1 auto; justify-content: center; }

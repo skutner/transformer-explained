@@ -69,7 +69,7 @@ export function mountGreedy(host, ctx) {
     };
     els.add1 = button({ label: tr('ch13-gr-add1'), variant: 'primary', onClick: () => add(1) });
     els.add10 = button({ label: tr('ch13-gr-add10'), onClick: () => add(10) });
-    els.reset = button({ label: tr('ch13-gr-reset'), variant: 'ghost', onClick: reset });
+    els.reset = button({ label: tr('ch13-gr-reset'), onClick: reset });
     host.replaceChildren(
       h('h3', { class: 'widget-title', text: tr('ch13-gr-title') }),
       picker.el,

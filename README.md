@@ -20,9 +20,9 @@ The site is made for phones (the iPhone first) as well as tablets and desktops, 
 ```bash
 npm run serve        # http://localhost:8765/transformer-explained/
 npm test             # fast tests: engine gradient checks, math rendering, tools
-npm run test:slow    # trains the default tiny GPT to the loss target (about 1 minute)
+npm run test:slow    # reproduces the normalization, overfitting and tiny GPT training results (several minutes)
 npm run check        # loads every page in headless Chrome at 8 screen sizes, light and dark, and switches language live
-npm run parity       # lists the text that has no Romanian version yet
+npm run parity -- --strict  # checks for missing Romanian translations
 ```
 
 `node tools/check-webkit.mjs local` runs the same page checks in WebKit, the engine of Safari and of every iPhone browser, at desktop size and at the iPhone 17 Pro Max size. It needs Playwright, kept outside the repo (see DEVELOPMENT.md section 5).

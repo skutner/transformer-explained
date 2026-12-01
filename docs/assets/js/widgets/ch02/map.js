@@ -163,6 +163,9 @@ export function mountMap(host, ctx, prev) {
     const placed = [];
     const rects = [];
     const hits = items.filter((it) => it.solid).map((it) => ({ x: it.p.px - 12, y: it.p.py - 12, w: 24, h: 24, owner: it.p }));
+    // every other marker is an obstacle too (a label's halo would hide half of it); a small box, weighed higher than a label overlap
+    const solidIds = new Set(items.filter((it) => it.solid).map((it) => it.p.id));
+    const dots = geo.pts.filter((q) => !solidIds.has(q.id)).map((q) => ({ x: q.px - 8, y: q.py - 8, w: 16, h: 16, owner: q }));
     const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
     const dirs = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [1, 0], [-1, 0]];
     for (const it of items) {
@@ -176,7 +179,7 @@ export function mountMap(host, ctx, prev) {
           const y = dy > 0 ? ay : dy < 0 ? ay - hgt : ay - hgt / 2;
           const r = { x, y, w, h: hgt };
           const outside = Math.max(0, -x) + Math.max(0, x + w - geo.w) + Math.max(0, -y) + Math.max(0, y + hgt - geo.h);
-          const cost = outside * 100 + rects.reduce((s, q) => s + overlap(r, q), 0) + hits.reduce((s, q) => s + (q.owner === p ? 0 : overlap(r, q)), 0) * 2;
+          const cost = outside * 100 + rects.reduce((s, q) => s + overlap(r, q), 0) + hits.reduce((s, q) => s + (q.owner === p ? 0 : overlap(r, q)), 0) * 2 + dots.reduce((s, q) => s + (q.owner === p ? 0 : overlap(r, q)), 0) * 3;
           if (!best || cost < best.cost) best = { cost, r, dx, dy, dist, ax, ay };
           if (cost === 0) break;
         }

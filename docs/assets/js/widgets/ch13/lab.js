@@ -126,9 +126,9 @@ export function mountLab(host, ctx) {
       label: tr('ch13-lab-next'),
       onClick: () => { state.seed = Math.min(state.seed + 1, SEED_MAX); state.seedBad = false; els.seed.value = state.seed; generate(); },
     });
-    els.clear = button({ label: tr('ch13-lab-clear'), variant: 'ghost', onClick: () => { state.runs = []; renderRuns(); els.go.focus(); } });   // the button hides with its list: focus moves on
+    els.clear = button({ label: tr('ch13-lab-clear'), onClick: () => { state.runs = []; renderRuns(); els.go.focus(); } });   // the button hides with its list: focus moves on
     els.reset = button({
-      label: tr('ch13-lab-reset'), variant: 'ghost',
+      label: tr('ch13-lab-reset'),
       onClick: () => { setSettings(DEFAULTS); },
     });
     els.status = h('p', { class: 'ch13-status', 'aria-live': 'polite' });

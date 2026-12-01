@@ -68,21 +68,18 @@ const ready = getDemoModel().then(({ model, tokenizer, manifest }) => {
   // Work that takes longer than a few milliseconds runs after the first paint, in small steps.
   const later = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 50));
   // (lineValues gives the page back to the browser after each line, so no step is one long block)
-  handles.lines = new Promise((resolve, reject) => later(() => {
-    lineValues(model, tokenizer, manifest.meta.settings.corpus, makeTicker(8)).then((res) => {
-      lines = res;
-      Object.assign(values, lines.values);
-      fill();
-      resolve(lines);
-    }, reject);
-  }));
-  handles.lines.catch(() => {});
-  handles.repeat.done.then((summary) => {
+  handles.lines = new Promise(later).then(async () => {
+    lines = await lineValues(model, tokenizer, manifest.meta.settings.corpus, makeTicker(8));
+    Object.assign(values, lines.values);
+    fill();
+  });
+  handles.measure = handles.repeat.done.then(() => {
     measured = measureValues(handles.repeat.results(), getLang());
     Object.assign(values, measured);
     fill();
-    return summary;
   });
+  handles.lines.catch((err) => console.error('ch13: could not compute line values', err));
+  handles.measure.catch((err) => console.error('ch13: could not compute repetition values', err));
   return ctx;
 }).catch((err) => {
   console.error('ch13: could not start the widgets', err);
@@ -120,14 +117,20 @@ function reference(logits, { temperature = 1, topK = 0, topP = 1 }) {
   return { probs: out, kept: m, order };
 }
 
+async function prepareValues() {
+  await ready;
+  handles.repeat.start();
+  await Promise.all([handles.measure, handles.lines]);
+}
+
 window.__check = {
+  prepareValues,
   async run() {
     const ctx = await ready;
     const { model, tok } = ctx;
     const problems = [];
     const ok = (cond, msg) => { if (!cond) problems.push(msg); };
     const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
-    const settle = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const lab = handles.lab;
 
     // 1. the engine's filters against an independent version, for every preset prompt and many settings
@@ -203,7 +206,6 @@ window.__check = {
     lab.setSettings({ greedy: false, temperature: 1, topK: 0, topP: 1 });
     const ctl = lab.controls();
     ctl.sliders.topK.set(3);
-    await settle();
     ok(lab.view().keptCount === 3, `top-k 3 in the lab keeps ${lab.view().keptCount} tokens`);
     ok(lab.rowsText().filter((r) => r.includes(tr('ch13-cut-topk'))).length === Math.min(N_ROWS, ctx.V) - 3, 'the lab does not mark the 7 cut rows');
     ctl.sliders.topK.set(0);
@@ -240,7 +242,8 @@ window.__check = {
     handles.greedy.reset();
     handles.temperature.pick('cat');
     handles.temperature.setIndex(4);
-    ok(handles.temperature.readout().includes('T = 4'), 'the temperature readout does not follow the slider');
+    ok(handles.temperature.readout().replace(/\s+/g, ' ').includes('T = 4'), // the readout keeps "T = 4" together with no-break spaces
+       'the temperature readout does not follow the slider');
     handles.temperature.setIndex(2);
 
     // 6. the numbers and claims in the prose
@@ -284,8 +287,7 @@ window.__check = {
     ok(values['ch13-V'] === '576' || Number(values['ch13-V']) === ctx.V, 'the vocabulary size differs from the prose value');
 
     // 7. the repetition measurement and the whole-line probabilities that the prose quotes
-    await handles.repeat.start();
-    await handles.lines;
+    await prepareValues();
     const sum = handles.repeat.summary();
     ok(sum.greedy.share > 0.5, `greedy repeated only ${sum.greedy.share} of its lines`);
     ok(sum.plain.share < 0.15, `plain sampling repeated ${sum.plain.share} of its lines`);

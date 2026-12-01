@@ -1,0 +1,24 @@
+/* Toy playground (playground/toy.html): refinements of the page's inline <style>. Imported by site.css, so every rule here is
+   scoped under .toy and given higher specificity than the inline rule it replaces (the inline <style> comes later in the cascade). */
+
+/* The scroll cue of the step list: a thin (6 px) shadow at the edge that still has rows beyond it, and flat covers that hide
+   it at the ends, so the cue never washes out the text of a row (the old 28 px fade did). */
+.toy .toy-steplist.toy-steplist {
+  background:
+    linear-gradient(var(--surface), var(--surface)) center top,
+    linear-gradient(var(--surface), var(--surface)) center bottom,
+    radial-gradient(farthest-side at 50% 0, color-mix(in srgb, var(--ink) 22%, transparent), transparent) center top,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--ink) 22%, transparent), transparent) center bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 8px, 100% 8px, 100% 6px, 100% 6px;
+  background-attachment: local, local, scroll, scroll;
+}
+
+/* Wide: the Steps panel is as tall as the column beside it and its list fills the panel, so there is no empty gap under it. */
+.toy[data-mode="wide"] .toy-grid.toy-grid { align-items: stretch; }
+.toy[data-mode="wide"] .toy-grid > .toy-steps.toy-steps { display: flex; flex-direction: column; }
+.toy[data-mode="wide"] .toy-grid > .toy-steps > .toy-steplist.toy-steplist { flex: 1 1 0; min-height: 12rem; max-height: none; }
+
+/* Transport buttons: as narrow as their content on one line; when they wrap, the buttons on a line share its width. */
+.toy .toy-transport .toy-buttons.toy-buttons { display: inline-flex; max-width: 100%; }
+.toy .toy-transport .toy-buttons > .btn { flex: 1 1 auto; justify-content: center; }

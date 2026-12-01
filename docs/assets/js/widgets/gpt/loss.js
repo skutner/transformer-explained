@@ -25,7 +25,7 @@ export class LossPanel {
     this.plot = new LinePlot(this.plotHost, {
       series: [{ id: 'train', label: t(strings, 'gpt-s-loss-train') }, { id: 'val', label: t(strings, 'gpt-s-loss-val') }],
       xLabel: t(strings, 'gpt-s-loss-x'), yLabel: t(strings, 'gpt-s-loss-y'), ariaLabel: t(strings, 'gpt-s-loss-plot'),
-      height: 230, yMin: 0, xFormat: (v) => String(Math.round(v)),
+      height: 230, yMin: 0, integerX: true, xFormat: (v) => String(Math.round(v)),
     });
     this.relabel();
     this.reset(null);

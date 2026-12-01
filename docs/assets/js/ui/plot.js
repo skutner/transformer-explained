@@ -1,6 +1,7 @@
 // Line plot (SVG) with live updates, a snapping crosshair and one tooltip for all series.
 //   const plot = new LinePlot(container, { series: [{ id: 'train', label: 'Training loss' }, { id: 'val', label: 'Validation loss' }], xLabel: 'Step', yLabel: 'Loss' });
 //   plot.push('train', step, loss);
+// Options: xMin/xMax/yMin/yMax fix a range; integerX: true when x is a count (steps, tokens), so the x axis never shows fractional ticks.
 // Rules followed from the dataviz guidance: 2 px lines, a legend for two or more series (none for one),
 // hairline solid grid, an end dot with a 2 px surface ring, tick text in ink (never the data color),
 // a tooltip that lists every series at the crosshair x with a short line key, and a table view of the data.
@@ -28,7 +29,7 @@ function tickLabels(ticks, fmt) {
 export class LinePlot {
   constructor(container, opts = {}) {
     this.container = container;
-    this.opts = { series: [], xLabel: '', yLabel: '', yMin: null, yMax: null, xMin: null, xMax: null, format: (v) => formatNumber(v, 3), xFormat: (v) => formatNumber(v, 2), ariaLabel: '', height: null, ...opts };
+    this.opts = { series: [], xLabel: '', yLabel: '', yMin: null, yMax: null, xMin: null, xMax: null, integerX: false, format: (v) => formatNumber(v, 3), xFormat: (v) => formatNumber(v, 2), ariaLabel: '', height: null, ...opts };
     this.data = new Map();
     this.series = this.opts.series.map((s, i) => ({ ...s, color: s.color || `var(--series-${(i % 8) + 1})` }));
     for (const s of this.series) this.data.set(s.id, { xs: [], ys: [] });
@@ -155,7 +156,12 @@ export class LinePlot {
     const xt = niceTicks(ex.x0, ex.x1, Math.max(2, Math.floor(pw / 90)));
     const xg = g({ class: 'lp-xaxis' });
     xg.append(line(m.l, m.t + ph, W - m.r, m.t + ph, { class: 'lp-axis' }));
-    const xTicks = xt.ticks.filter((v) => v >= ex.x0 - 1e-9 && v <= ex.x1 + 1e-9);
+    let xTicks = xt.ticks.filter((v) => v >= ex.x0 - 1e-9 && v <= ex.x1 + 1e-9);
+    // integerX: the x values are counts (steps, tokens), so a tick is never fractional; a range under one step gets one tick per integer
+    if (o.integerX && xTicks.some((v) => !Number.isInteger(v))) {
+      xTicks = [];
+      for (let v = Math.ceil(ex.x0 - 1e-9); v <= ex.x1 + 1e-9; v++) xTicks.push(v);
+    }
     const xLabels = tickLabels(xTicks, o.xFormat);
     for (const [xi, v] of xTicks.entries()) {
       xg.append(el('text', { x: X(v), y: m.t + ph + 16, 'text-anchor': 'middle', class: 'lp-tick', text: xLabels[xi] }));

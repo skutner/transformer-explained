@@ -130,7 +130,7 @@ export function mountLookup(host, ctx) {
     }
 
     // ----- numbers table (the accessible twin of the strips) -----
-    const numBtn = button({ label: tr('ch02-lk-numbers'), variant: 'ghost', onClick: () => { state.numbers = !state.numbers; drawNumbers(); } });
+    const numBtn = button({ label: tr('ch02-lk-numbers'), onClick: () => { state.numbers = !state.numbers; drawNumbers(); } });
     function drawNumbers() {
       numBtn.querySelector('span').textContent = tr(state.numbers ? 'ch02-lk-numbers-hide' : 'ch02-lk-numbers');
       numBtn.setAttribute('aria-pressed', String(state.numbers));

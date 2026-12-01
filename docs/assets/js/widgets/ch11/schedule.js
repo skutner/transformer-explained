@@ -117,8 +117,13 @@ export function mountSchedule(host) {
     const dot = circle(0, 0, 6, { class: 'ch11-look-dot' });
     fr.over.append(guide, dot);
     // legend as text under the plot, drawn in HTML by the caption; direct labels inside the plot
-    fr.over.append(el('text', { x: fr.plot.l + 8, y: fr.plot.t + 16, class: 'ch11-direct', text: tr('ch11-sch-yours') }));
-    fr.over.append(el('text', { x: fr.plot.l + fr.plot.w - 8, y: fr.plot.t + 16, 'text-anchor': 'end', class: 'ch11-direct ch11-direct-ref', text: tr('ch11-sch-ref', { name: tr(`ch11-sch-preset-${state.preset}`) }) }));
+    // starts to the right of the warm-up line, so the label never sits on it
+    const yoursX = Math.max(fr.plot.l + 8, s.warmupSteps > 0 ? fr.X(s.warmupSteps) + 14 : 0);
+    fr.over.append(el('text', { x: yoursX, y: fr.plot.t + 16, class: 'ch11-direct', text: tr('ch11-sch-yours') }));
+    // the dashed curve's label goes on a second line when the two labels would not fit side by side (narrow plots, longer languages)
+    const refText = tr('ch11-sch-ref', { name: tr(`ch11-sch-preset-${state.preset}`) });
+    const twoLines = (tr('ch11-sch-yours').length + refText.length) * 7.2 + 40 > fr.plot.l + fr.plot.w - yoursX;
+    fr.over.append(el('text', { x: fr.plot.l + fr.plot.w - 8, y: fr.plot.t + (twoLines ? 34 : 16), 'text-anchor': 'end', class: 'ch11-direct ch11-direct-ref', text: refText }));
     plotHost.replaceChildren(fr.root);
     plot = { fr, guide, dot, xMax };
     const hit = rect(fr.plot.l, fr.plot.t, fr.plot.w, fr.plot.h, { fill: 'transparent', class: 'ch11-hit' });

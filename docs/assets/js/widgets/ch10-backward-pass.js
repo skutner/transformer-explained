@@ -234,7 +234,8 @@ window.__check = {
       sx.value = '1.5'; fire(sx, 'input'); sw.value = '2'; fire(sw, 'input'); sb.value = '-0.5'; fire(sb, 'input');
       const lossNow = (2 * 1.5 - 0.5 - 3) ** 2;
       ok(cw.current().x === 1.5 && cw.current().w === 2 && cw.current().b === -0.5, 'chain sliders did not change the state');
-      ok(hosts.chain.querySelector('.ch10-readout').textContent.includes(`= ${lossNow.toFixed(2)}`), 'chain readout does not show the new loss');
+      const readout = hosts.chain.querySelector('.ch10-readout').textContent.replaceAll('\u00a0', ' ');
+      ok(readout.endsWith(`= ${lossNow.toFixed(2)}`), 'chain readout does not show the new loss');
       opt(hosts.chain, 'x').click();
       ok(hosts.chain.querySelectorAll('.ch10-table tbody tr').length === 5 && shows(hosts.chain.querySelector('.ch10-verdict').textContent, 'ch10-chain-verdict', { leaf: 'x' }), 'the segmented control did not switch the path to x');
       opt(hosts.chain, 'w').click(); cw.set(CHAIN.start);

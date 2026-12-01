@@ -35,6 +35,10 @@ const ANIM_MS = 650; // the flow along the edges of the active step
 const BLOCK_W = 150;
 const BLOCK_H = 44;
 const ADD_H = 30; // the residual adds are thin: they carry no shape line
+// A layer group's frame starts FRAME_TOP above its first box; the gap between layers is wider than that, so the frame's top edge keeps
+// ARCH_LAYER_GAP - FRAME_TOP (14 px) of clearance from the box above (it was 2 px: the frame touched the Embedding box).
+const FRAME_TOP = 24;
+const ARCH_LAYER_GAP = 38;
 
 export class GraphView {
   /**
@@ -339,7 +343,7 @@ export class GraphView {
     const pane = this.panes.arch;
     const { blocks, frames, edges } = this.groups;
     const spec = blocks.map((b) => ({ id: b.id, inputs: edges.filter((e) => e.to === b.id).map((e) => e.from), w: BLOCK_W, h: b.kind === 'residual' ? ADD_H : BLOCK_H }));
-    const layout = layoutGraph(spec, { direction: 'tb', layerGap: 32, nodeGap: 26, padding: 18 });
+    const layout = layoutGraph(spec, { direction: 'tb', layerGap: ARCH_LAYER_GAP, nodeGap: 26, padding: 18 });
     const byId = new Map(layout.nodes.map((n) => [n.id, n]));
     pane.layout = layout;
     pane.content = { w: layout.width, h: layout.height };
@@ -354,7 +358,7 @@ export class GraphView {
     for (const f of frames) {
       const rs = f.blockIds.map((id) => byId.get(id));
       const x0 = Math.min(...rs.map((r) => r.x)) - 28, x1 = Math.max(...rs.map((r) => r.x + r.w)) + 18;
-      const y0 = Math.min(...rs.map((r) => r.y)) - 30, y1 = Math.max(...rs.map((r) => r.y + r.h)) + 14;
+      const y0 = Math.min(...rs.map((r) => r.y)) - FRAME_TOP, y1 = Math.max(...rs.map((r) => r.y + r.h)) + 14;
       pane.frames.append(el('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 14, class: 'gv-frame-box' }));
       // The label runs up the left margin of the group: edges enter and leave a group at the top, the bottom and the
       // right (skip connections), never on the left, so no edge crosses it.

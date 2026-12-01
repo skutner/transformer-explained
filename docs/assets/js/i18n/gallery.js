@@ -5,7 +5,7 @@ export default {
   'gal-hm-attn-cap': { en: 'Each row sums to 1. A cell far from the diagonal is a word looking back.', ro: 'Fiecare rând însumează 1. O celulă departe de diagonală este un cuvânt care se uită înapoi.' },
   'gal-hm-score-title': { en: 'Scores before softmax (diverging, causal mask)', ro: 'Scoruri înainte de softmax (divergent, mască cauzală)' },
   'gal-hm-score-cap': { en: 'Blue is negative, red is positive. Cells above the diagonal are masked.', ro: 'Albastru este negativ, roșu este pozitiv. Celulele de deasupra diagonalei sunt mascate.' },
-  'gal-hm-big-title': { en: 'A larger matrix (16 × 16, no labels)', ro: 'O matrice mai mare (16 × 16, fără etichete)' },
+  'gal-hm-big-title': { en: 'A larger matrix (16 × 16, no labels)', ro: 'O matrice mai mare (16 × 16, fără etichete)' },
   'gal-hm-big-cap': { en: 'On a narrow screen the matrix scrolls sideways inside its box.', ro: 'Pe un ecran îngust matricea se derulează lateral în interiorul casetei.' },
   'gal-plot-title': { en: 'Line plot, updating live', ro: 'Grafic cu linii, actualizat live' },
   'gal-plot-x': { en: 'Step', ro: 'Pas' },

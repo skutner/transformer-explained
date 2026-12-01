@@ -14,6 +14,9 @@ export const LOSS_SCALE = 8;
 const f2 = (v) => v.toFixed(2).replace('-', '−');
 const f3 = (v) => v.toFixed(3).replace('-', '−');
 
+/** "e^L" as nodes: the exponent becomes a real superscript. */
+const raised = (text) => text.split(/\^(\w+)/).map((part, i) => (i % 2 ? h('sup', { text: part }) : part));
+
 export function mountSequence(host, ctx) {
   const { model, tok } = ctx;
   const state = { text: EXAMPLES[0].text, lineBreak: false };
@@ -70,7 +73,7 @@ export function mountSequence(host, ctx) {
     parts.push(h('dl', { class: 'ch09-stats ch09-summary', 'aria-live': 'polite' },
       h('dt', { text: tr('ch09-seq-stat-loss') }), h('dd', { 'data-stat': 'loss', text: f3(a.mean) }),
       h('dt', { text: tr('ch09-seq-stat-bits') }), h('dd', { 'data-stat': 'bits', text: f3(a.bits) }),
-      h('dt', { text: tr('ch09-seq-stat-ppl') }), h('dd', { 'data-stat': 'ppl', text: a.perplexity < 1000 ? f2(a.perplexity) : formatNumber(a.perplexity, 3) }),
+      h('dt', {}, ...raised(tr('ch09-seq-stat-ppl'))), h('dd', { 'data-stat': 'ppl', text: a.perplexity < 1000 ? f2(a.perplexity) : formatNumber(a.perplexity, 3) }),
       h('dt', { text: tr('ch09-seq-stat-n') }), h('dd', { 'data-stat': 'n', text: String(a.N) })));
     parts.push(h('p', { class: 'ch09-sumline', text: tr(state.lineBreak ? 'ch09-seq-sumline-on' : 'ch09-seq-sumline-off', { n: a.N, sum: f3(a.sum), mean: f3(a.mean), tokens: a.n }) }));
     const head = h('div', { class: 'ch09-row ch09-row-head', 'aria-hidden': 'true' },

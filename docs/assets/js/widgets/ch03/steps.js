@@ -99,14 +99,14 @@ export function mountSteps(host, ctx, prev) {
       const js = keep.filter((j) => (side < 0 ? j < q : j > q)).sort((a, b) => a - b);
       js.forEach((j, i) => {
         const frac = js.length > 1 ? i / (js.length - 1) : 0;
-        endAt.set(j, x(q) + side * slot * (side < 0 ? 0.46 - 0.2 * frac : 0.26 + 0.2 * frac)); // far tokens end furthest out
+        endAt.set(j, x(q) + side * slot * (0.2 + 0.27 * frac)); // far tokens end furthest out, along the whole top of the box
       });
     }
     for (const j of keep) {
       const width1 = weighted ? 1.5 + 9 * Math.sqrt(row.weights[j]) : faint ? 1.5 : 3;
       const cls = ['ch03-arc', faint && j > q ? 'is-future' : '', weighted ? 'is-weighted' : ''].filter(Boolean).join(' ');
       if (j === q) {
-        const r = Math.min(slot * 0.2, 12);
+        const r = Math.min(slot * 0.13, 8);
         const loop = path(`M${x(q) - r} ${yb} C${x(q) - r * 1.8} ${yb - r * 3.2} ${x(q) + r * 1.8} ${yb - r * 3.2} ${x(q) + r - 3} ${yb - 3}`, { class: 'dline', 'stroke-width': width1 });
         root.append(g({ class: `darrow k-attn ${cls}` }, loop));
         continue;
@@ -114,7 +114,8 @@ export function mountSteps(host, ctx, prev) {
       const dx = Math.abs(x(j) - x(q));
       const peak = Math.min(0.17 * dx + 14, Hs - 16);
       const endX = endAt.get(j);
-      root.append(curve(x(j), yb, (x(j) + endX) / 2, yb - peak * 2, endX, yb - 2, { kind: 'attn', width: width1, head: Math.max(8, 4 + width1 * 1.4), cls }));
+      // the control point sits close above the end point, so each arrow head comes down steeply along its own arc
+      root.append(curve(x(j), yb, endX + (x(j) - endX) * 0.22, yb - peak * 2, endX, yb - 2, { kind: 'attn', width: width1, head: faint ? 6 : Math.max(8, 4 + width1 * 1.4), cls }));
     }
     return root;
   }

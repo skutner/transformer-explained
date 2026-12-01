@@ -30,7 +30,8 @@ export function mountPrefill(host, { model, tok }) {
         cell('one-by-one', r?.oneByOne),
         cell('last-step', r?.lastStep));
     });
-    ui.table.replaceChildren(h('div', { class: 'scroll-x', role: 'group', 'aria-label': tr('ch14-pf-table-label') },
+    // The scroll box stays the same element while the rows fill in, so its sideways-scroll hint is not rebuilt at every step.
+    ui.scroll.replaceChildren(
       h('table', { class: 'c14-pf-table' },
         h('caption', { class: 'visually-hidden', text: tr('ch14-pf-table-label') }),
         h('thead', {}, h('tr', {},
@@ -39,7 +40,7 @@ export function mountPrefill(host, { model, tok }) {
           h('th', { scope: 'col', text: tr('ch14-pf-col-per-token') }),
           h('th', { scope: 'col', text: tr('ch14-pf-col-one-by-one') }),
           h('th', { scope: 'col', text: tr('ch14-pf-col-last-step') }))),
-        h('tbody', {}, rows))));
+        h('tbody', {}, rows)));
   }
 
   function renderStatus() {
@@ -73,6 +74,8 @@ export function mountPrefill(host, { model, tok }) {
     observer?.disconnect();
     const run = button({ label: tr('ch14-pf-run'), variant: 'primary', icon: 'play', onClick: () => { measure(); } });
     ui = { run, status: h('p', { class: 'c14-status', role: 'status', 'aria-live': 'polite' }), table: h('div', { class: 'c14-pf-host' }) };
+    ui.scroll = h('div', { class: 'scroll-x', role: 'group', 'aria-label': tr('ch14-pf-table-label') });
+    ui.table.append(ui.scroll);
     host.replaceChildren(
       h('h3', { class: 'widget-title', text: tr('ch14-pf-title') }),
       h('div', { class: 'widget-row' }, run),

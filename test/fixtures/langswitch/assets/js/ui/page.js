@@ -36,3 +36,19 @@ if (val) {
 }
 const rnd = document.querySelector('span[data-value="rand"]');
 if (rnd) rnd.textContent = String(Math.random()); // unstable between loads: must be skipped, not compared
+
+const deferred = document.querySelector('span[data-value="deferred"]');
+if (deferred) {
+  const missing = new URLSearchParams(location.search).get('lang') === 'ro';
+  let ready;
+  const fill = () => { if (!missing) deferred.textContent = lang === 'ro' ? 'măsurat' : 'measured'; };
+  window.__check = {
+    prepareValues() {
+      return ready ??= new Promise((resolve) => setTimeout(() => {
+        fill();
+        onLangChange(fill);
+        resolve();
+      }, 50));
+    },
+  };
+}

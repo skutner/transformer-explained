@@ -126,7 +126,7 @@ export default {
   'ch02-sim-cos': { en: 'Cosine similarity', ro: 'Similaritate cosinus' },
   'ch02-sim-trained': { en: 'After training', ro: 'După antrenare' },
   'ch02-sim-start': { en: 'Random start (same two tokens)', ro: 'Început aleator (aceleași două tokenuri)' },
-  'ch02-sim-formula': { en: 'cosine = {dot} ÷ ({la} × {lb}) = {cos}', ro: 'cosinus = {dot} ÷ ({la} × {lb}) = {cos}' },
+  'ch02-sim-formula': { en: 'cosine = {dot} ÷ ({la} × {lb}) = {cos}', ro: 'cosinus = {dot} ÷ ({la} × {lb}) = {cos}' },
   'ch02-sim-meter': { en: 'Cosine {v} on a scale from −1 to 1', ro: 'Cosinus {v}, pe o scară de la −1 la 1' },
   'ch02-sim-meter-lo': { en: '−1\nopposite', ro: '−1\nopus' },
   'ch02-sim-meter-mid': { en: '0\nunrelated', ro: '0\nfără legătură' },

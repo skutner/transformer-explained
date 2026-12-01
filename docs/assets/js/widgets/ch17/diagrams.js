@@ -9,15 +9,19 @@ const tr = (k, v) => t(S, k, v);
 
 /** "Policy π_θ" -> "Policy π" followed by a real subscript "θ" (a lowered, smaller tspan) in the box's main label. */
 function subs(node) {
+  // The main text and the subscript are both tspans, as in ch03/diagram.js: WebKit draws a subscript tspan that
+  // follows a bare text node (with dominant-baseline central) raised, like an exponent; Chrome did not.
+  const NS = 'http://www.w3.org/2000/svg';
   for (const text of node.querySelectorAll('text')) {
     const m = /^(.*\S)_(\S+)$/.exec(text.textContent);
     if (!m) continue;
-    text.textContent = m[1];
-    const sub = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
-    sub.setAttribute('dy', '6');
+    const base = document.createElementNS(NS, 'tspan');
+    base.textContent = m[1];
+    const sub = document.createElementNS(NS, 'tspan');
+    sub.setAttribute('dy', '4');
     sub.setAttribute('font-size', '12');   // 12 is the site's smallest text size
     sub.textContent = m[2];
-    text.append(sub);
+    text.replaceChildren(base, sub);
   }
   return node;
 }

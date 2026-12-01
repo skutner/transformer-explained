@@ -73,6 +73,7 @@ export class SamplesPanel {
         h('div', { class: 'gpt-row' }, this.go),
         this.out, this.outNote, this.more));
     this.more.append(chapter());
+    applyLangToLinks(this.more); // built after page.js marked the page's links: keep ?lang=ro here too
     this.clear();
   }
 

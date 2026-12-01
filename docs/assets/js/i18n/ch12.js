@@ -117,7 +117,7 @@ export default {
   'ch12-ls-title': { en: 'The demo model’s gradients in 16 bits, with loss scaling', ro: 'Gradienții modelului demonstrativ pe 16 biți, cu scalarea pierderii' },
   'ch12-ls-setup': { en: 'The loss of the demo model on “{sentence}” and its backward pass, in 32-bit numbers. Each bar counts the gradients whose size lies in one power of 2, after the loss was multiplied by the scale below.', ro: 'Pierderea modelului demonstrativ pe „{sentence}” și trecerea ei înapoi, cu numere pe 32 de biți. Fiecare bară numără gradienții a căror mărime cade în intervalul unei puteri a lui 2, după ce pierderea a fost înmulțită cu factorul de mai jos.' },
   'ch12-ls-slider': { en: 'Loss scale (a power of 2)', ro: 'Factorul de scalare (o putere a lui 2)' },
-  'ch12-ls-slider-val': { en: '2^{k} = {scale}', ro: '2^{k} = {scale}' },
+  'ch12-ls-slider-val': { en: '2^{k} = {scale}', ro: '2^{k} = {scale}' },
   'ch12-ls-axis': { en: 'size of the gradient after scaling, as a power of 2', ro: 'mărimea gradientului după scalare, ca putere a lui 2' },
   'ch12-ls-hist-label': { en: 'Histogram of the sizes of the demo model’s gradients after scaling, coloured by what fp16 does to them.', ro: 'Histograma mărimilor gradienților modelului demonstrativ după scalare, colorată după ce face fp16 cu ei.' },
   'ch12-ls-table-summary': { en: 'The counts behind the bars, as a table', ro: 'Numerele din spatele barelor, ca tabel' },

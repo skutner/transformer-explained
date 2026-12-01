@@ -85,7 +85,7 @@
 .ch08-pa-seg { display: block; height: 100%; min-width: 2px; }
 .ch08-pa-embeddings { background: var(--c-embed); }
 .ch08-pa-attention { background: var(--c-attn); }
-.ch08-pa-mlp { background: var(--c-mlp); }
+.ch08-pa-mlp { background: repeating-linear-gradient(45deg, var(--c-mlp) 0 5px, color-mix(in srgb, var(--c-mlp) 45%, var(--ink)) 5px 8px); } /* striped, so that it never reads as the flat teal of Attention beside it */
 .ch08-pa-norms { background: var(--c-norm); }
 .ch08-pa-output { background: repeating-linear-gradient(135deg, var(--c-embed) 0 4px, var(--surface) 4px 7px); border: 1px solid var(--c-embed); }
 .ch08-pa-seg.ch08-pa-output { border-width: 0 0 0 1px; }

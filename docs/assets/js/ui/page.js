@@ -212,6 +212,18 @@ function openMenu() {
   });
 }
 
+/** Scrolls the sidebar's own list (never the page) so the current chapter's entry is fully inside it, clear of the footer. */
+function revealCurrentEntry() {
+  const sc = els.sidebar.querySelector('.sb-scroll');
+  const item = els.currentLi?.querySelector('.sb-item');
+  if (!sc || !item) return;
+  const s = sc.getBoundingClientRect(), r = item.getBoundingClientRect();
+  if (!s.height) return;
+  const pad = 12;
+  if (r.bottom > s.bottom - pad) sc.scrollTop += r.bottom - s.bottom + pad;
+  else if (r.top < s.top + pad) sc.scrollTop -= s.top + pad - r.top;
+}
+
 function closeMenu(returnFocus = true) {
   if (!state.menuOpen) return;
   state.menuOpen = false;
@@ -267,7 +279,6 @@ function collectHeadings() {
 
 function renderOutline() {
   collectHeadings();
-  currentSection = null; // the links are new: mark the current section on them again
   els.outline.replaceChildren();
   if (state.headings.length >= 2) {
     els.outline.append(h('nav', { 'aria-label': t(shell, 'shell-outline') },
@@ -452,7 +463,18 @@ function restoreFocus(key) {
   if (key.caret && key.caret[0] != null) { try { target.setSelectionRange(...key.caret); } catch { /* not a text input */ } }
 }
 
+// The browser tab title follows the language: "3. Atenția · Transformerele, explicate" (from chapters.js and shell.js).
+function applyTitle() {
+  const page = findPage(PAGE_ID);
+  const site = t(shell, 'shell-site-name');
+  if (page?.id === HOME.id) { document.title = site; return; }
+  if (!page?.title) return; // a page chapters.js has no title for (the dev gallery) keeps its own
+  const n = /^ch\d\d$/.test(page.id) ? `${Number(page.id.slice(2))}. ` : '';
+  document.title = `${n}${pageTitle(page)} · ${site}`;
+}
+
 function applyEverything() {
+  applyTitle();
   resolveChapterLinks(document);
   watchChapterLinks();
   applyLanguage(document);
@@ -464,6 +486,9 @@ function applyEverything() {
   mountWhereStrips(document);
   document.querySelectorAll('.scroll-hint span').forEach((s) => { s.textContent = t(shell, 'shell-scroll-hint'); });
   document.querySelectorAll('.scroll-x[data-sx-label]').forEach((b) => b.setAttribute('aria-label', t(shell, 'shell-scroll-hint')));
+  // the outline and the sidebar's section list were just built again: mark the current section on both
+  currentSection = null;
+  updateCurrentSection();
 }
 
 // ---------------------------------------------------------------- init
@@ -483,6 +508,9 @@ function init() {
   enhanceScrollX();
   new MutationObserver(() => enhanceScrollX()).observe(document.getElementById('site-content'), { childList: true, subtree: true });
   doc.classList.add('shell-ready');
+  revealCurrentEntry();
+  document.fonts?.ready.then(revealCurrentEntry);
+  window.addEventListener('load', revealCurrentEntry, { once: true });
 
   onLangChange(() => {
     const key = focusKey();

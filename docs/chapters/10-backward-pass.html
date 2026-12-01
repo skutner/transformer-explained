@@ -219,8 +219,8 @@
         </div>
       </details>
       <details class="math-details">
-        <summary data-i18n="ch10-md5-sum" lang="en">Math details: softmax and cross-entropy give p − y</summary>
-        <summary data-i18n="ch10-md5-sum" lang="ro">Detalii matematice: softmax și entropia încrucișată dau p − y</summary>
+        <summary data-i18n="ch10-md5-sum" lang="en">Math details: softmax and cross-entropy give p − y</summary>
+        <summary data-i18n="ch10-md5-sum" lang="ro">Detalii matematice: softmax și entropia încrucișată dau p − y</summary>
         <div data-i18n="ch10-md5" lang="en">
           <p>For one position with scores <span class="tex">z</span> (the logits), probabilities <span class="tex">p = \mathrm{softmax}(z)</span> and the real token <span class="tex">c</span>, the loss is <span class="tex">L = -\ln p_c</span>. The arriving gradient at <span class="tex">p</span> is <span class="tex">g_c = -1/p_c</span> and <span class="tex">g_i = 0</span> for every other <span class="tex">i</span>, so <span class="tex">\sum_i g_i p_i = -1</span>. The softmax rule of the previous fold-out, with <span class="tex">p</span> in place of <span class="tex">y</span>, gives</p>
           <div class="tex display">\frac{\partial L}{\partial z_j} = p_j\,(g_j + 1)</div>

@@ -29,12 +29,16 @@
 .gpt-notice[data-kind="error"] { color: var(--ink); font-weight: 600; padding: 0.4rem 0.7rem; border-left: 4px solid var(--c-backward); background: color-mix(in srgb, var(--c-backward) 10%, var(--surface)); border-radius: var(--radius-s); }
 
 /* ---------- tabs ---------- */
-.gpt-tabs { display: flex; gap: 3px; min-width: 0; }
+.gpt-tabs { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
+/* A tab never breaks inside a word: it keeps its word on one line and, when the five do not fit in one row, the row wraps
+   and the tabs on each line share the width. */
 .gpt-tab {
-  flex: 1 1 0; min-width: 0; min-height: var(--touch); padding: 0 0.15rem; font: inherit; font-size: 0.875rem; font-weight: 650;
+  flex: 1 1 28%; min-width: max-content; min-height: var(--touch); padding: 0 0.7rem; font: inherit; font-size: 0.875rem; font-weight: 650;
   color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius);
-  cursor: pointer; touch-action: manipulation; overflow-wrap: anywhere;
+  cursor: pointer; touch-action: manipulation; white-space: nowrap; overflow-wrap: normal; word-break: normal; hyphens: none;
 }
+.gpt[data-mode="tabs"] .gpt-tab { flex-basis: 28%; } /* narrow: three tabs, then two, each row sharing the width */
+@container widget (min-width: 36rem) { .gpt-tab, .gpt[data-mode="tabs"] .gpt-tab { flex: 1 1 auto; } } /* wide enough: all five in one row */
 .gpt-tab[aria-selected="true"] { color: var(--ink); background: var(--accent-tint); border-color: var(--accent); }
 
 /* ---------- body: settings and panels ---------- */
@@ -57,7 +61,7 @@
 .gpt[data-mode="tabs"] .gpt-transport {
   order: 4; position: sticky; bottom: 0; z-index: 20; flex-wrap: nowrap; justify-content: space-between;
   margin: 0 calc(-1 * clamp(0.6rem, 2vw, 1rem)); padding: var(--space-2) max(var(--space-3), var(--safe-right)) calc(var(--space-2) + var(--safe-bottom)) max(var(--space-3), var(--safe-left));
-  background: color-mix(in srgb, var(--bg) 94%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  background: var(--bg); /* opaque: the text scrolling behind it must not show through */
   border-top: 1px solid var(--border-strong); box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.08);
 }
 .gpt[data-mode="tabs"] .gpt-btns { flex-wrap: nowrap; flex: 1 1 auto; }
@@ -126,7 +130,7 @@ input.gpt-input[type="number"] { max-width: 8rem; }
 /* ---------- loss ---------- */
 .gpt-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }   /* 2 x 2, or all four in a row when there is room: never three and one */
 @container widget (min-width: 34rem) { .gpt-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.gpt-stat { display: flex; flex-direction: column; min-width: 0; padding: 0.35rem 0.6rem; background: var(--surface-2); border-radius: var(--radius-s); }
+.gpt-stat { display: flex; flex-direction: column; justify-content: space-between; gap: 0.1rem; min-width: 0; padding: 0.35rem 0.6rem; background: var(--surface-2); border-radius: var(--radius-s); }
 .gpt-stat-label { font-size: 0.8125rem; color: var(--ink-2); }
 .gpt-stat-value { font-size: var(--step-1); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .gpt-plot { width: 100%; contain: inline-size; overflow: hidden; }

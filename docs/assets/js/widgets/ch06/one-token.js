@@ -109,7 +109,7 @@ export function mountOneToken(host, ctx) {
         h('table', { class: 'data-table' }, h('caption', { class: 'visually-hidden', text: tr('ch06-ot-table-cap') }), h('thead', {}, head), h('tbody', {}, body))));
     }
 
-    const numBtn = button({ label: tr(state.numbers ? 'ch06-ot-numbers-hide' : 'ch06-ot-numbers-show'), variant: 'ghost', onClick: () => { state.numbers = !state.numbers; numBtn.querySelector('span').textContent = tr(state.numbers ? 'ch06-ot-numbers-hide' : 'ch06-ot-numbers-show'); numBtn.setAttribute('aria-pressed', String(state.numbers)); drawTable(); } });
+    const numBtn = button({ label: tr(state.numbers ? 'ch06-ot-numbers-hide' : 'ch06-ot-numbers-show'), onClick: () => { state.numbers = !state.numbers; numBtn.querySelector('span').textContent = tr(state.numbers ? 'ch06-ot-numbers-hide' : 'ch06-ot-numbers-show'); numBtn.setAttribute('aria-pressed', String(state.numbers)); drawTable(); } });
     numBtn.setAttribute('aria-pressed', String(state.numbers));
 
     function sentence() {

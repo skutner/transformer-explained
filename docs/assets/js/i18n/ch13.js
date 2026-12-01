@@ -32,7 +32,7 @@ export default {
   'ch13-te-title': { en: 'One distribution at five temperatures', ro: 'O distribuție la cinci temperaturi' },
   'ch13-te-slider': { en: 'Temperature', ro: 'Temperatură' },
   'ch13-te-bars': { en: 'Probability of the next token after dividing the scores by T', ro: 'Probabilitatea tokenului următor după împărțirea scorurilor la T' },
-  'ch13-te-readout': { en: 'At T = {T} the most likely token has probability {top} and the entropy is {h} bits.', ro: 'La T = {T}, tokenul cel mai probabil are probabilitatea {top}, iar entropia, în biți, este {h}.' },
+  'ch13-te-readout': { en: 'At T = {T} the most likely token has probability {top} and the entropy is {h} bits.', ro: 'La T = {T}, tokenul cel mai probabil are probabilitatea {top}, iar entropia, în biți, este {h}.' },
   'ch13-te-col-t': { en: 'T', ro: 'T' },
   'ch13-te-col-top': { en: 'Top token', ro: 'Cel mai probabil' },
   'ch13-te-col-h': { en: 'Entropy (bits)', ro: 'Entropie (biți)' },

@@ -9,14 +9,14 @@ export default {
   'ch09-sur-axis': { en: 'Probability axis', ro: 'Axa probabilității' },
   'ch09-sur-axis-linear': { en: 'Linear', ro: 'Liniară' },
   'ch09-sur-axis-log': { en: 'Logarithmic', ro: 'Logaritmică' },
-  'ch09-sur-compare': { en: 'Compare with 1 − p', ro: 'Compară cu 1 − p' },
-  'ch09-sur-compare-label': { en: '1 − p', ro: '1 − p' },
-  'ch09-sur-compare-now': { en: 'For comparison, 1 − p is {v}.', ro: 'Pentru comparație, 1 − p este {v}.' },
+  'ch09-sur-compare': { en: 'Compare with 1 − p', ro: 'Compară cu 1 − p' },
+  'ch09-sur-compare-label': { en: '1 − p', ro: '1 − p' },
+  'ch09-sur-compare-now': { en: 'For comparison, 1 − p is {v}.', ro: 'Pentru comparație, 1 − p este {v}.' },
   'ch09-sur-marks': { en: 'Marked probabilities', ro: 'Probabilități marcate' },
-  'ch09-sur-mark': { en: 'p = {p}: {loss}', ro: 'p = {p}: {loss}' },
+  'ch09-sur-mark': { en: 'p = {p}: {loss}', ro: 'p = {p}: {loss}' },
   'ch09-sur-x': { en: 'probability p of the right token', ro: 'probabilitatea p a tokenului corect' },
   'ch09-sur-y': { en: 'loss −ln p', ro: 'pierderea −ln p' },
-  'ch09-sur-plot-label': { en: 'Plot of the loss −ln p against the probability p that the model gave to the right token. Marked: p = 1, 0.5, 0.1 and 0.01.', ro: 'Graficul pierderii −ln p în funcție de probabilitatea p pe care modelul a dat‑o tokenului corect. Marcate: p = 1, 0.5, 0.1 și 0.01.' },
+  'ch09-sur-plot-label': { en: 'Plot of the loss −ln p against the probability p that the model gave to the right token. Marked: p = 1, 0.5, 0.1 and 0.01.', ro: 'Graficul pierderii −ln p în funcție de probabilitatea p pe care modelul a dat‑o tokenului corect. Marcate: p = 1, 0.5, 0.1 și 0.01.' },
   'ch09-sur-stat-p': { en: 'Probability p', ro: 'Probabilitatea p' },
   'ch09-sur-stat-nats': { en: 'Loss −ln p (nats)', ro: 'Pierderea −ln p (nats)' },
   'ch09-sur-stat-bits': { en: 'The same in bits', ro: 'Aceeași, în biți' },
@@ -25,7 +25,7 @@ export default {
   'ch09-sur-verdict-mid': { en: 'At this probability the loss is modest.', ro: 'La această probabilitate, pierderea este moderată.' },
   'ch09-sur-verdict-low': { en: 'At this probability the loss is large.', ro: 'La această probabilitate, pierderea este mare.' },
   'ch09-sur-verdict-tiny': { en: 'At this probability the loss is very large.', ro: 'La această probabilitate, pierderea este foarte mare.' },
-  'ch09-sur-cap': { en: 'Drag across the plot, use the slider, or press a mark to set the probability. The curve is the loss −ln p, in nats, for the right token. On the logarithmic axis the same curve is a straight line. Try p = 0.1, then 0.01, then 0.001, and watch how much the loss grows each time the probability is divided by 10.', ro: 'Trage pe grafic, folosește glisorul sau apasă un marcaj ca să stabilești probabilitatea. Curba este pierderea −ln p, în nats, pentru tokenul corect. Pe axa logaritmică, aceeași curbă este o linie dreaptă. Încearcă p = 0.1, apoi 0.01, apoi 0.001 și urmărește cât crește pierderea de fiecare dată când probabilitatea se împarte la 10.' },
+  'ch09-sur-cap': { en: 'Drag across the plot, use the slider, or press a mark to set the probability. The curve is the loss −ln p, in nats, for the right token. On the logarithmic axis the same curve is a straight line. Try p = 0.1, then 0.01, then 0.001, and watch how much the loss grows each time the probability is divided by 10.', ro: 'Trage pe grafic, folosește glisorul sau apasă un marcaj ca să stabilești probabilitatea. Curba este pierderea −ln p, în nats, pentru tokenul corect. Pe axa logaritmică, aceeași curbă este o linie dreaptă. Încearcă p = 0.1, apoi 0.01, apoi 0.001 și urmărește cât crește pierderea de fiecare dată când probabilitatea se împarte la 10.' },
 
   // ----- sequence loss -----
   'ch09-seq-title': { en: 'Loss of a whole text', ro: 'Pierderea unui text întreg' },
@@ -51,7 +51,7 @@ export default {
   'ch09-seq-guess': { en: 'top choice: {token} ({p})', ro: 'prima alegere: {token} ({p})' },
   'ch09-seq-guess-same': { en: '✓ its top choice', ro: '✓ prima lui alegere' },
   'ch09-seq-row-label': { en: '{token} after {after}: probability {p}, loss {loss}', ro: '{token} după {after}: probabilitate {p}, pierdere {loss}' },
-  'ch09-seq-cap': { en: 'Pick an example or type your own text (the model reads English and Romanian best, since that is what it was trained on). The blue bar is the probability the model gave to the real next token; a full bar is 1. The orange bar is its loss −ln p on a scale from 0 to {max}; a loss beyond that ends in an arrow and the number tells the rest. Guessing evenly among all {V} tokens would cost ln {V} = {lnV} at every position.', ro: 'Alege un exemplu sau scrie propriul text (modelul citește cel mai bine engleza și româna, pentru că pe ele a fost antrenat). Bara albastră este probabilitatea dată de model tokenului următor real; o bară plină înseamnă 1. Bara portocalie este pierderea lui, −ln p, pe o scară de la 0 la {max}; o pierdere mai mare se termină cu o săgeată, iar numărul spune restul. Ghicitul uniform între toate tokenurile ({V}) ar costa ln {V} = {lnV} la fiecare poziție.' },
+  'ch09-seq-cap': { en: 'Pick an example or type your own text (the model reads English and Romanian best, since that is what it was trained on). The blue bar is the probability the model gave to the real next token; a full bar is 1. The orange bar is its loss −ln p on a scale from 0 to {max}; a loss beyond that ends in an arrow and the number tells the rest. Guessing evenly among all {V} tokens would cost ln {V} = {lnV} at every position.', ro: 'Alege un exemplu sau scrie propriul text (modelul citește cel mai bine engleza și româna, pentru că pe ele a fost antrenat). Bara albastră este probabilitatea dată de model tokenului următor real; o bară plină înseamnă 1. Bara portocalie este pierderea lui, −ln p, pe o scară de la 0 la {max}; o pierdere mai mare se termină cu o săgeată, iar numărul spune restul. Ghicitul uniform între toate tokenurile ({V}) ar costa ln {V} = {lnV} la fiecare poziție.' },
 
   // ----- the push of one position -----
   'ch09-grad-title': { en: 'Gradient of the loss with respect to each score', ro: 'Gradientul pierderii în raport cu fiecare scor' },
@@ -68,10 +68,10 @@ export default {
   'ch09-grad-col-token': { en: 'Token', ro: 'Token' },
   'ch09-grad-col-p': { en: 'Probability p', ro: 'Probabilitatea p' },
   'ch09-grad-col-axis': { en: '← raise the score | lower it →', ro: '← crește scorul | scade‑l →' },
-  'ch09-grad-col-push': { en: 'Gradient p − y', ro: 'Gradientul p − y' },
+  'ch09-grad-col-push': { en: 'Gradient p − y', ro: 'Gradientul p − y' },
   'ch09-grad-list': { en: 'Gradient for the score of each token', ro: 'Gradientul pentru scorul fiecărui token' },
-  'ch09-grad-context': { en: 'After “{after}” the real next token is {token}. The model gave it p = {p}, so the loss of this position is {loss}.', ro: 'După „{after}”, tokenul următor real este {token}. Modelul i‑a dat p = {p}, deci pierderea acestei poziții este {loss}.' },
-  'ch09-grad-check': { en: 'The engine computed all {V} gradients with its backward pass. They add up to {total}, and the largest difference from p − y is {diff}.', ro: 'Motorul de calcul a calculat toți gradienții ({V}) cu trecerea lui înapoi. Suma lor este {total}, iar cea mai mare diferență față de p − y este {diff}.' },
+  'ch09-grad-context': { en: 'After “{after}” the real next token is {token}. The model gave it p = {p}, so the loss of this position is {loss}.', ro: 'După „{after}”, tokenul următor real este {token}. Modelul i‑a dat p = {p}, deci pierderea acestei poziții este {loss}.' },
+  'ch09-grad-check': { en: 'The engine computed all {V} gradients with its backward pass. They add up to {total}, and the largest difference from p − y is {diff}.', ro: 'Motorul de calcul a calculat toți gradienții ({V}) cu trecerea lui înapoi. Suma lor este {total}, iar cea mai mare diferență față de p − y este {diff}.' },
   'ch09-grad-cap': { en: 'The real token has a negative gradient: the loss would fall if its score rose. Every other token has a positive gradient equal to the probability it was given: the loss would fall if its score fell. Training does not move the scores directly; it passes each gradient back to the numbers that produced the scores (the next chapter).', ro: 'Tokenul real are un gradient negativ: pierderea ar scădea dacă i‑ar crește scorul. Orice alt token are un gradient pozitiv, egal cu probabilitatea primită: pierderea ar scădea dacă i‑ar scădea scorul. Antrenarea nu mută scorurile direct; trimite fiecare gradient înapoi, la numerele care au produs scorurile (capitolul următor).' },
 
   // ----- the loss ruler -----

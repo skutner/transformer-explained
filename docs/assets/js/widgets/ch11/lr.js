@@ -27,7 +27,7 @@ const powerOfTen = (v) => {
 // the four lines of the loss plot differ in colour and dash
 const LINES = {
   small: { color: 'var(--series-1)', dash: '2 5' },
-  smooth: { color: 'var(--series-3)', dash: '9 5' },
+  smooth: { color: 'var(--series-4)', dash: '9 5' }, // yellow: teal sat too close to the green of "best"
   best: { color: 'var(--series-6)', dash: null },
   big: { color: 'var(--series-8)', dash: '12 4 2 4' },
 };

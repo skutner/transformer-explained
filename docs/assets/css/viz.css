@@ -25,7 +25,7 @@
   line-height: 1.5;
   color: var(--ink);
   background: color-mix(in srgb, var(--k, var(--c-token)) 13%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--k, var(--c-token)) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--k, var(--c-token)) var(--chip-edge), transparent);
   border-radius: 999px;
   /* A chip keeps its text on one line unless it is wider than its row (long labels, large iPhone text sizes): then it wraps
      instead of pushing the page sideways. In a wrapping row of chips, short chips move to the next line first. */
@@ -179,6 +179,7 @@
 /* ---------- Line plot ---------- */
 .lineplot { max-width: 100%; }
 .lp-legend, .chapter ul.lp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.2rem; list-style: none; margin: 0 0 var(--space-2); padding: 0; font-size: var(--step--1); color: var(--ink); line-height: 1.3; }
+.lp-legend li, .chapter .lp-legend > li + li, .chapter ul.chips > li + li { margin: 0; } /* `.chapter li + li` (layout.css) added a top margin to every item but the first in a wrapping row */
 .lp-legend li { display: inline-flex; align-items: center; gap: 0.5rem; }
 .lp-stage { width: 100%; }
 .lp-svg { display: block; max-width: none; touch-action: pan-y; overflow: visible; user-select: none; -webkit-user-select: none; }
@@ -205,11 +206,13 @@ svg .has-space-mark, .diagram .dtext.has-space-mark { font-family: var(--font-mo
 .ws-title { font-size: 0.78rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 0.35rem; }
 .ws-scroll { padding: 2px; margin: -2px; }
 .ws-list, .chapter ol.ws-list { display: flex; align-items: center; width: max-content; min-width: 100%; list-style: none; margin: 0; padding: 0; }
-.ws-step { display: flex; align-items: center; margin: 0; }
+.ws-step, .chapter .ws-list > .ws-step + .ws-step { display: flex; align-items: center; margin: 0; } /* the second form beats `.chapter li + li` (layout.css), whose top margin lowered every pill but the first */
 .ws-step + .ws-step::before { content: ""; flex: none; width: 0.3rem; height: 2px; margin: 0 0.1rem; background: var(--c-forward); opacity: 0.55; }
 .ws-stage {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 4.25rem; /* a short label (Text) keeps the same pill proportions as the others */
   min-height: 2.25rem;
   padding: 0 0.5rem;
   font-size: 0.8125rem;
@@ -219,7 +222,7 @@ svg .has-space-mark, .diagram .dtext.has-space-mark { font-family: var(--font-mo
   color: var(--ink);
   text-decoration: none;
   background: color-mix(in srgb, var(--k, var(--c-forward)) 9%, var(--surface));
-  border: 1.5px solid color-mix(in srgb, var(--k, var(--c-forward)) 50%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--k, var(--c-forward)) var(--pill-edge), transparent);
   border-radius: 999px;
 }
 @media (hover: hover) { a.ws-stage:hover { background: color-mix(in srgb, var(--k, var(--c-forward)) 20%, var(--surface)); text-decoration: none; } }

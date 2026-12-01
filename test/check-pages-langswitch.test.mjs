@@ -90,4 +90,13 @@ describe('lang-switch row on a stand-in site', () => {
     const a = res.rows.find((r) => r.group === 'langswitch').assertions.find((x) => x.name === 'lang-ro-stale-strings');
     assert.match(a.detail, /Reset the demo/);
   });
+
+  test('awaits deferred prose on each load and rejects a placeholder even when preparation resolves', async () => {
+    const res = await run(['values-pending.html']);
+    const lang = row(res, 'values-pending');
+    assert.ok(lang.assertions.some((a) => a.name === 'lang-ro-errors' && a.ok), 'the prepared English load switched to Romanian');
+    assert.ok(lang.assertions.some((a) => a.name === 'lang-en-errors' && a.ok), 'the page switched back to English');
+    assert.deepEqual(failed(res, 'values-pending'), ['runner']);
+    assert.match(lang.assertions.find((a) => !a.ok).detail, /computed values still missing on fresh ro load 1: deferred#1/);
+  });
 });

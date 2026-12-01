@@ -13,10 +13,10 @@
 /* ---------- Progress bar and numbers of the live run ---------- */
 .ch12-bar { --pct: 0%; height: 0.5rem; margin: 0 0 var(--space-2); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
 .ch12-bar-fill { display: block; height: 100%; width: var(--pct); background: var(--accent); border-radius: 999px; }
-.ch12-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; padding: 0; }
+.ch12-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: var(--space-2) var(--space-4); margin: var(--space-3) 0 0; padding: 0; }
 .ch12-stat { min-width: 0; }
 .ch12-stat dt { font-size: var(--step--1); color: var(--ink-2); }
-.ch12-stat dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ch12-stat dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; } /* a value and its unit never split over two lines */
 
 /* ---------- Samples ---------- */
 .chapter ol.ch12-samples, .ch12-samples { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }

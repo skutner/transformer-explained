@@ -47,6 +47,19 @@
 
 /* ---------- Pipeline widget ---------- */
 .hp { --hp-gap: 1.3rem; --hp-gapx: 2.4rem; }
+/* Dark theme: the shared diverging steps near zero are near-grey; the vector strips mostly use those steps,
+   so this page keeps clearly blue and clearly red steps on both sides of the grey centre. */
+@media (prefers-color-scheme: dark) {
+  .hp {
+    --div-0: #5aa0f0;
+    --div-1: #3f82d6;
+    --div-2: #2f68b0;
+    --div-3: #3a3a3a;
+    --div-4: #b04a42;
+    --div-5: #d65850;
+    --div-6: #f07a74;
+  }
+}
 .hp-status { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 var(--space-3); font-size: var(--step--1); color: var(--ink-2); }
 .hp-status[hidden] { display: none; }
 .hp-status::before { content: ""; flex: none; width: 1rem; height: 1rem; border: 2px solid var(--axis); border-top-color: var(--accent); border-radius: 50%; animation: hp-spin 0.8s linear infinite; }

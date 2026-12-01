@@ -19,8 +19,8 @@ export function mountRepeat(host, ctx) {
   const results = [];
   const state = { started: false, finished: false };
   let els = {};
-  let resolveDone;
-  const done = new Promise((r) => { resolveDone = r; });
+  let resolveDone, rejectDone;
+  const done = new Promise((resolve, reject) => { resolveDone = resolve; rejectDone = reject; });
 
   function paint() {
     const sum = summarise(results);
@@ -76,17 +76,17 @@ export function mountRepeat(host, ctx) {
   function start() {
     if (state.started) return done;
     state.started = true;
-    paint();
-    const tick = makeTicker(8);
     (async () => {
+      paint();
+      const tick = makeTicker(8);
       for (let i = 0; i < jobs.length; i++) {
         results.push(await runJobAsync(model, tok, jobs[i], tick));
         if ((i + 1) % 4 === 0) paint();
       }
       state.finished = true;
       paint();
-      resolveDone(summarise(results));
-    })();
+      return summarise(results);
+    })().then(resolveDone, rejectDone);
     return done;
   }
 

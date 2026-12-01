@@ -40,7 +40,7 @@ export default {
   'ch17-lora-title': { en: 'Fine-tune the demo model with LoRA', ro: 'Ajustează fin modelul demonstrativ cu LoRA' },
   'ch17-lora-lead': { en: 'The new habit: cats sit on the roof. In the text the demo model learned, cats mostly sit on the mat. Only the small adapters are trained; the model’s own parameters stay frozen.', ro: 'Noul obicei: pisicile stau pe acoperiș. În textul pe care l‑a învățat modelul demonstrativ, pisicile stau mai ales pe covor. Sunt antrenate doar adaptoarele mici; parametrii proprii ai modelului rămân înghețați.' },
   'ch17-lora-rank': { en: 'Rank r', ro: 'Rangul r' },
-  'ch17-lora-rank-value': { en: 'r = {r}', ro: 'r = {r}' },
+  'ch17-lora-rank-value': { en: 'r = {r}', ro: 'r = {r}' },
   'ch17-lora-targets': { en: 'Layers that get adapters', ro: 'Straturile care primesc adaptoare' },
   'ch17-lora-t-qv': { en: 'Attention q and v', ro: 'Atenția: q și v' },
   'ch17-lora-t-attn': { en: 'All attention (q, k, v, o)', ro: 'Toată atenția (q, k, v, o)' },
@@ -112,7 +112,7 @@ export default {
   'ch17-dpo-loss': { en: 'DPO loss of this pair', ro: 'Pierderea DPO a acestei perechi' },
   'ch17-dpo-pprefer': { en: 'σ(margin), the implied chance that the preferred answer wins', ro: 'σ(marjă), șansa implicită ca răspunsul preferat să câștige' },
   'ch17-dpo-trained': { en: 'The policy is the model fine-tuned in the box above.', ro: 'Politica este modelul ajustat fin în caseta de mai sus.' },
-  'ch17-dpo-untrained': { en: 'No fine-tune yet, so the policy is the reference: both log ratios are 0, the margin is 0 and the loss is ln 2 = {ln2}.', ro: 'Încă nu există o ajustare fină, deci politica este chiar referința: ambele rapoarte logaritmice sunt 0, marja este 0, iar pierderea este ln 2 = {ln2}.' },
+  'ch17-dpo-untrained': { en: 'No fine-tune yet, so the policy is the reference: both log ratios are 0, the margin is 0 and the loss is ln 2 = {ln2}.', ro: 'Încă nu există o ajustare fină, deci politica este chiar referința: ambele rapoarte logaritmice sunt 0, marja este 0, iar pierderea este ln 2 = {ln2}.' },
   'ch17-dpo-cap': { en: 'The log probability of an answer is the sum of the log probabilities of its tokens, each given everything before it. A positive margin means the policy has moved toward the preferred answer, more than toward the other one, relative to the reference. The dog pair is there to catch leaks: a margin below 0 means the policy moved away from an answer we still want. Move β, and compare the two fine-tune texts above.', ro: 'Log‑probabilitatea unui răspuns este suma log‑probabilităților tokenurilor lui, fiecare, știind tot ce vine înaintea lui. O marjă pozitivă înseamnă că politica s‑a mutat spre răspunsul preferat mai mult decât spre celălalt, față de referință. Perechea cu câinele este acolo ca să prindă scurgerile: o marjă sub 0 înseamnă că politica s‑a îndepărtat de un răspuns pe care încă îl vrem. Mută β și compară cele două texte de ajustare fină de mai sus.' },
 
   // ----- diagrams -----

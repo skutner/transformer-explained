@@ -60,6 +60,9 @@ const int = fmtInt;
 /** A power as an element, 10 with a raised exponent, so the exponent is real text of its own size (not a tiny Unicode superscript). */
 const powEl = (base, e) => h('span', {}, String(base), h('sup', { class: 'ch12-sup', text: String(e).replace('-', '−') }));
 
+/** A string with "^k" parts as nodes: the exponents become real superscripts. */
+const withSup = (text) => text.split(/\^(-?\d+)/).map((part, i) => (i % 2 ? h('sup', { class: 'ch12-sup', text: part.replace('-', '−') }) : part));
+
 const CHIPS = [
   { value: '0.1', key: 'ch12-pr-chip-tenth' },
   { value: '1/3', key: 'ch12-pr-chip-third' },
@@ -286,11 +289,16 @@ export function mountLossScale(host) {
         ui.bars,
         h('div', { class: 'ch12-axis' }, ...ticks),
         h('p', { class: 'ch12-axis-title', text: tr('ch12-ls-axis') })),
-      ui.details = h('details', { class: 'ch12-hist-details', open: state.tableOpen }, h('summary', { text: tr('ch12-ls-table-summary') }), h('div', { class: 'scroll-x ch12-hist-scroll' }, ui.table)),
+      ui.details = h('details', { class: 'ch12-hist-details math-details', open: state.tableOpen }, h('summary', { text: tr('ch12-ls-table-summary') }), h('div', { class: 'scroll-x ch12-hist-scroll' }, ui.table)),
       h('ul', { class: 'ch12-legend', 'aria-hidden': 'true' },
         ['lost', 'subnormal', 'normal', 'overflow'].map((k) => h('li', {}, h('span', { class: `ch12-key ch12-h-${k}` }), tr(`ch12-ls-leg-${k}`)))),
       ui.stats,
       h('p', { class: 'widget-caption', text: tr('ch12-ls-caption') }));
+    // the slider writes its value as plain text; show the exponent raised (again after every change event, which rewrites it)
+    const raiseValue = () => sl.el.querySelector('output')?.replaceChildren(...withSup(tr('ch12-ls-slider-val', { k: sl.get(), scale: int(2 ** sl.get()) })));
+    sl.input.addEventListener('input', raiseValue);
+    sl.input.addEventListener('change', raiseValue);
+    raiseValue();
     ui.details.addEventListener('toggle', () => { state.tableOpen = ui.details.open; }); // kept over a language change
     paint();
   }

@@ -186,7 +186,7 @@ window.__check = {
       const rp = handles.rope;
       rp.set({ m: 2, n: 5, lock: false, base: 10000 });
       ok(hosts.rope.querySelectorAll('.ch05-panel').length === 4, 'rope widget: four pair panels');
-      ok(/n − m/.test(rp.readText()), 'rope widget: shows n − m');
+      ok(/n\s−\sm/.test(rp.readText()), 'rope widget: shows n − m');
       const rows = [...hosts.rope.querySelectorAll('.ch05-rope-read tbody tr')].slice(0, 4).map((r) => r.lastElementChild.textContent);
       ok(rows.length === 4 && rows.every((x) => x === rows[0]), `rope widget: the four same-distance rows show one dot product (${rows.join(' | ')})`);
       // the lock, driven by real input events on the slider
