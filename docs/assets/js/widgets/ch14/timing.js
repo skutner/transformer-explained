@@ -6,8 +6,15 @@
 
 import { noGrad } from '../../engine/index.js';
 
-const pause = () => new Promise((r) => setTimeout(r, 0));
 const now = () => performance.now();
+// Give the page back to the browser after about 30 ms of work, not after every round: in a tab the browser slows down
+// (a hidden tab runs timers about once a second) the number of pauses decides how long the measurement takes.
+let lastPause = now();
+const pause = async () => {
+  if (now() - lastPause < 30) return;
+  await new Promise((r) => setTimeout(r, 0));
+  lastPause = now();
+};
 
 /** Average milliseconds per call of fn, repeating for at least minMs. Takes the best (lowest) of `rounds` rounds. */
 async function perCall(fn, { minMs = 25, rounds = 3 } = {}) {

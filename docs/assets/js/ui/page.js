@@ -363,18 +363,21 @@ function enhanceScrollX(root = document) {
       if (over && !box.dataset.sxFocus) {
         // Focusable only while it overflows, so keyboards can scroll it.
         box.dataset.sxFocus = '1';
-        box.tabIndex = 0;
-        box.setAttribute('role', 'region');
-        if (!box.hasAttribute('aria-label') && !box.hasAttribute('aria-labelledby')) { box.setAttribute('aria-label', t(shell, 'shell-scroll-hint')); box.dataset.sxLabel = '1'; }
+        // Remember what this code added, and touch only that later: a widget's own tabindex, role and aria-label stay as they are.
+        if (!box.hasAttribute('tabindex')) { box.tabIndex = 0; box.dataset.sxTab = '1'; }
+        if (!box.hasAttribute('role')) { box.setAttribute('role', 'region'); box.dataset.sxRole = '1'; }
+        if (box.dataset.sxRole && !box.hasAttribute('aria-label') && !box.hasAttribute('aria-labelledby')) { box.setAttribute('aria-label', t(shell, 'shell-scroll-hint')); box.dataset.sxLabel = '1'; }
       } else if (!over && box.dataset.sxFocus) {
         delete box.dataset.sxFocus;
-        box.removeAttribute('tabindex');
-        box.removeAttribute('role');
+        if (box.dataset.sxTab) { box.removeAttribute('tabindex'); delete box.dataset.sxTab; }
+        if (box.dataset.sxRole) { box.removeAttribute('role'); delete box.dataset.sxRole; }
         if (box.dataset.sxLabel) { box.removeAttribute('aria-label'); delete box.dataset.sxLabel; }
       }
     };
-    box.addEventListener('scroll', () => { if (box.scrollLeft > 4) box.classList.add('has-scrolled'); check(); }, { passive: true });
-    const ro = new ResizeObserver(check);
+    box.addEventListener('scroll', () => { if (box.scrollLeft > 4 && !box.dataset.sxIgnore) box.classList.add('has-scrolled'); check(); }, { passive: true });
+    // check() changes the box's size (the touch-sized min-height, the hint), so it runs in the next frame, not inside the observer callback.
+    let frame = 0;
+    const ro = new ResizeObserver(() => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; check(); }); });
     ro.observe(box);
     for (const c of box.children) ro.observe(c);
     box.addEventListener('pointerenter', check);
@@ -418,6 +421,35 @@ function watchChapterLinks() {
   xrefObserver.observe(document.body, { childList: true, subtree: true });
 }
 
+// ---------------------------------------------------------------- keyboard focus across a language change
+
+const INDEXED = ['#page-outline', '.sb-sections', '.where-strip', '.pager'];
+const FOCUSABLE = 'a[href], button, input, [tabindex]';
+/** Describes the focused element so that the rebuilt copy can be found again (the shell rebuilds its chrome on a language change). */
+function focusKey() {
+  const a = document.activeElement;
+  if (!a || a === document.body) return null;
+  const caret = a.tagName === 'INPUT' ? [a.selectionStart, a.selectionEnd] : null;
+  if (a.dataset?.option && a.closest('.sb-lang')) return { sel: `.sb-lang [data-option="${a.dataset.option}"]` };
+  if (a.id) return { sel: '#' + CSS.escape(a.id), caret };
+  for (const c of ['.sb-close', '.sb-kbd', '.sb-brand']) if (a.matches(c)) return { sel: '#site-sidebar ' + c };
+  if (a.matches('a.sb-item') && els.sidebar.contains(a) && !a.closest('.sb-sections')) return { sel: `#site-sidebar a.sb-item[data-href0="${CSS.escape(a.dataset.href0 ?? a.getAttribute('href'))}"]` };
+  for (const c of INDEXED) {
+    const box = a.closest(c);
+    if (box) return { container: c, index: [...box.querySelectorAll(FOCUSABLE)].indexOf(a) };
+  }
+  return null;
+}
+function restoreFocus(key) {
+  if (!key || document.activeElement?.matches?.(key.sel || '*') && key.sel && document.activeElement !== document.body) return;
+  let target = null;
+  if (key.sel) target = document.querySelector(key.sel);
+  else if (key.container) target = document.querySelector(key.container)?.querySelectorAll(FOCUSABLE)[key.index] ?? null;
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  if (key.caret && key.caret[0] != null) { try { target.setSelectionRange(...key.caret); } catch { /* not a text input */ } }
+}
+
 function applyEverything() {
   resolveChapterLinks(document);
   watchChapterLinks();
@@ -429,7 +461,7 @@ function applyEverything() {
   renderPager();
   mountWhereStrips(document);
   document.querySelectorAll('.scroll-hint span').forEach((s) => { s.textContent = t(shell, 'shell-scroll-hint'); });
-  document.querySelectorAll('.scroll-x[role="region"]').forEach((b) => b.setAttribute('aria-label', t(shell, 'shell-scroll-hint')));
+  document.querySelectorAll('.scroll-x[data-sx-label]').forEach((b) => b.setAttribute('aria-label', t(shell, 'shell-scroll-hint')));
 }
 
 // ---------------------------------------------------------------- init
@@ -450,7 +482,15 @@ function init() {
   new MutationObserver(() => enhanceScrollX()).observe(document.getElementById('site-content'), { childList: true, subtree: true });
   doc.classList.add('shell-ready');
 
-  onLangChange(() => { applyEverything(); renderTex(); });
+  onLangChange(() => {
+    const key = focusKey();
+    const scrolls = els.sidebar.querySelector('.sb-scroll')?.scrollTop ?? 0;
+    applyEverything();
+    renderTex();
+    const sc = els.sidebar.querySelector('.sb-scroll');
+    if (sc) sc.scrollTop = scrolls;
+    restoreFocus(key);
+  });
   for (const q of ['(min-width: 700px)', '(min-width: 1100px)']) window.matchMedia(q).addEventListener('change', updateLayout);
   window.addEventListener('scroll', () => {
     if (!init.raf) init.raf = requestAnimationFrame(() => { init.raf = 0; onScrollBar(); updateCurrentSection(); });

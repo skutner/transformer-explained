@@ -9,6 +9,7 @@ import S from '../../i18n/ch14.js';
 import { kvPerToken, kvBytes, bytesText, int } from './counts.js';
 
 const tr = (k, v) => t(S, k, v);
+const bytesOf = (n) => bytesText(n, tr('ch14-unit-bytes'));
 
 export const L_OPTIONS = [1, 2, 4, 8, 12, 16, 24, 32, 40, 48, 60, 80, 96, 126];
 export const KV_OPTIONS = [1, 2, 4, 8, 16, 32, 64, 128];
@@ -17,7 +18,7 @@ export const T_OPTIONS = [32, 128, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65
 export const BATCH_OPTIONS = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];
 export const BYTES_OPTIONS = [4, 2, 1];
 
-/** The example context length of the big presets: the same 4,096 tokens as chapter 4 (an example, not a limit of the models). */
+/** The example context length of the big presets: the same 4096 tokens as chapter 4 (an example, not a limit of the models). */
 export const EXAMPLE_T = 4096;
 
 /**
@@ -61,9 +62,9 @@ export function mountMemory(host, { demo }) {
     const r = results();
     const rows = [
       ['per-token', tr('ch14-mem-row-per-token'), int(r.perToken)],
-      ['bytes-per-token', tr('ch14-mem-row-bytes-per-token', { b: s.bytes }), bytesText(r.bytesPerToken)],
+      ['bytes-per-token', tr('ch14-mem-row-bytes-per-token', { b: s.bytes }), bytesOf(r.bytesPerToken)],
       ['tokens', tr('ch14-mem-row-tokens', { T: int(s.T), B: int(s.batch) }), int(r.tokens)],
-      ['total', tr('ch14-mem-row-total'), bytesText(r.total)],
+      ['total', tr('ch14-mem-row-total'), bytesOf(r.total)],
     ];
     ui.out.replaceChildren(
       h('dl', { class: 'c14-mem-dl' }, ...rows.map(([key, name, value]) => h('div', { class: ['c14-mem-row', key === 'total' && 'is-total'] }, h('dt', { text: name }), h('dd', { 'data-row': key, text: value })))));
@@ -73,7 +74,7 @@ export function mountMemory(host, { demo }) {
     const id = currentPreset();
     ui.source.textContent = tr(`ch14-mem-src-${id}`, { L: s.L, kv: s.kv, dh: s.dh, T: int(s.T), bytes: s.bytes });
     host.dataset.preset = id;
-    ui.status.textContent = tr('ch14-mem-status', { per: bytesText(r.bytesPerToken), total: bytesText(r.total), T: int(s.T), B: int(s.batch) });
+    ui.status.textContent = tr('ch14-mem-status', { per: bytesOf(r.bytesPerToken), total: bytesOf(r.total), T: int(s.T), B: int(s.batch) });
   }
 
   function syncControls() {

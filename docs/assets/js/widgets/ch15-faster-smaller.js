@@ -2,7 +2,7 @@
 // The speculative widgets need only the demo model and counts from the training text; the quantization widget also waits for the
 // measurements (loss on held-out text and so on), so it shows a loading message until they are done.
 
-import { h } from '../ui/util.js';
+import { h, fmtInt } from '../ui/util.js';
 import { t, onLangChange } from '../ui/i18n.js';
 import { fillValues } from '../ui/values.js';
 import S from '../i18n/ch15.js';
@@ -18,16 +18,26 @@ const hosts = { spec: q('ch15-speculative'), check: q('ch15-spec-check'), quant:
 for (const host of Object.values(hosts)) host?.classList.add('ch15-widget');
 
 const handles = {};
-function skeleton(host, message, cls = '') {
-  host?.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: message }));
+// The loading and error notes follow a language change until the widgets replace them.
+let phase = 'loading';   // 'loading' | 'ready' | 'error'
+function skeleton(first = false) {
+  if (phase === 'ready') return;
+  const failed = phase === 'error';
+  // while loading, every widget that has not mounted yet shows the note (the speculative ones replace it as soon as they mount)
+  const waiting = [hosts.quant, !handles.spec && hosts.spec, !handles.check && hosts.check].filter(Boolean);
+  for (const host of first || failed ? Object.values(hosts) : waiting) {
+    host?.replaceChildren(h('p', { class: ['widget-caption', failed && 'ch15-error'], role: failed ? 'alert' : null, text: failed ? tr('ch15-error') : tr('ch15-loading') }));
+  }
 }
-for (const host of Object.values(hosts)) skeleton(host, tr('ch15-loading'));
+skeleton(true);
+onLangChange(() => skeleton());
 
 const ready = buildContext().then(async (ctx) => {
   handles.ctx = ctx;
   if (hosts.spec) handles.spec = mountSpeculative(hosts.spec, ctx);
   if (hosts.check) handles.check = mountSpecCheck(hosts.check, ctx);
   await measure(ctx); // fills ctx.measured and ctx.values, in small pieces
+  phase = 'ready';
   if (hosts.quant) handles.quant = mountQuantize(hosts.quant, ctx);
   const fill = () => { ctx.values = buildValues(ctx); fillValues(document.querySelector('article'), ctx.values, { digits: 3 }); };
   fill();
@@ -37,7 +47,8 @@ const ready = buildContext().then(async (ctx) => {
   return ctx;
 }).catch((err) => {
   console.error('ch15: could not start the widgets', err);
-  for (const host of Object.values(hosts)) skeleton(host, tr('ch15-error'), 'ch15-error');
+  phase = 'error';
+  skeleton();
   throw err;
 });
 
@@ -127,7 +138,7 @@ window.__check = {
     ok(m.next.int8.top[0].id === m.next.fp32.top[0].id && m.next.int4.top[0].id === m.next.fp32.top[0].id, 'the most likely next token should be the same in all three formats');
     ok(m.same.int8 >= m.same.int4, 'int8 should reproduce the float32 text at least as often as int4');
     const cards = handles.quant.formatCards();
-    ok(cards.int4.bytes === `${Math.round(m.sizes.int4.bytes).toLocaleString('en-US')} B`, 'the int4 card shows another size than the measurement');
+    ok(cards.int4.bytes === `${fmtInt(m.sizes.int4.bytes)} B`, 'the int4 card shows another size than the measurement');
     ok(Math.abs(Number(cards.int8.loss) - m.loss.int8) < 6e-6, 'the int8 card shows another loss than the measurement');
     notes.push(`loss ${m.loss.fp32.toFixed(4)} / int8 ${m.loss.int8.toFixed(4)} / int4 ${m.loss.int4.toFixed(4)}; sizes ${m.sizes.fp32.bytes} / ${m.sizes.int8.bytes} / ${m.sizes.int4.bytes} B`);
 

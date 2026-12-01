@@ -40,7 +40,7 @@ function swatch(kind) {
 export function mountRace(host) {
   const state = { surface: 'valley', speed: 'normal', running: false };
   let race, view, raf = null, lastTs = 0, acc = 0;
-  let sg, speedSeg, runBtn, stepBtn, resetBtn, table, status, caption, sliders = {};
+  let sg, speedSeg, runBtn, stepBtn, resetBtn, table, status, live, caption, sliders = {};
 
   const surface = () => SURFACES[state.surface];
   const settingsFromSliders = () => ({
@@ -48,7 +48,9 @@ export function mountRace(host) {
     beta1: sliders.beta1.get(), beta2: sliders.beta2.get(), weightDecay: sliders.decay.get(),
   });
 
-  function build() {
+  /** Builds every control and the picture. `keep` carries the reader's slider values over a language change. */
+  function build(keep = null) {
+    view?.destroy(); // the old picture's observer and theme and pixel-ratio listeners go with it
     sg = segmented({
       label: tr('ch11-race-surface'),
       options: SURFACE_IDS.map((id) => ({ value: id, label: tr(`ch11-surf-${id}`) })),
@@ -69,16 +71,17 @@ export function mountRace(host) {
       sliders[key] = slider({ label, ...opts });
       return sliders[key].el;
     };
+    const start = { ...DEFAULT_SETTINGS, ...(keep || {}) };
     const lrOpts = (init) => ({
       min: 0, max: LR_GRID.length - 1, step: 1, value: lrIndex(init), format: (v) => fmtLr(LR_GRID[v]),
       onInput: () => applySettings(),
     });
-    const sgdLr = mk('lrSgd', tr('ch11-race-lr-sgd'), lrOpts(surface().lrSgd));
-    const adamLr = mk('lrAdam', tr('ch11-race-lr-adam'), lrOpts(surface().lrAdam));
-    const mom = mk('momentum', tr('ch11-race-mu'), { min: 0, max: 0.99, step: 0.01, value: DEFAULT_SETTINGS.momentum, format: (v) => v.toFixed(2), onInput: () => applySettings() });
-    const b1 = mk('beta1', tr('ch11-race-b1'), { min: 0, max: 0.99, step: 0.01, value: DEFAULT_SETTINGS.beta1, format: (v) => v.toFixed(2), onInput: () => applySettings() });
-    const b2 = mk('beta2', tr('ch11-race-b2'), { min: 0.8, max: 0.999, step: 0.001, value: DEFAULT_SETTINGS.beta2, format: (v) => v.toFixed(3), onInput: () => applySettings() });
-    const dec = mk('decay', tr('ch11-race-wd'), { min: 0, max: 1, step: 0.01, value: DEFAULT_SETTINGS.weightDecay, format: (v) => v.toFixed(2), onInput: () => applySettings() });
+    const sgdLr = mk('lrSgd', tr('ch11-race-lr-sgd'), lrOpts(keep ? keep.lrSgd : surface().lrSgd));
+    const adamLr = mk('lrAdam', tr('ch11-race-lr-adam'), lrOpts(keep ? keep.lrAdam : surface().lrAdam));
+    const mom = mk('momentum', tr('ch11-race-mu'), { min: 0, max: 0.99, step: 0.01, value: start.momentum, format: (v) => v.toFixed(2), onInput: () => applySettings() });
+    const b1 = mk('beta1', tr('ch11-race-b1'), { min: 0, max: 0.99, step: 0.01, value: start.beta1, format: (v) => v.toFixed(2), onInput: () => applySettings() });
+    const b2 = mk('beta2', tr('ch11-race-b2'), { min: 0.8, max: 0.999, step: 0.001, value: start.beta2, format: (v) => v.toFixed(3), onInput: () => applySettings() });
+    const dec = mk('decay', tr('ch11-race-wd'), { min: 0, max: 1, step: 0.01, value: start.weightDecay, format: (v) => v.toFixed(2), onInput: () => applySettings() });
 
     const stageHost = h('div', { class: 'ch11-view-host' });
     const stageWrap = h('div', {
@@ -86,7 +89,9 @@ export function mountRace(host) {
     }, stageHost);
     const hint = h('p', { class: 'ch11-hint', id: 'ch11-race-hint', text: tr('ch11-race-hint') });
     table = h('div', { class: 'scroll-x ch11-race-table' });
-    status = h('p', { class: 'ch11-status', role: 'status', 'aria-live': 'polite' });
+    // the status line changes at every animation step, so it is not a live region: `live` says it when the race stops or is stepped by hand
+    status = h('p', { class: 'ch11-status' });
+    live = h('p', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite' });
     caption = h('p', { class: 'widget-caption', text: tr('ch11-race-cap') });
 
     host.replaceChildren(
@@ -94,7 +99,7 @@ export function mountRace(host) {
       h('div', { class: 'widget-row ch11-row' }, sg.el),
       stageWrap, hint,
       h('div', { class: 'widget-row ch11-buttons' }, runBtn, stepBtn, resetBtn, speedSeg.el),
-      status,
+      status, live,
       h('div', { class: 'ch11-sliders' }, sgdLr, adamLr, mom, b1, b2, dec),
       table, caption);
 
@@ -172,7 +177,9 @@ export function mountRace(host) {
   }
 
   function pause() {
+    const was = state.running;
     state.running = false;
+    if (was && live && status) live.textContent = status.textContent;
     if (raf) cancelAnimationFrame(raf);
     raf = null;
     if (runBtn) runBtn.querySelector('span').textContent = tr('ch11-run');
@@ -195,6 +202,7 @@ export function mountRace(host) {
     const msgs = gone.map((r) => tr('ch11-race-diverged', { name: tr(`ch11-name-${r.kind}`), step: r.divergedAt }));
     if (race.stepCount >= MAX_STEPS) msgs.push(tr('ch11-race-max', { n: MAX_STEPS }));
     status.textContent = msgs.length ? msgs.join(' ') : tr('ch11-race-step', { n: race.stepCount });
+    if (!state.running) live.textContent = status.textContent;
   }
 
   function drawTable() {
@@ -218,7 +226,14 @@ export function mountRace(host) {
 
   build();
   selectSurface(state.surface);
-  onLangChange(() => { const was = state.running; pause(); build(); selectSurface(state.surface); if (was) play(); });
+  onLangChange(() => {
+    // keep the race itself (its paths, start point and step count) and the reader's sliders; only the text and the controls are built again
+    const was = state.running;
+    pause();
+    build(settingsFromSliders());
+    refresh();
+    if (was) play();
+  });
 
   return {
     get race() { return race; },

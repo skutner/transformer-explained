@@ -218,7 +218,10 @@ export class GraphView {
     this.legendBar = h('span', { class: 'gv-legend-bar', 'aria-hidden': 'true' });
     this.legendLow = h('span', { class: 'gv-legend-end', text: t(strings, 'gv-legend-low') });
     this.legendHigh = h('span', { class: 'gv-legend-end', text: t(strings, 'gv-legend-high') });
-    this.legend = h('div', { class: 'gv-legend' }, this.legendText, this.legendLow, this.legendBar, this.legendHigh);
+    // "small [bar] large" is one unit that never breaks across lines (the layout rules are in graph-view.css, which the
+    // shared-UI owner does not edit; these inline styles do the same job for this one group).
+    this.legendScale = h('span', { class: 'gv-legend-scale', style: { display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)', whiteSpace: 'nowrap' } }, this.legendLow, this.legendBar, this.legendHigh);
+    this.legend = h('div', { class: 'gv-legend' }, this.legendText, this.legendScale);
     this.hint = h('p', { class: 'gv-hint', id: `${this.id}-hint`, text: t(strings, 'gv-keys') });
 
     this.root = h('div', { class: 'gv', dataset: { mode: this.mode, layout: 'narrow' } }, this.toolbar, this.panesEl, this.legend, this.hint, this.live);
@@ -240,7 +243,8 @@ export class GraphView {
     const frames = el('g', { class: 'gv-frames' });
     const edges = el('g', { class: 'gv-edges' });
     const nodes = el('g', { class: 'gv-nodes' });
-    world.append(frames, edges, nodes);
+    const frameLabels = el('g', { class: 'gv-frame-labels' }); // above the edges, so an edge never runs over a group label
+    world.append(frames, edges, frameLabels, nodes);
     const svgEl = el('svg', {
       class: 'gv-svg', tabindex: '0', role: 'listbox', 'aria-label': t(strings, key === 'arch' ? 'gv-pane-arch' : 'gv-pane-comp'),
       'aria-describedby': `${this.id}-hint`, focusable: 'true',
@@ -249,7 +253,7 @@ export class GraphView {
     const lodHint = h('p', { class: 'gv-lod', hidden: true, text: t(strings, 'gv-lod-hint') });
     const root = h('div', { class: 'gv-pane', dataset: { pane: key } }, svgEl, lodHint);
     const pane = {
-      key, root, svg: svgEl, world, frames, edges, nodes, lodHint,
+      key, root, svg: svgEl, world, frames, frameLabels, edges, nodes, lodHint,
       size: { w: 0, h: 0 }, content: { w: 0, h: 0 }, tf: { k: 1, x: 0, y: 0 }, hasView: false,
       layout: null, items: [], itemById: new Map(), edgeEls: [], userMoved: false,
     };
@@ -261,6 +265,8 @@ export class GraphView {
   // ----------------------------------------------------------------------------- layout of panes and direction
 
   _setWide(wide) {
+    // The narrow single-view height cap (_initialView) must not survive into the wide layout or full screen.
+    if (wide || this._full) for (const p of Object.values(this.panes || {})) if (p?.root) p.root.style.height = '';
     const dir = this._direction(wide);
     const changed = wide !== this.wide || dir !== this.dir;
     this.wide = wide;
@@ -338,6 +344,7 @@ export class GraphView {
     pane.layout = layout;
     pane.content = { w: layout.width, h: layout.height };
     pane.frames.replaceChildren();
+    pane.frameLabels.replaceChildren();
     pane.edges.replaceChildren();
     pane.nodes.replaceChildren();
     pane.items = [];
@@ -346,13 +353,12 @@ export class GraphView {
 
     for (const f of frames) {
       const rs = f.blockIds.map((id) => byId.get(id));
-      const x0 = Math.min(...rs.map((r) => r.x)) - 18, x1 = Math.max(...rs.map((r) => r.x + r.w)) + 18;
+      const x0 = Math.min(...rs.map((r) => r.x)) - 28, x1 = Math.max(...rs.map((r) => r.x + r.w)) + 18;
       const y0 = Math.min(...rs.map((r) => r.y)) - 30, y1 = Math.max(...rs.map((r) => r.y + r.h)) + 14;
-      const g = el('g', { class: 'gv-frame' }, [
-        el('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 14, class: 'gv-frame-box' }),
-        el('text', { x: x0 + 12, y: y0 + 16, class: 'gv-frame-label', 'data-frame': f.layer, text: t(strings, 'gv-frame', { n: f.layer }) /* blocks count from 0, like the chapters and the module paths */ }),
-      ]);
-      pane.frames.append(g);
+      pane.frames.append(el('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 14, class: 'gv-frame-box' }));
+      // The label runs up the left margin of the group: edges enter and leave a group at the top, the bottom and the
+      // right (skip connections), never on the left, so no edge crosses it.
+      pane.frameLabels.append(el('text', { x: x0 + 17, y: y0 + 14, transform: `rotate(-90 ${x0 + 17} ${y0 + 14})`, 'text-anchor': 'end', class: 'gv-frame-label', 'data-frame': f.layer, text: t(strings, 'gv-frame', { n: f.layer }) /* blocks count from 0, like the chapters and the module paths */ }));
     }
     for (const e of layout.edges) pane.edges.append(this._edgeEl(pane, e, 'tb', e.from, e.to));
     this.groups.blocks.forEach((b, i) => {
@@ -624,13 +630,19 @@ export class GraphView {
   }
 
   _relabel() {
-    this.switch.el.remove();
-    this.switch = segmented({
-      label: t(strings, 'gv-views'),
-      options: [{ value: 'architecture', label: t(strings, 'gv-view-arch') }, { value: 'computation', label: t(strings, 'gv-view-comp') }],
-      value: this.mode, onChange: (v) => this.setMode(v),
-    });
-    this.switchBox.append(this.switch.el);
+    this.switch.setLabel(t(strings, 'gv-views'));
+    this.switch.setOptions([{ value: 'architecture', label: t(strings, 'gv-view-arch') }, { value: 'computation', label: t(strings, 'gv-view-comp') }]);
+    const named = (b, label) => { b.setAttribute('aria-label', label); b.title = label; };
+    named(this.zoomOutBtn, t(strings, 'gv-zoom-out'));
+    named(this.zoomInBtn, t(strings, 'gv-zoom-in'));
+    this.fitBtn.setAttribute('aria-label', t(strings, 'gv-fit-title')); this.fitBtn.title = t(strings, 'gv-fit-title');
+    this.toolbar.setAttribute('aria-label', t(strings, 'gv-label'));
+    this.legendLow.textContent = t(strings, 'gv-legend-low');
+    this.legendHigh.textContent = t(strings, 'gv-legend-high');
+    for (const key of ['arch', 'comp']) {
+      this.panes[key].svg.setAttribute('aria-label', t(strings, key === 'arch' ? 'gv-pane-arch' : 'gv-pane-comp'));
+      this.panes[key].lodHint.textContent = t(strings, 'gv-lod-hint');
+    }
     this.filterBtn.textContent = t(strings, 'gv-show-all');
     this.fitBtn.querySelector('span').textContent = t(strings, 'gv-fit');
     this.fullBtn.querySelector('span').textContent = t(strings, this._full ? 'gv-exit-full' : 'gv-full');
@@ -693,9 +705,24 @@ export class GraphView {
     const view = pane.size;
     const pad = 14;
     const c = pane.content;
-    const k = 1; // labels are 12 px or more at scale 1: start there, never smaller
+    // The first view is at scale 1: labels are 12 px or more only there (below 1 they are hidden, see _setTransform), and
+    // touch targets stay 44 px. A graph that fits is centred; one that does not starts at its top left with a margin, so
+    // no node is cut in the middle at the start; the Fit button gives the zoomed-out overview.
+    const k = 1;
     const x = c.w * k + 2 * pad <= view.w ? (view.w - c.w * k) / 2 : pad;
-    const y = c.h * k + 2 * pad <= view.h ? (view.h - c.h * k) / 2 : pad;
+    let viewH = view.h;
+    // A short picture does not need a tall pane: when one view is shown, cap its pane to the fitted height (no thin strip in empty space).
+    pane.root.style.height = '';
+    if (!this.wide && !this._full) {
+      const natural = pane.root.offsetHeight;
+      const cap = Math.max(220, Math.ceil(c.h * k + 2 * pad));
+      if (natural > 0 && cap < natural - 8) {
+        pane.root.style.height = `${cap}px`;
+        viewH = pane.svg.clientHeight || cap;
+        pane.size = { w: view.w, h: viewH };
+      }
+    }
+    const y = c.h * k + 2 * pad <= viewH ? (viewH - c.h * k) / 2 : pad;
     pane.userMoved = false;
     this._setTransform(pane, { k, x, y });
     pane.hasView = true;

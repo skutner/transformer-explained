@@ -7,6 +7,21 @@ import S from '../../i18n/ch17.js';
 
 const tr = (k, v) => t(S, k, v);
 
+/** "Policy π_θ" -> "Policy π" followed by a real subscript "θ" (a lowered, smaller tspan) in the box's main label. */
+function subs(node) {
+  for (const text of node.querySelectorAll('text')) {
+    const m = /^(.*\S)_(\S+)$/.exec(text.textContent);
+    if (!m) continue;
+    text.textContent = m[1];
+    const sub = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+    sub.setAttribute('dy', '6');
+    sub.setAttribute('font-size', '12');   // 12 is the site's smallest text size
+    sub.textContent = m[2];
+    text.append(sub);
+  }
+  return node;
+}
+
 function rlhfDiagram(width) {
   const boxH = 56;
   const arrowLabel = (x, y, key) => label(x, y, tr(key), { anchor: 'start', size: 12, weight: 500, cls: 'dtext-sub' });
@@ -36,18 +51,25 @@ function rlhfDiagram(width) {
       arrowLabel(x(1) + w / 2 + 10, y1 + boxH + rowGap / 2, 'ch17-rlhf-kl'));
     return root;
   }
-  // Narrow: one column, top to bottom.
-  const w = Math.min(width, 320);
-  const x0 = Math.floor((width - w) / 2);
+  // Narrow: one column, top to bottom. The "KL reference" edge from the SFT model to RL with PPO runs down the right side
+  // (it is what the "KL penalty" of the RL box is measured against, so it must not be dropped).
+  const gutter = 100;
+  const w = Math.max(160, Math.min(width - gutter, 300));
+  const x0 = Math.max(0, Math.floor((width - w - gutter) / 2));
   const gap = 34;
   const items = [['param', 'a'], ['param', 'b'], ['token', 'c'], ['attn', 'd'], ['backward', 'e'], ['param', 'f']];
   const H = items.length * boxH + (items.length - 1) * gap + 8;
   const root = svg(width, H, { label: tr('ch17-rlhf-label'), desc: tr('ch17-rlhf-desc') });
+  const yOf = (i) => 4 + i * (boxH + gap);
   items.forEach(([kind, key], i) => {
-    const y = 4 + i * (boxH + gap);
+    const y = yOf(i);
     root.append(box(x0, y, w, boxH, { kind, text: tr(`ch17-rlhf-${key}`), sub: tr(`ch17-rlhf-${key}-sub`) }));
     if (i > 0) root.append(arrow(x0 + w / 2, y - gap, x0 + w / 2, y));
   });
+  const yB = yOf(1) + boxH / 2, yE = yOf(4) + boxH / 2;
+  root.append(
+    curve(x0 + w, yB, x0 + w + 58, (yB + yE) / 2, x0 + w, yE),
+    label(x0 + w + 36, (yB + yE) / 2, tr('ch17-rlhf-kl').replace(' ', '\n'), { anchor: 'start', size: 12, weight: 500, cls: 'dtext-sub' }));
   return root;
 }
 
@@ -64,8 +86,8 @@ function dpoDiagram(width) {
     const root = svg(width, H, { label: tr('ch17-dpo-label'), desc: tr('ch17-dpo-desc') });
     root.append(
       box(x(0), yMid - boxH / 2, w, boxH, { kind: 'token', text: tr('ch17-dpo-a'), sub: tr('ch17-dpo-a-sub') }),
-      box(x(1), yA, w, boxH, { kind: 'param', text: tr('ch17-dpo-b'), sub: tr('ch17-dpo-b-sub') }),
-      box(x(1), yB, w, boxH, { kind: 'param', text: tr('ch17-dpo-c'), sub: tr('ch17-dpo-c-sub'), cls: 'ch17-frozen' }),
+      subs(box(x(1), yA, w, boxH, { kind: 'param', text: tr('ch17-dpo-b'), sub: tr('ch17-dpo-b-sub') })),
+      subs(box(x(1), yB, w, boxH, { kind: 'param', text: tr('ch17-dpo-c'), sub: tr('ch17-dpo-c-sub'), cls: 'ch17-frozen' })),
       box(x(2), yMid - boxH / 2, w, boxH, { kind: 'backward', text: tr('ch17-dpo-d'), sub: tr('ch17-dpo-d-sub') }),
       arrow(x(0) + w, yMid - 10, x(1), yA + boxH / 2),
       arrow(x(0) + w, yMid + 10, x(1), yB + boxH / 2),
@@ -86,13 +108,16 @@ function dpoDiagram(width) {
   const root = svg(width, H, { label: tr('ch17-dpo-label'), desc: tr('ch17-dpo-desc') });
   root.append(
     box(x0, y1, w, boxH, { kind: 'token', text: tr('ch17-dpo-a'), sub: tr('ch17-dpo-a-sub') }),
-    box(x0, y2, half, boxH, { kind: 'param', text: tr('ch17-dpo-b'), sub: tr('ch17-dpo-b-sub'), size: 13 }),
-    box(x0 + w - half, y2, half, boxH, { kind: 'param', text: tr('ch17-dpo-c'), sub: tr('ch17-dpo-c-sub'), cls: 'ch17-frozen', size: 13 }),
+    subs(box(x0, y2, half, boxH, { kind: 'param', text: tr('ch17-dpo-b'), sub: tr('ch17-dpo-b-sub'), size: 13 })),
+    subs(box(x0 + w - half, y2, half, boxH, { kind: 'param', text: tr('ch17-dpo-c'), sub: tr('ch17-dpo-c-sub'), cls: 'ch17-frozen', size: 13 })),
     box(x0, y3, w, boxH, { kind: 'backward', text: tr('ch17-dpo-d'), sub: tr('ch17-dpo-d-sub') }),
     arrow(x0 + half / 2, y1 + boxH, x0 + half / 2, y2),
     arrow(x0 + w - half / 2, y1 + boxH, x0 + w - half / 2, y2),
-    arrow(x0 + half / 2, y2 + boxH, x0 + half / 2, y3),
+    arrow(x0 + half * 0.3, y2 + boxH, x0 + half * 0.3, y3),
     arrow(x0 + w - half / 2, y2 + boxH, x0 + w - half / 2, y3),
+    // the update: the loss is used to change the policy (the reference stays frozen)
+    arrow(x0 + half * 0.75, y3, x0 + half * 0.75, y2 + boxH, { kind: 'backward' }),
+    label(x0 + half * 0.75 + 8, y2 + boxH + gap / 2, tr('ch17-dpo-update'), { anchor: 'start', size: 12, weight: 500, cls: 'dtext-sub' }),
     label(width / 2, H - 14, tr('ch17-dpo-none'), { size: 13, weight: 600 }));
   return root;
 }

@@ -370,9 +370,9 @@ The build stays within these limits:
 - [x] M0 responsive template and components, engine core, gradient tests, page checker at all sizes, speed measurement → presets recorded here
 - [x] M1 repo created, Pages enabled, Home + ch1 + ch2 live and checked at all sizes
 - [x] M2 ch3–8, toy step-through, graph view live and checked at all sizes (`718fdaf`, live 180/180 rows, 1 Dec 2026)
-- [ ] M3 ch9–12, tiny GPT playground live and checked at all sizes
-- [ ] M4 ch13–15 live and checked at all sizes
-- [ ] M5 ch16–17 live and checked at all sizes
+- [x] M3 ch9–12, tiny GPT playground live and checked at all sizes (`a496327` and `a9e2fb2`)
+- [x] M4 ch13–15 live and checked at all sizes (`7fca6ad` and `a9e2fb2`)
+- [x] M5 ch16–17 live and checked at all sizes (`a9e2fb2`, live 360/360 rows, 1 Dec 2026)
 - [ ] M6 code review, fact-check, screenshot review (phone, tablet, desktop), fixes, README; full English site checked live
 - [ ] M7 Romanian complete, parity 0, both languages checked live at all sizes
 
@@ -409,7 +409,31 @@ The build stays within these limits:
   - Chapter 8 is written; its fact-check is in progress.
   - The 2017 preset now ties its embeddings, as in Vaswani §3.4.
   - The graph view numbers blocks from 0, matching chapters 3, 4 and 7.
-- **M6 to-do (collected while building):**
+- **1 Dec 2026, chapters 8–17 and the tiny GPT playground live.**
+  - Releases: `718fdaf` (chapter 8, live 180/180 rows), `7fca6ad` (chapters 9, 13 and 14, live 234/234), `a496327` (chapters 10 and 11 and the GPT playground, live 288/288), `a9e2fb2` (chapters 12, 15, 16 and 17 and the cross-reference pass on Home and chapters 1–2).
+  - `a9e2fb2` was verified in a clean clone (389/389 tests, 360/360 rows on 20 pages), and the live site passed the same 360 rows.
+  - Every chapter had a fact-check against its sources and a round of fixes before release.
+- **1 Dec 2026, M6 review and fixes.**
+  - **Code review:** three independent reviews of all widget code (chapters 1–6 with the shared UI, 7–12, 13–17), with no blocking findings. Their findings were fixed by four agents with separate files, then reviewed again (four reviews, then one delta review). No blocking findings were left.
+  - **Screenshot review:** 273 screenshots (Home, 17 chapters, 2 playgrounds; iPhone size in WebKit, tablet and desktop in Chrome) reviewed by three agents. Their findings were fixed.
+  - **WebKit (Safari's engine):** `tools/check-webkit.mjs` runs the page checks in Playwright's WebKit (outside the repo) at 1440 × 900 and at the iPhone 17 Pro Max size, with the iOS text size pinned (17 px, or `--ios-text 23` for the largest standard setting). It found and fixed:
+    - drop-down lists 24 px tall on the phone;
+    - a ResizeObserver loop;
+    - a chapter 7 self-check that waited two frames.
+    - Equations were looked at in WebKit at phone size (chapters 3, 5, 9, 11, 16): real MathML, readable.
+  - **Live language switch:** a new lang-switch row per page in `check-pages` switches English → Romanian → English on a rendered page. It checks stale strings, prose blocks, computed values against a fresh Romanian load, mounted widgets and overflow. It had its own review and delta review.
+  - **New shared rules** (DEVELOPMENT.md section 8):
+    - one number format for both languages (decimal point, narrow space for 5+ digits);
+    - words inside computed values come from `joinList`/`bigNumber`/`t()`;
+    - indexes count from 0;
+    - every widget follows a live language switch and keeps the reader's state and focus.
+  - **Romanian style guide and glossary:** DEVELOPMENT.md section 4.
+  - **Checks on the final tree:**
+    - `npm test`: 414/414.
+    - `check-pages local --lang en`: 380/380 rows on 20 pages (8 sizes, light and dark, resize, reduced motion, lang-switch).
+    - `check-webkit local`: 40/40 rows.
+    - `check-webkit local --sizes phone --ios-text 23`: 20/20.
+- **M6 to-do (collected while building), now done:**
   - A site-wide cross-reference pass: Home and chapters 1–2 still write some chapter references as plain text instead of `<a data-chapter>`.
   - One cross-chapter code review of the widget code (robustness, listener leaks, accessibility), since chapters were fact-checked but their widget code was reviewed only by self-checks.
   - The screenshot review at phone, tablet and desktop sizes.

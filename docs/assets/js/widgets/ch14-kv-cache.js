@@ -20,18 +20,24 @@ const q = (name) => document.querySelector(`[data-widget="${name}"]`);
 const hosts = { cache: q('ch14-cache'), memory: q('ch14-memory'), prefill: q('ch14-prefill') };
 for (const host of Object.values(hosts)) host?.classList.add('c14-widget');
 
-function skeleton(message, cls = '') {
+// The loading and error notes follow a language change until the widgets replace them.
+let phase = 'loading';   // 'loading' | 'ready' | 'error'
+function skeleton() {
+  if (phase === 'ready') return;
+  const failed = phase === 'error';
   for (const host of Object.values(hosts)) {
     if (!host) continue;
-    host.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : 'status', text: message }));
+    host.replaceChildren(h('p', { class: ['widget-caption', failed && 'c14-error'], role: failed ? 'alert' : 'status', text: failed ? tr('ch14-error') : tr('ch14-loading') }));
   }
 }
-skeleton(tr('ch14-loading'));
+skeleton();
+onLangChange(skeleton);
 
 const handles = {};
 let ctxRef = null;
 function fill() {
   if (!ctxRef) return;
+  ctxRef.refreshValues();   // the values with the word "bytes" in them are built again in the new language
   fillValues(document.querySelector('article'), ctxRef.values, { digits: 3 });
 }
 onLangChange(fill);
@@ -42,6 +48,7 @@ const ready = buildContext().then((ctx) => {
   handles.cache = mountCache(hosts.cache, ctx);
   handles.memory = mountMemory(hosts.memory, { demo: ctx.demo });
   handles.prefill = mountPrefill(hosts.prefill, ctx);
+  phase = 'ready';
   fill();
   hosts.cache.dataset.ready = 'true';
   hosts.memory.dataset.ready = 'true';
@@ -50,7 +57,8 @@ const ready = buildContext().then((ctx) => {
   return ctx;
 }).catch((err) => {
   console.error('ch14: could not start the widgets', err);
-  skeleton(tr('ch14-error'), 'c14-error');
+  phase = 'error';
+  skeleton();
   throw err;
 });
 ready.catch(() => {});
@@ -156,11 +164,11 @@ window.__check = {
       const p = mem.presets[id];
       ok(mem.currentPreset() === id, `the calculator takes the ${id} preset`);
       ok(row('per-token') === int(kvPerToken(p)), `${id}: numbers per token ${row('per-token')} against ${int(kvPerToken(p))}`);
-      ok(row('total') === bytesText(kvBytes(p)), `${id}: total ${row('total')} against ${bytesText(kvBytes(p))}`);
+      ok(row('total') === bytesText(kvBytes(p), tr('ch14-unit-bytes')), `${id}: total ${row('total')} against ${bytesText(kvBytes(p), tr('ch14-unit-bytes'))}`);
     }
     mem.preset('llama3');
-    ok(kvPerToken(PAPER_PRESETS.llama3) === 163840 && kvBytes(PAPER_PRESETS.llama3) === 1342177280, 'Llama 3 70B: 163,840 numbers per token and 1,342,177,280 bytes for 4,096 tokens at 2 bytes');
-    ok(kvBytes(PAPER_PRESETS.llama7) === 2147483648, 'LLaMA 7B: 2,147,483,648 bytes for 4,096 tokens at 2 bytes');
+    ok(kvPerToken(PAPER_PRESETS.llama3) === 163840 && kvBytes(PAPER_PRESETS.llama3) === 1342177280, 'Llama 3 70B: 163840 numbers per token and 1342177280 bytes for 4096 tokens at 2 bytes');
+    ok(kvBytes(PAPER_PRESETS.llama7) === 2147483648, 'LLaMA 7B: 2147483648 bytes for 4096 tokens at 2 bytes');
     mem.set({ kv: 64 });
     ok(mem.currentPreset() === 'custom' && mem.results().total === kvBytes({ ...PAPER_PRESETS.llama3, kv: 64 }), 'Llama 3 70B with 64 key/value heads is 8 times as large');
     mem.set({ batch: 8, T: 32 });

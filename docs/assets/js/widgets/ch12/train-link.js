@@ -73,7 +73,12 @@ export function openTrainer({ onMessage }) {
         queued = true;
         timer = setTimeout(() => {
           queued = false;
-          try { core.runSlice(); } catch (e) { core.running = false; core.fail(e); }
+          try { core.runSlice(); } catch (e) {
+            // the same two messages the worker sends when a slice throws (worker/train-worker.js): the error, then "paused"
+            core.running = false;
+            core.fail(e);
+            core.post({ type: 'paused', run: core.run, reason: 'error', step: core.trainer ? core.trainer.stepCount : 0 });
+          }
         }, 0);
       },
     });

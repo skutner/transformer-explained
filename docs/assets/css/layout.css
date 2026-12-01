@@ -15,7 +15,7 @@ body > .skip-link { z-index: 100; }
   gap: var(--space-2);
   min-height: calc(var(--topbar-h) + var(--safe-top));
   padding: var(--safe-top) var(--pad-r) 0 var(--pad-l);
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  background: color-mix(in srgb, var(--bg) 98%, transparent); /* the page scrolls under it: the background alone keeps the title readable */
   -webkit-backdrop-filter: saturate(1.4) blur(14px);
   backdrop-filter: saturate(1.4) blur(14px);
   border-bottom: 1px solid var(--border);

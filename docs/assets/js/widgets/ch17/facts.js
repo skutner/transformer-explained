@@ -5,15 +5,20 @@ import { makeRng } from '../../engine/index.js';
 import { EXAMPLES, chatTokens, maskedLoss } from './template-core.js';
 import { TARGET_SETS, adapterCount, layerShapes } from './lora-core.js';
 import { dpoTerms } from './dpo-core.js';
+import { fmtInt } from '../../ui/util.js';
 
 const fx = (v, d = 2) => v.toFixed(d).replace('-', '−');
 const sci = (v) => (v === 0 ? '0' : v.toExponential(1).replace('e+', 'e').replace('-', '−'));
-export const nf = (v) => Math.round(v).toLocaleString('en-US');
+export const nf = fmtInt;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const show = (piece) => String(piece).replace(/ /g, '␣').replace(/\n/g, '↵');
 
+const EN_WORDS = { writes: 'writes', 'never-writes': 'never writes' };
+/** The words of the 'ch17-continues' value; `say(key)` gives them in the page language (English by default). */
+export const continuesWord = (writes, say = (k) => EN_WORDS[k]) => say(writes ? 'writes' : 'never-writes');
+
 /** Numbers about the chat example, the template and what the pretrained model does with a chat. */
-export function templateFacts(model, tok) {
+export function templateFacts(model, tok, say) {
   const T = model.config.contextLength, V = model.config.vocabSize;
   const ex = EXAMPLES[0];
   const chat = chatTokens(tok, ex, T);
@@ -47,10 +52,11 @@ export function templateFacts(model, tok) {
     'ch17-loss-rest': fx(restAnswer.reduce((a, r) => a + r.loss, 0) / restAnswer.length), 'ch17-loss-end': fx(meanOf('end')),
     'ch17-worst-loss': fx(worst.loss, 1), 'ch17-worst-tok': show(tok.vocab[worst.target]),
     'ch17-above-uniform': String(aboveUniform),
-    'ch17-weight-answer': fx(100 / ans.count, 0), 'ch17-weight-all': fx(100 / all.count, 1),
+    'ch17-weight-answer': fx(100 / ans.count, 1), 'ch17-weight-all': fx(100 / all.count, 1),
     'ch17-continuation': show(continuation),
     'ch17-continuation-first': show(continuation.split('\n')[0]),
-    'ch17-continues': continuation.includes('[E]') ? 'writes' : 'never writes',
+    'ch17-continues': continuesWord(continuation.includes('[E]'), say),
+    'ch17-continues-flag': continuation.includes('[E]') ? '1' : '0',
   };
 }
 

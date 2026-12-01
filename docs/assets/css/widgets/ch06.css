@@ -66,7 +66,7 @@
 .ch06-stage-no { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border-strong); font-size: 0.8125rem; font-weight: 700; flex: none; align-self: center; }
 .ch06-stage-name { font-weight: 650; }
 .ch06-stage-width { font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.ch06-scale { margin-left: auto; font-size: 0.8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ch06-scale { flex-basis: 100%; /* always its own line, at every stage */ margin-left: 0; font-size: 0.8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .ch06-stage-how { font-size: var(--step--1); color: var(--ink-2); margin: 0.15rem 0 0.35rem; line-height: 1.4; }
 .ch06-strip-body { min-width: 0; }
 .ch06-strip-body .hm-scroll { padding-bottom: 0; }
@@ -76,3 +76,12 @@
 .ch06-numtable th, .ch06-numtable td { padding: 0.25em 0.6em; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
 .ch06-numtable thead th { position: sticky; top: 0; background: var(--surface); }
 .ch06-numtable th[scope="row"] { position: sticky; left: 0; background: var(--surface); color: var(--ink-2); }
+
+/* The Train button keeps keyboard focus while it is unavailable, so it is aria-disabled and not disabled. */
+.btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.btn[aria-disabled="true"]:hover { background: var(--surface); }
+.btn-primary[aria-disabled="true"]:hover { background: var(--accent); }
+
+/* A picker with many short options wraps into rows of equal length, never one option alone on the last line. */
+.ch06-controls .ctl-seg { max-width: 100%; }
+.ch06-controls .ctl-seg-btn { flex: 1 1 auto; }

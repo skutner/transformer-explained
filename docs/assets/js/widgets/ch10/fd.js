@@ -5,7 +5,7 @@
 import { slider, segmented } from '../../ui/controls.js';
 import { mountDiagram } from '../../ui/svg.js';
 import { h, uid } from '../../ui/util.js';
-import { t, onLangChange } from '../../ui/i18n.js';
+import { t, joinList, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch10.js';
 import { FdBench, FD_WEIGHTS, FD_EXPONENT, FD_TOLERANCE, hOf } from './core-fd.js';
 import { logPlot, pow10 } from './plot.js';
@@ -16,7 +16,7 @@ const EXPS = (() => { const out = []; for (let e = FD_EXPONENT.min; e <= FD_EXPO
 
 const hText = (e) => (Number.isInteger(e) ? pow10(e) : sci(hOf(e), 1));
 const loss9 = (v) => v.toFixed(9);
-const fmtRange = ({ lo, hi }) => `${sci(lo, 0)} and ${sci(hi, 0)}`;
+const fmtRange = ({ lo, hi }) => joinList([sci(lo, 0), sci(hi, 0)]); // "a and b" (ro: "a și b"), built again on a language change
 
 export function mountFd(host, bench = new FdBench()) {
   const state = { weight: FD_WEIGHTS[0].id, prec: '32', e: FD_EXPONENT.start };
@@ -31,22 +31,8 @@ export function mountFd(host, bench = new FdBench()) {
     return cache.get(key);
   };
 
-  const selectId = uid('ch10-fd-w');
-  const select = h('select', { class: 'ch10-select', id: selectId },
-    FD_WEIGHTS.map((w) => h('option', { value: w.id, text: tr(`ch10-fd-w-${w.id}`) })));
-  select.addEventListener('change', () => { state.weight = select.value; update(); });
-  const precSeg = segmented({
-    label: tr('ch10-fd-prec'), options: [{ value: '32', label: tr('ch10-fd-prec-32') }, { value: '64', label: tr('ch10-fd-prec-64') }], value: state.prec,
-    onChange: (v) => { state.prec = v; update(); },
-  });
-  const hSlider = slider({
-    label: tr('ch10-fd-h'), min: FD_EXPONENT.min, max: FD_EXPONENT.max, step: FD_EXPONENT.step, value: state.e,
-    format: (e) => `h = ${hText(e)}`, onInput: (e) => { state.e = e; update(); },
-  });
-
-  const table = h('table', { class: 'ch10-table ch10-fd-table', 'aria-label': tr('ch10-fd-table-aria') });
-  const verdict = h('p', { class: 'ch10-verdict', role: 'status', 'aria-live': 'polite' });
-  const plotHost = h('div', { class: 'ch10-plot-host' });
+  // everything the reader sees is built in build() from `state`, so a language change can build it again without losing a choice
+  let select, precSeg, hSlider, table, verdict, plotHost;
 
   function readout(m) {
     const row = (label, value, cls) => h('tr', { class: cls }, h('th', { scope: 'row', text: label }), h('td', { text: value }));
@@ -104,18 +90,39 @@ export function mountFd(host, bench = new FdBench()) {
   }
   let last = null;
 
-  host.replaceChildren(
-    h('div', { class: 'ch10-fd-controls' },
-      h('div', { class: 'ctl ch10-field' }, h('label', { class: 'ctl-label', for: selectId, text: tr('ch10-fd-weight') }), select),
-      precSeg.el,
-      hSlider.el),
-    h('div', { class: 'ch10-fd-grid' },
-      h('div', { class: 'ch10-fd-left' }, table, verdict),
-      h('div', { class: 'ch10-fd-right' }, plotHost)),
-    h('p', { class: 'widget-caption', text: tr('ch10-fd-cap', { best32: fmtRange(bench.bestRange('32')), best64: fmtRange(bench.bestRange('64')) }) }));
-  diagram = mountDiagram(plotHost, draw);
-  update();
-  stops.push(onLangChange(() => update()));
+  function build() {
+    diagram?.stop();
+    const selectId = uid('ch10-fd-w');
+    select = h('select', { class: 'ch10-select', id: selectId },
+      FD_WEIGHTS.map((w) => h('option', { value: w.id, text: tr(`ch10-fd-w-${w.id}`) })));
+    select.value = state.weight;
+    select.addEventListener('change', () => { state.weight = select.value; update(); });
+    precSeg = segmented({
+      label: tr('ch10-fd-prec'), options: [{ value: '32', label: tr('ch10-fd-prec-32') }, { value: '64', label: tr('ch10-fd-prec-64') }], value: state.prec,
+      onChange: (v) => { state.prec = v; update(); },
+    });
+    hSlider = slider({
+      label: tr('ch10-fd-h'), min: FD_EXPONENT.min, max: FD_EXPONENT.max, step: FD_EXPONENT.step, value: state.e,
+      format: (e) => `h = ${hText(e)}`, onInput: (e) => { state.e = e; update(); },
+    });
+    table = h('table', { class: 'ch10-table ch10-fd-table', 'aria-label': tr('ch10-fd-table-aria') });
+    verdict = h('p', { class: 'ch10-verdict', role: 'status', 'aria-live': 'polite' });
+    plotHost = h('div', { class: 'ch10-plot-host' });
+    host.replaceChildren(
+      h('h3', { class: 'widget-title', text: tr('ch10-fd-title') }),
+      h('div', { class: 'ch10-fd-controls' },
+        h('div', { class: 'ctl ch10-field' }, h('label', { class: 'ctl-label', for: selectId, text: tr('ch10-fd-weight') }), select),
+        precSeg.el,
+        hSlider.el),
+      h('div', { class: 'ch10-fd-grid' },
+        h('div', { class: 'ch10-fd-left' }, table, verdict),
+        h('div', { class: 'ch10-fd-right' }, plotHost)),
+      h('p', { class: 'widget-caption', text: tr('ch10-fd-cap', { best32: fmtRange(bench.bestRange('32')), best64: fmtRange(bench.bestRange('64')) }) }));
+    diagram = mountDiagram(plotHost, draw);
+    update();
+  }
+  build();
+  stops.push(onLangChange(build));
 
   return {
     state, bench,

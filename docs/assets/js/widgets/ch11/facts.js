@@ -10,6 +10,8 @@ import { lrCases, lrLimits, LR_STEPS, LR_FACTORS } from './lr-core.js';
 import { inspectUpdate, largestChange, TOY } from './update-core.js';
 import { presetSchedule, PLAYGROUND_DEFAULT } from './schedule-core.js';
 import { sig } from './format.js';
+import { fmtInt } from '../../ui/util.js';
+import { joinList } from '../../ui/words.js';
 import { DEFAULTS as TRAINER } from '../../worker/trainer.js';
 
 export const LR_PROSE_STEPS = 40; // the step at which the prose reads the learning-rate runs
@@ -29,13 +31,24 @@ export function valleyCrossings(path) {
   return { floor: flips(across), star: flips(along) };
 }
 
+let regNumbers = null; // the four numbers behind the two prose values that contain words
+
+/** The two prose values with words in them ("0.99 (first) and 1.0 (second)"): built again, in the new language, on a language change. */
+export function wordFacts({ first = 'first', second = 'second' } = {}, lang = 'en') {
+  const [a0, a1, w0, w1] = regNumbers;
+  return {
+    'ch11-v-l2-reg': joinList([`${sig(a0, 2)} (${first})`, `${sig(a1, 2)} (${second})`], 'and', lang),
+    'ch11-v-l2-w': joinList([`${sig(w0, 2)} (${first})`, `${sig(w1, 2)} (${second})`], 'and', lang),
+  };
+}
+
 export function computeFacts() {
   const v = {};
   const valley = SURFACES.valley;
 
   // ----- the toy model's size -----
   const toy = new ToyTrainer();
-  v['ch11-v-nweights'] = toy.model.paramCount().toLocaleString('en-US');
+  v['ch11-v-nweights'] = fmtInt(toy.model.paramCount());
 
   // ----- gradient descent: the first step of the race's SGD runner -----
   {
@@ -126,8 +139,8 @@ export function computeFacts() {
     v['ch11-v-l2-lr'] = sig(lr);
     v['ch11-v-l2-wd'] = sig(wd);
     v['ch11-v-l2-n'] = String(n);
-    v['ch11-v-l2-reg'] = `${sig(a.data[0], 2)} (first) and ${sig(a.data[1], 2)} (second)`;
-    v['ch11-v-l2-w'] = `${sig(w.data[0], 2)} (first) and ${sig(w.data[1], 2)} (second)`;
+    regNumbers = [a.data[0], a.data[1], w.data[0], w.data[1]];
+    Object.assign(v, wordFacts());
   }
 
   // ----- decay per step, and the race's start -----
@@ -198,7 +211,7 @@ export function computeFacts() {
     v['ch11-v-spike-typical'] = sig(typical);
     v['ch11-v-spike-big'] = sig(big);
     v['ch11-v-spike-c'] = sig(c);
-    v['ch11-v-spike-n'] = longRun.toLocaleString('en-US');
+    v['ch11-v-spike-n'] = fmtInt(longRun);
     v['ch11-v-spike-steady'] = sig(run(longRun, null, typical), 3);
     v['ch11-v-spike-no'] = sig(run(longRun, null, big), 3);
     v['ch11-v-spike-yes'] = sig(run(longRun, c, big), 3);

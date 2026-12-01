@@ -96,7 +96,7 @@
 .ch09-chip-rest { background: var(--surface-2); }
 .ch09-chip-rest::before { display: none; }
 @container widget (min-width: 620px) {
-  .ch09-gtable-head, .ch09-gtable-head.ch09-grad-row, .ch09-grad-row { display: grid; grid-template-columns: minmax(6rem, 1fr) 4.5rem minmax(8rem, 2fr) minmax(6.5rem, 8rem); grid-template-areas: "tok p bar push"; gap: 0.5rem 0.9rem; }
+  .ch09-gtable-head, .ch09-gtable-head.ch09-grad-row, .ch09-grad-row { display: grid; grid-template-columns: minmax(6rem, 1fr) 6.75rem minmax(8rem, 2fr) minmax(6.5rem, 8rem); grid-template-areas: "tok p bar push"; gap: 0.5rem 0.9rem; }
   .ch09-gtable-head { padding: 0 0 0.4rem; font-size: var(--step--1); font-weight: 600; color: var(--ink-2); align-items: end; }
   .ch09-gtable-head > span:nth-child(2), .ch09-gtable-head > span:nth-child(4) { text-align: right; }
   .ch09-gtable-axis { text-align: center; }

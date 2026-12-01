@@ -144,10 +144,59 @@ Widget mount: chapter widget modules find their `.widget[data-widget="…"]` ele
 - `i18n.js`: `getLang()` (from `?lang=` then `localStorage` then `en`), `setLang(l)`, `t(table, key)` (falls back to `en`), `onLangChange(fn)`. `page.js` sets `html[data-lang]` and shows, for each key, the block in the current language, falling back to English when the Romanian block is missing.
 - Links keep `?lang=ro` when it is set.
 
+### Romanian: style and glossary (every translator follows this)
+
+- **Voice:** friendly and plain, second person singular (tu): "Încearcă", "Apasă", "Observă". Short sentences, like the English. Translate the meaning, not word for word; keep every hedge, number reference and caveat of the English.
+- **Letters:** ș ț Ș Ț with a comma below (U+0219, U+021B, U+0218, U+021A), never the cedilla forms ş ţ. Quotes „…” (U+201E … U+201D).
+- **Numbers:** exactly as section 8 says, unchanged from English (decimal point, narrow space for 5+ digits). Never rewrite a number or a `data-value` span; never translate the content of `<code>`, token pieces (`␣cat` stays `␣cat`), identifiers, file names or TeX symbols. Words inside TeX `\text{…}` are translated.
+- **Examples:** an example about the demo model's English text stays in English (the model learned English and Romanian sentences); where a widget offers a Romanian example, the Romanian prose uses it.
+- **Citations:** authors, titles and venues stay as they are; "Published in X (2024)" becomes "Publicat în X (2024)"; "et al." stays.
+- **English loanwords** take the hyphen before Romanian endings when the English spelling is kept: embedding-ul, embedding-uri. "token" is adapted: tokenul, tokenuri.
+- **Glossary** (use these, and introduce the English term once in brackets where readers will meet it elsewhere):
+
+| English | Română |
+|---|---|
+| token, tokenization, tokenizer | token (tokenuri), tokenizare, tokenizator |
+| vocabulary, merge (BPE) | vocabular, îmbinare |
+| byte | octet (octeți) |
+| embedding, embedding table | embedding (embedding-uri), tabelul de embedding-uri |
+| vector, dimension, matrix, dot product | vector (vectori), dimensiune, matrice, produs scalar |
+| attention, self-attention, attention head | atenție, auto-atenție, cap de atenție (capete de atenție) |
+| query, key, value | interogare (query), cheie (key), valoare (value); literele Q, K, V rămân |
+| score, attention weights | scor, ponderi de atenție |
+| causal mask | mască cauzală |
+| multi-head attention, grouped-query attention | atenție cu mai multe capete, atenție cu interogări grupate (GQA) |
+| positional encoding, rotary embeddings (RoPE) | codificare pozițională, RoPE (codificare prin rotație) |
+| MLP, hidden layer, activation, neuron | MLP, strat ascuns, activare, neuron |
+| residual stream, residual connection | fluxul rezidual, conexiune reziduală |
+| normalization (LayerNorm, RMSNorm) | normalizare (LayerNorm, RMSNorm) |
+| block, layer | bloc, strat |
+| logits, probability | logiți, probabilitate |
+| loss, cross-entropy, nats | pierdere (funcția de pierdere), entropie încrucișată, nats |
+| gradient, forward pass, backward pass, backpropagation | gradient (gradienți), trecerea înainte, trecerea înapoi, propagarea înapoi (backpropagation) |
+| chain rule, computation graph | regula lanțului, graf de calcul |
+| parameters, weights (of the model) | parametri, ponderi |
+| optimizer, learning rate, momentum, weight decay | optimizator, rată de învățare, impuls (momentum), atenuarea ponderilor (weight decay) |
+| warm-up, learning-rate schedule | încălzire, programul ratei de învățare |
+| step, batch, epoch | pas, lot (batch), epocă |
+| training, to train, validation, held-out text | antrenare, a antrena, validare, text de validare (pus deoparte) |
+| overfitting, mixed precision | supraînvățare (overfitting), precizie mixtă |
+| inference, generation, sampling, temperature | inferență, generare, eșantionare, temperatură |
+| greedy decoding, top-k, nucleus (top-p) | decodare lacomă, top-k, eșantionare nucleu (top-p) |
+| KV cache, context window | cache-ul KV, fereastra de context |
+| quantization, speculative decoding | cuantizare, decodare speculativă |
+| data / tensor / pipeline parallelism | paralelism de date / de tensori / pe etape (pipeline) |
+| mixture of experts, router | amestec de experți (MoE), router |
+| fine-tuning, instruction tuning | ajustare fină (fine-tuning), ajustare pe instrucțiuni |
+| reward model, policy, preference | model de recompensă, politică, preferință |
+| chat template, demo model | șablon de chat, modelul demonstrativ |
+
 ## 5. Checks (tools/)
 
 - `node tools/serve.mjs [--port 8765]` serves `docs/` at `http://localhost:8765/transformer-explained/` (and redirects `/` to it), with correct MIME types (`.js` `.mjs` → `text/javascript`, `.webmanifest`, `.svg`, `.json`, `.txt`, `.woff2`), and 404 otherwise.
 - `node tools/check-pages.mjs <base-url> [--sizes all|phone|tablet|desktop] [--lang en|ro|all] [--only <id>] [--screens <dir>]` drives the installed Google Chrome headless over the DevTools protocol (Node's built-in `WebSocket`; no npm packages). Pages come from `chapters.js` (`CHAPTERS` plus `PLAYGROUNDS` plus home). The sizes, assertions and screenshots are those in PLAN.md section 9. Exit code 0 only if every assertion passes. Playground pages may expose `window.__check = { async run() → {ok, details} }`, which the checker calls when present.
+- Language switch: besides the fresh-load rows, `check-pages` runs one `lang-switch` row per page (1440x900 light, every `<details>` open; skip with `--no-langswitch`). It loads `?lang=en`, clicks RO and then EN in the sidebar (`.sb-lang`), with no reload, and after each click asserts `html[lang]`/`html[data-lang]`, the shown block of each `data-i18n` pair that has a `lang="ro"` sibling, no unmounted `.widget[data-widget]`, no horizontal overflow, no new console errors, exceptions or failed requests (collected until a short quiet period after the reads), and that no visible text node or `aria-label`/`title`/`placeholder` still equals a string of the other language. The stale-string set comes from the `assets/js/i18n/*.js` tables the page itself loaded; strings with `{placeholders}`, equal strings, untranslated entries and text equal to a visible `[data-i18n]` block (a heading mirrored in the outline) are ignored. Last, every `span[data-value]` (computed prose) is compared with a fresh `?lang=ro` load, skipping keys that differ between two fresh loads (timings). A widget that builds labels once with `t()` and does not subscribe with `onLangChange` fails as soon as that string has a Romanian text.
+- `node tools/check-webkit.mjs <base-url|local> [--only <id,...>] [--lang en|ro] [--sizes desktop,phone] [--no-screens] [--no-page-check] [--quiet <ms>]` runs the same in-page probe in Playwright's WebKit (the Safari engine) at 1440x900 and at 440x956 (iPhone emulation: touch, DPR 3, iPhone user agent). It asserts no console errors, exceptions or failed requests, the language, TeX rendered as MathML, no horizontal scroll, no clipped overflow, no text under 12 px, no input under 16 px, mounted widgets and (phone) touch targets of 44x44, and runs `window.__check.run()` (180 s limit; playground pages are waited for) on the first size. Playwright is not a repo dependency: it lives in `~/work/transformer-explained-devtools` (or `$TE_DEVTOOLS`; `npm install playwright && npx playwright install webkit`). The phone rows pin the root text size to 17 px because macOS WebKit resolves `font: -apple-system-body` to 13 px while iOS gives 17 px at the default Text Size, which would misjudge text and touch-target sizes. An empty `--sizes` or a run of zero rows is an error.
 - `node tools/i18n-parity.mjs` lists English units without Romanian counterparts (HTML blocks and string tables) and prints a count. With `--strict` the exit code is 1 when any are missing.
 - `node --test "test/*.test.mjs"` runs the fast suite (must stay under about 60 s). `node --test "test/slow/*.test.mjs"` runs the slow suite.
 
@@ -242,7 +291,13 @@ The `where-strip` stage is one of `text, tokens, embeddings, attention, mlp, nor
 - **New terms:** mark a term with `<strong>` at its first definition on a page, and nowhere else.
 - **Numbers:** every number about the demo model or an engine example comes from `fillValues`, including ids and token names that a retrain could change. Use enough digits that the reader can redo the arithmetic shown, e.g. `fillValues(root, values, { digits: 3 })` or a per-key `format`.
 - **Before the explanation:** don't use a quantity (cosine, loss, …) with numbers before the section that explains it. Put an early teaser qualitatively, or in a fold-out.
-- **Indexes:** ids and positions start at 0, so sums over a vocabulary run from j = 0 to V − 1.
+- **Indexes:** ids, positions, dimensions, layers, blocks and heads start at 0, so sums over a vocabulary run from j = 0 to V − 1, and the demo model's blocks are block 0 and block 1 everywhere. Counts and ordinals of things that happen (step 3 of 10, run 2, guess 1) start at 1.
+- **Number format (one format for both languages, decided 1 Dec 2026):** a decimal point (0.82, also in Romanian, as in code and in the formulas), the minus sign `−`, and for whole parts of 5 or more digits a narrow no-break space (U+202F) every three digits: 12 345, 1 232 000, but 2048, 1024 and 2017 unsplit. Never group digits with commas: in Romanian "1,024" reads as one point zero two four. A number never changes when the language changes.
+  - In JS use `fmtInt(v)`, `fmtFixed(v, digits)`, `groupDigits(str)` or `formatNumber(v)` from `ui/util.js`; never `toLocaleString` or `Intl.NumberFormat`.
+  - In HTML prose type the narrow space as `&#8239;` (12&#8239;345); in TeX write `12\,345`.
+  - Read typed numbers with `parseTypedNumber(text)` (`ui/util.js`), which accepts "0,1" as 0.1 and ignores spaces.
+- **Words inside computed values:** a value that contains words ("a, b and c", "400 million", "yes") is built with `joinList(items, 'and'|'or')`, `bigNumber(n, 'thousand'|'million'|'billion'|'trillion')` (both in `ui/i18n.js`, or `ui/words.js` with an explicit language for DOM-free code) or `t()`, and is built again in the widget's `onLangChange` listener. Romanian puts "de" after a whole number whose last two digits are 00 or 20 to 99 ("400 de milioane", "120 de milioane", but "19 milioane", "101 milioane", "1.4 milioane"); `bigNumber` does that.
+- **Live language switch:** every widget follows `onLangChange` without a reload: all its visible text, `aria-label`s, titles, captions, loading and error messages, and computed prose values. A re-render on a language change keeps the reader's state (settings, slider values, the selected item, whether a run is going) and keyboard focus. `node tools/check-pages.mjs` has a lang-switch row per page.
 
 ### Lessons from the milestone 1 fact-check (every writer reads these)
 

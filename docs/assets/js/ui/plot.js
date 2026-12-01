@@ -9,10 +9,21 @@ import { h, uid, niceTicks, formatNumber, onResize } from './util.js';
 import { el, svg, g, line, path, circle, rect } from './svg.js';
 import { showTooltipAt, hideTooltip } from './tooltip.js';
 import { icon } from './icons.js';
-import { t } from './i18n.js';
+import { t, onLangChange } from './i18n.js';
 import ui from '../i18n/components.js';
 
 const FONT = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+
+/** Tick labels that are distinct and match the tick values: the widget's format first, then more digits until no two labels are equal. */
+function tickLabels(ticks, fmt) {
+  const first = ticks.map((v) => fmt(v));
+  if (new Set(first).size === first.length) return first;
+  for (let d = 1; d <= 8; d++) {
+    const more = ticks.map((v) => formatNumber(v, d));
+    if (new Set(more).size === more.length) return more;
+  }
+  return first;
+}
 
 export class LinePlot {
   constructor(container, opts = {}) {
@@ -26,7 +37,9 @@ export class LinePlot {
     this.measure = document.createElement('canvas').getContext('2d');
     this.measure.font = FONT;
     this._build();
-    this._stop = onResize(this.stage, (w) => { this.width = w; this._render(); });
+    this._stopResize = onResize(this.stage, (w) => { this.width = w; this._render(); });
+    this._stopLang = onLangChange(() => this._relabel());
+    this._stop = () => { this._stopResize(); this._stopLang(); };
     this.width = this.stage.clientWidth || 320;
     this._render();
   }
@@ -63,6 +76,25 @@ export class LinePlot {
     this._schedule();
   }
 
+  /** Language change: the table button, "No data yet.", the chart's aria-label and the table header. State (table view, data, crosshair) stays. */
+  _relabel() {
+    this.tableBtn.querySelector('span').textContent = t(ui, this.tableOn ? 'ui-plot-chart' : 'ui-plot-table');
+    this._render();
+    if (this.tableOn) this._buildTable();
+  }
+
+  /** Renames axes, the chart's aria-label and series (by id) in place, for a widget's own onLangChange listener. */
+  setLabels({ xLabel, yLabel, ariaLabel, series } = {}) {
+    if (xLabel != null) this.opts.xLabel = xLabel;
+    if (yLabel != null) this.opts.yLabel = yLabel;
+    if (ariaLabel != null) this.opts.ariaLabel = ariaLabel;
+    if (series) {
+      this.series.forEach((s, i) => { if (series[s.id] != null) { s.label = series[s.id]; this.legend?.children[i]?.lastElementChild && (this.legend.children[i].lastElementChild.textContent = s.label); } });
+    }
+    this._render();
+    if (this.tableOn) this._buildTable();
+  }
+
   destroy() { this._stop(); hideTooltip(this); this.el.remove(); }
 
   _schedule() {
@@ -96,7 +128,8 @@ export class LinePlot {
     const H = o.height || Math.round(Math.min(340, Math.max(200, W * 0.55)));
     const ex = this._extent();
     this.ex = ex;
-    const tickW = Math.max(...ex.yticks.map((v) => this.measure.measureText(o.format(v)).width), 10);
+    const yLabels = tickLabels(ex.yticks, o.format);
+    const tickW = Math.max(...yLabels.map((txt) => this.measure.measureText(txt).width), 10);
     const m = { l: Math.ceil(tickW) + 12 + (o.yLabel ? 18 : 0), r: 16, t: 10, b: 26 + (o.xLabel ? 18 : 0) };
     this.m = m; this.W = W; this.H = H;
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
@@ -112,23 +145,24 @@ export class LinePlot {
 
     // grid and y ticks
     const grid = g({ class: 'lp-grid' });
-    for (const v of ex.yticks) {
+    for (const [yi, v] of ex.yticks.entries()) {
       const y = Y(v);
       grid.append(line(m.l, y, W - m.r, y, { class: v === 0 || v === ex.y0 ? 'lp-axis' : 'lp-gridline' }));
-      grid.append(el('text', { x: m.l - 8, y, 'text-anchor': 'end', 'dominant-baseline': 'central', class: 'lp-tick', text: o.format(v) }));
+      grid.append(el('text', { x: m.l - 8, y, 'text-anchor': 'end', 'dominant-baseline': 'central', class: 'lp-tick', text: yLabels[yi] }));
     }
     content.append(grid);
     // x ticks
     const xt = niceTicks(ex.x0, ex.x1, Math.max(2, Math.floor(pw / 90)));
     const xg = g({ class: 'lp-xaxis' });
     xg.append(line(m.l, m.t + ph, W - m.r, m.t + ph, { class: 'lp-axis' }));
-    for (const v of xt.ticks) {
-      if (v < ex.x0 - 1e-9 || v > ex.x1 + 1e-9) continue;
-      xg.append(el('text', { x: X(v), y: m.t + ph + 16, 'text-anchor': 'middle', class: 'lp-tick', text: o.xFormat(v) }));
+    const xTicks = xt.ticks.filter((v) => v >= ex.x0 - 1e-9 && v <= ex.x1 + 1e-9);
+    const xLabels = tickLabels(xTicks, o.xFormat);
+    for (const [xi, v] of xTicks.entries()) {
+      xg.append(el('text', { x: X(v), y: m.t + ph + 16, 'text-anchor': 'middle', class: 'lp-tick', text: xLabels[xi] }));
     }
     content.append(xg);
-    if (o.xLabel) content.append(el('text', { x: m.l + pw / 2, y: H - 4, 'text-anchor': 'middle', class: 'lp-axis-label', text: o.xLabel }));
-    if (o.yLabel) content.append(el('text', { transform: `translate(12 ${m.t + ph / 2}) rotate(-90)`, 'text-anchor': 'middle', class: 'lp-axis-label', text: o.yLabel }));
+    if (o.xLabel) content.append(el('text', { x: m.l + pw / 2, y: H - 4, 'text-anchor': 'middle', class: ['lp-axis-label', o.xLabel.includes('\u2423') && 'has-space-mark'], text: o.xLabel }));
+    if (o.yLabel) content.append(el('text', { transform: `translate(12 ${m.t + ph / 2}) rotate(-90)`, 'text-anchor': 'middle', class: ['lp-axis-label', o.yLabel.includes('\u2423') && 'has-space-mark'], text: o.yLabel }));
 
     // series
     for (const s of this.series) {

@@ -23,15 +23,21 @@ const hosts = {
 for (const host of Object.values(hosts)) host?.classList.add('ch09-widget');
 
 const handles = {};
-function skeleton(host, message, cls = '') {
-  host?.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: message }));
+const LATE = ['sequence', 'gradient', 'ruler']; // the widgets that wait for the demo model
+let placeholder = 'loading'; // 'loading', 'error', or null once they are mounted
+function skeleton() {
+  if (!placeholder) return;
+  const error = placeholder === 'error';
+  for (const k of LATE) hosts[k]?.replaceChildren(h('p', { class: ['widget-caption', error ? 'ch09-error' : ''], role: error ? 'alert' : null, text: tr(error ? 'ch09-error' : 'ch09-loading') }));
 }
 
 handles.surprise = hosts.surprise ? mountSurprise(hosts.surprise) : null;
-for (const k of ['sequence', 'gradient', 'ruler']) skeleton(hosts[k], tr('ch09-loading'));
+skeleton();
+onLangChange(skeleton);
 
 const ready = buildContext().then((ctx) => {
   handles.ctx = ctx;
+  placeholder = null;
   handles.sequence = hosts.sequence ? mountSequence(hosts.sequence, ctx) : null;
   handles.gradient = hosts.gradient ? mountGradient(hosts.gradient, ctx) : null;
   handles.ruler = hosts.ruler ? mountRuler(hosts.ruler, ctx) : null;
@@ -43,7 +49,8 @@ const ready = buildContext().then((ctx) => {
   return ctx;
 }).catch((err) => {
   console.error('ch09: could not start the widgets', err);
-  for (const k of ['sequence', 'gradient', 'ruler']) skeleton(hosts[k], tr('ch09-error'), 'ch09-error');
+  placeholder = 'error';
+  skeleton();
   throw err;
 });
 

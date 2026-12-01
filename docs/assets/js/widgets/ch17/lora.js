@@ -3,7 +3,7 @@
 
 import { slider, segmented, button } from '../../ui/controls.js';
 import { LinePlot } from '../../ui/plot.js';
-import { h } from '../../ui/util.js';
+import { h, fmtInt } from '../../ui/util.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch17.js';
 import { DEFAULTS, TARGET_SETS, adapterCount } from './lora-core.js';
@@ -13,7 +13,7 @@ const tr = (k, v) => t(S, k, v);
 const show = (piece) => String(piece).replace(/ /g, '␣').replace(/\n/g, '↵');
 const f3 = (v) => v.toFixed(3).replace('-', '−');
 const f2 = (v) => v.toFixed(2).replace('-', '−');
-export const nf = (v) => Math.round(v).toLocaleString('en-US');
+export const nf = fmtInt;
 const sci = (v) => (v === 0 ? '0' : v.toExponential(1).replace('e+', 'e').replace('-', '−'));
 const pct = (a, b) => `${((a / b) * 100).toFixed(2)}%`;
 
@@ -26,7 +26,7 @@ export function mountLora(host, { client, config }) {
     phase: 'loading', // loading | idle | training | trained | merged | error
     run: 0, step: 0, steps: DEFAULTS.steps,
     base: null, total: 0, info: null, result: null, merged: null, losses: [], message: '', ms: 0,
-    history: [], running: null,
+    history: [], seq: 0, running: null,   // seq numbers the finished runs for good: the table keeps the last 8, so row 1 may be run 2 or later
     opening: true, // the first fine-tune is the page's own; Reset waits until it is done
   };
   let ui = {}, plot = null;
@@ -148,7 +148,7 @@ export function mountLora(host, { client, config }) {
       state.phase = 'trained';
       state.result = msg.result;
       state.ms = msg.ms;
-      state.history.push({ ...state.running, trainable: msg.result.trainable, total: msg.result.total,
+      state.history.push({ n: ++state.seq, ...state.running, trainable: msg.result.trainable, total: msg.result.total,
         loss: msg.result.losses.at(-1), catAfter: msg.result.probes[0].focusAfter, dogAfter: msg.result.probes[1].oldAfter, ms: msg.ms });
       if (state.history.length > 8) state.history.shift();
       bus.set({ result: msg.result });
@@ -249,10 +249,10 @@ export function mountLora(host, { client, config }) {
   function paintRuns() {
     if (state.history.length === 0) { ui.runs.replaceChildren(h('p', { class: 'ch17-note', text: tr('ch17-lora-no-runs') })); return; }
     const head = ['ch17-run-n', 'ch17-run-rank', 'ch17-run-layers', 'ch17-run-data', 'ch17-run-trainable', 'ch17-run-loss', 'ch17-run-cat', 'ch17-run-dog'];
-    ui.runs.replaceChildren(h('div', { class: 'scroll-x' }, h('table', { class: 'data-table ch17-table' },
+    ui.runs.replaceChildren(h('div', { class: 'scroll-x' }, h('table', { class: 'data-table ch17-table ch17-runs-table' },
       h('thead', {}, h('tr', {}, head.map((k) => h('th', { scope: 'col', text: tr(k) })))),
-      h('tbody', {}, state.history.map((r, i) => h('tr', {},
-        h('th', { scope: 'row', text: String(i + 1) }),
+      h('tbody', {}, state.history.map((r) => h('tr', {},
+        h('th', { scope: 'row', text: String(r.n) }),
         h('td', { text: String(r.rank) }),
         h('td', { text: tr(TARGET_LABEL[r.targets]) }),
         h('td', { text: tr(DATA_LABEL[r.data]) }),

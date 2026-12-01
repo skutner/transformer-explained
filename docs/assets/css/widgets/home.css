@@ -65,8 +65,9 @@
   border-radius: var(--radius);
   box-shadow: inset 5px 0 0 var(--k, var(--c-forward));
 }
-.hp [data-s] { transition: opacity 0.3s var(--ease), box-shadow 0.3s var(--ease); }
-.hp [data-s]:not(.is-lit) { opacity: 0.38; }
+/* A step that has not been reached yet is drawn with muted colour, never with faded text: its text keeps the full ink contrast (at least 4.5:1) at rest and while the flow plays. */
+.hp [data-s] { transition: filter 0.3s var(--ease), box-shadow 0.3s var(--ease); }
+.hp [data-s]:not(.is-lit) { filter: saturate(0.3); }
 .hp .hp-stage.is-now { box-shadow: inset 5px 0 0 var(--k, var(--c-forward)), 0 0 0 3px color-mix(in srgb, var(--k, var(--c-forward)) 55%, transparent); }
 .hp .hp-part.is-now { box-shadow: 0 0 0 3px color-mix(in srgb, var(--k) 55%, transparent); }
 

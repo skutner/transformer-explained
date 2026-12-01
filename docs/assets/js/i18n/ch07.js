@@ -1,6 +1,9 @@
 // Strings of the chapter 7 widgets (Residuals and normalization). English first; `ro` is added in milestone 7.
 export default {
   'ch07-loading': { en: 'Loading the demo model…' },
+  'ch07-v-attn': { en: 'attention' },
+  'ch07-v-mlp': { en: 'MLP' },
+  'ch07-v-part': { en: '{v} ({kind}, block {n})' },
   'ch07-error': { en: 'The demo model could not be loaded, so this picture is not available. Reload the page to try again.' },
 
   // ----- residual stream widget -----
@@ -31,7 +34,7 @@ export default {
   'ch07-nm-in': { en: 'Your numbers (drag the bars)' },
   'ch07-nm-ln': { en: 'After LayerNorm' },
   'ch07-nm-rms': { en: 'After RMSNorm' },
-  'ch07-nm-slider': { en: 'Number {i} of {n}. Drag, or use the arrow keys.' },
+  'ch07-nm-slider': { en: 'Entry {i} (entries are numbered 0 to {last}). Drag, or use the arrow keys.' },
   'ch07-nm-mean-tag': { en: 'mean {v}' },
   'ch07-nm-rms-tag': { en: '± RMS {v}' },
   'ch07-nm-col-in': { en: 'Input' },
@@ -54,6 +57,7 @@ export default {
   'ch07-pp-train': { en: 'Train both' },
   'ch07-pp-again': { en: 'Train again' },
   'ch07-pp-stop': { en: 'Stop' },
+  'ch07-pp-started': { en: 'Both runs started.' },
   'ch07-pp-stopped': { en: 'Stopped.' },
   'ch07-pp-progress': { en: 'Step {step} of {steps}' },
   'ch07-pp-finished': { en: 'Both runs finished in {s} s.' },

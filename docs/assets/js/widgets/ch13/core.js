@@ -4,7 +4,7 @@
 // The demo model gives one score (logit) for each of its V tokens. Everything here starts from those scores and uses
 // the engine's own probabilities() and generate(), so the widgets show what the engine really does.
 
-import { probabilities, makeRng, noGrad } from '../../engine/index.js';
+import { probabilities, makeRng, noGrad, sample, greedy } from '../../engine/index.js';
 import { softmaxArray } from '../../model/inspect.js';
 
 export const PROMPTS = [
@@ -126,6 +126,53 @@ export function generateText(model, tok, text, settings, seed, n = N_NEW) {
   const promptIds = tok.encode(text);
   const sampler = s.greedy ? null : { temperature: s.temperature, topK: s.topK, topP: s.topP };
   const ids = model.generate(promptIds, n, sampler, makeRng(seed), { useCache: true });
+  return textResult(tok, promptIds, ids);
+}
+
+/**
+ * generate() one token at a time, so a long measurement can give the page back to the browser between tokens.
+ * Same loop as GPT.generate() in the engine (a KV cache, and the whole window again when it slides), so the same
+ * model, prompt, settings and seed give the same ids. Returns { step(), done(), ids() }.
+ */
+export function generateStepper(model, promptIds, n, sampler, rng) {
+  const c = model.config, V = c.vocabSize;
+  const choose = sampler ? (logits, r) => sample(logits, sampler, r) : (logits) => greedy(logits);
+  const all = Array.from(promptIds);
+  let cache = null, steps = 0;
+  return {
+    step() {
+      if (steps >= n) return false;
+      noGrad(() => {
+        let logits, T;
+        if (cache && cache.length < c.contextLength) {
+          logits = model.forward(Int32Array.of(all[all.length - 1]), 1, 1, { cache });
+          T = 1;
+        } else {
+          const ids = Int32Array.from(all.slice(Math.max(0, all.length - c.contextLength)));
+          T = ids.length;
+          cache = model.createCache();
+          logits = model.forward(ids, 1, T, { cache });
+        }
+        all.push(choose(logits.data.subarray((T - 1) * V, T * V), rng));
+      });
+      steps += 1;
+      return steps < n;
+    },
+    ids: () => Int32Array.from(all),
+  };
+}
+
+/** generateText() that calls `await tick()` after every token. Same result as generateText(). */
+export async function generateTextAsync(model, tok, text, settings, seed, tick, n = N_NEW) {
+  const s = { ...DEFAULTS, ...settings };
+  const promptIds = tok.encode(text);
+  const sampler = s.greedy ? null : { temperature: s.temperature, topK: s.topK, topP: s.topP };
+  const g = generateStepper(model, promptIds, n, sampler, makeRng(seed));
+  while (g.step()) await tick();
+  return textResult(tok, promptIds, g.ids());
+}
+
+function textResult(tok, promptIds, ids) {
   const head = tok.decode(promptIds);
   const full = tok.decode(ids);
   let tail = full.startsWith(head) ? full.slice(head.length) : full;
@@ -183,6 +230,13 @@ export function runJob(model, tok, job) {
   return { ...job, complete: a.complete, repeats: a.repeats, prompt: g.prompt, text: g.prompt + g.text };
 }
 
+/** runJob() that gives the page back to the browser after every token (`tick`). The same result as runJob(). */
+export async function runJobAsync(model, tok, job, tick) {
+  const g = await generateTextAsync(model, tok, job.prompt, job.settings, job.seed, tick);
+  const a = analyseLines(g.prompt + g.text);
+  return { ...job, complete: a.complete, repeats: a.repeats, prompt: g.prompt, text: g.prompt + g.text };
+}
+
 /** Add the results of finished jobs up per row: { id: { complete, repeats, runs, share } }. */
 export function summarise(results) {
   const out = {};
@@ -203,16 +257,21 @@ export function summarise(results) {
  * `newlineId` is the id of the token "\n". Returns [{ start, end, p }] with token positions.
  */
 export function linePrefixProbabilities(model, ids, newlineId) {
+  const out = [];
+  for (const line of linePrefixSteps(model, ids, newlineId)) out.push(line());
+  return out;
+}
+
+/** The same work as linePrefixProbabilities(), one line at a time: an array of functions, each returns one line's { start, end, p }. */
+export function linePrefixSteps(model, ids, newlineId) {
   const lines = [];
   let start = 0;
   for (let i = 0; i < ids.length; i++) if (ids[i] === newlineId) { lines.push({ start, end: i + 1 }); start = i + 1; }
-  const out = [];
-  for (const line of lines.slice(1)) {
+  return lines.slice(1).map((line) => () => {
     let p = 1;
     for (let t = line.start; t < line.end; t++) {
       p *= softmaxArray(logitsAfter(model, ids.slice(0, t)))[ids[t]];
     }
-    out.push({ ...line, p });
-  }
-  return out;
+    return { ...line, p };
+  });
 }

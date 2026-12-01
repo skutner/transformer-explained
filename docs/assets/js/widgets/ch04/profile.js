@@ -39,12 +39,14 @@ function failure(host, titleKey) {
 /** Common wiring: show a skeleton, then draw when the measurement is there. */
 function mountMeasured(host, ctx, titleKey, draw) {
   let data = null;
+  let failed = false;
   const render = () => {
+    if (failed) { failure(host, titleKey); return; } // a language switch after a failed measurement shows the error again
     if (!data) { skeleton(host, titleKey); return; }
     draw(host, data, ctx);
   };
   render();
-  ctx.measured.then((m) => { data = m; render(); host.dataset.ready = 'true'; }, () => failure(host, titleKey));
+  ctx.measured.then((m) => { data = m; render(); host.dataset.ready = 'true'; }, () => { failed = true; render(); });
   onLangChange(render);
   return { get data() { return data; } };
 }

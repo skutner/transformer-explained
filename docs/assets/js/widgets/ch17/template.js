@@ -20,7 +20,8 @@ export function mountTemplate(host, ctx) {
   const T = model.config.contextLength;
   const state = { ...EXAMPLES[0], mode: 'all', example: EXAMPLES[0].id };
   const ids = { system: uid('ch17-sys'), user: uid('ch17-usr'), answer: uid('ch17-ans') };
-  let fields, modeCtl, out, last = null, pending = 0;
+  let fields, modeCtl, out, live, last = null, pending = 0;
+  let liveText = [];   // what the persistent live region says after the next update
 
   function field(key, name) {
     const input = h('input', {
@@ -51,12 +52,14 @@ export function mountTemplate(host, ctx) {
       onChange: (v) => { state.mode = v; update(); },
     });
     out = h('div', { class: 'ch17-tpl-out' });
+    live = h('p', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });   // one persistent live region (a re-created one is often not announced)
     host.replaceChildren(
       h('h3', { class: 'widget-title', text: tr('ch17-tpl-title') }),
       h('p', { class: 'ch17-lead', text: tr('ch17-tpl-lead', { T }) }),
       exampleBox,
       h('div', { class: 'ch17-fields' }, fields.system.el, fields.user.el, fields.answer.el),
       h('div', { class: 'ch17-mode' }, modeCtl.el),
+      live,
       out,
       h('p', { class: 'widget-caption', text: tr('ch17-tpl-cap') }));
     update();
@@ -88,14 +91,23 @@ export function mountTemplate(host, ctx) {
     const all = maskedLoss(model, chat, 'all');
     const ans = maskedLoss(model, chat, 'answer');
     last = { chat, all, ans, active: state.mode === 'all' ? all : ans };
+    liveText = [];
     out.replaceChildren(...render(last));
+    live.textContent = liveText.join(' ');
     host.dataset.mode = state.mode;
   }
 
   function render({ chat, all, ans, active }) {
     const parts = [];
-    if (chat.cut > 0) parts.push(h('p', { class: 'ch17-msg', role: 'status', text: tr('ch17-tpl-cut', { n: chat.fullLength, kept: chat.ids.length, cut: chat.cut, T }) }));
-    if (chat.ids.length < 2) return [...parts, h('p', { class: 'ch17-msg', role: 'status', text: tr('ch17-tpl-short') })];
+    if (chat.cut > 0) {
+      const text = tr('ch17-tpl-cut', { n: chat.fullLength, kept: chat.ids.length, cut: chat.cut, T });
+      liveText.push(text);
+      parts.push(h('p', { class: 'ch17-msg', text }));
+    }
+    if (chat.ids.length < 2) {
+      liveText.push(tr('ch17-tpl-short'));
+      return [...parts, h('p', { class: 'ch17-msg', text: tr('ch17-tpl-short') })];
+    }
 
     // The tokens, grouped by role, each with the loss of predicting it.
     const groups = [];
@@ -112,10 +124,13 @@ export function mountTemplate(host, ctx) {
 
     const k = active.count;
     const sumline = state.mode === 'all' ? 'ch17-tpl-sum-all' : 'ch17-tpl-sum-answer';
-    parts.push(h('dl', { class: 'ch17-stats', 'aria-live': 'polite' },
+    parts.push(h('dl', { class: 'ch17-stats' },
       h('dt', { text: tr('ch17-tpl-stat-all', { n: all.count }) }), h('dd', { 'data-stat': 'all', class: state.mode === 'all' ? 'is-on' : null, text: f2(all.loss) }),
       h('dt', { text: tr('ch17-tpl-stat-answer', { n: ans.count }) }), h('dd', { 'data-stat': 'answer', class: state.mode === 'answer' ? 'is-on' : null, text: ans.count ? f2(ans.loss) : '—' })));
-    parts.push(h('p', { class: 'ch17-sumline', text: k > 0 ? tr(sumline, { k, N: active.N, rest: active.N - k, share: (100 / k).toFixed(k > 20 ? 1 : 0) }) : tr('ch17-tpl-none') }));
+    // one decimal always: whole-number shares of k tokens can add up to more than 100% (18 tokens at 6% each is 108%)
+    const sum = k > 0 ? tr(sumline, { k, N: active.N, rest: active.N - k, share: (100 / k).toFixed(1) }) : tr('ch17-tpl-none');
+    liveText.push(`${tr('ch17-tpl-stat-all', { n: all.count })}: ${f2(all.loss)}.`, `${tr('ch17-tpl-stat-answer', { n: ans.count })}: ${ans.count ? f2(ans.loss) : '—'}.`, sum);
+    parts.push(h('p', { class: 'ch17-sumline', text: sum }));
     return parts;
   }
 

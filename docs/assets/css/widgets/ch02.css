@@ -90,7 +90,10 @@
 .ch02-shapeicon .ch02-mk { fill: var(--ink-2); }
 
 .ch02-map-grid { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
-@container widget (min-width: 640px) { .ch02-map-grid { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); } }
+/* the list of closest words sits beside the map only when it can have a comfortable width (about 20rem); below that it goes under the map */
+@container widget (min-width: 960px) { .ch02-map-grid { grid-template-columns: minmax(0, 1.25fr) minmax(20rem, 1fr); } }
+.ch02-nb-list, .chapter ol.ch02-nb-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+@container widget (min-width: 960px) { .ch02-nb-list, .chapter ol.ch02-nb-list { grid-template-columns: 1fr; } }
 .ch02-map-left { min-width: 0; }
 .ch02-map-box { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
 .ch02-map-svg { display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
@@ -139,8 +142,8 @@ button.ch02-nb-row:hover { background: var(--accent-tint); border-color: var(--a
 .ch02-nb-swatch { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--k, transparent); border: 1px solid var(--ink-2); }
 .ch02-nb-swatch.is-none { background: none; border-style: dashed; }
 .ch02-nb-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.ch02-nb-token { font-weight: 650; overflow-wrap: anywhere; }
-.ch02-nb-group { font-size: 0.8125rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch02-nb-token { font-weight: 650; overflow-wrap: normal; word-break: normal; }
+.ch02-nb-group { font-size: 0.8125rem; color: var(--ink-2); }
 .ch02-nb-val { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; min-width: 4.2rem; }
 .ch02-nb-cos { font-weight: 650; font-variant-numeric: tabular-nums; }
 .ch02-nb-bar { display: block; width: 4.2rem; height: 5px; border-radius: 3px; background: var(--grid); overflow: hidden; }
@@ -153,7 +156,7 @@ button.ch02-nb-row:hover { background: var(--accent-tint); border-color: var(--a
 .ch02-presets-title { margin-bottom: 0.3rem; }
 .ch02-presets { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
 .ch02-sim-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--space-4); }
-@container widget (min-width: 680px) { .ch02-sim-grid { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
+@container widget (min-width: 680px) { .ch02-sim-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .ch02-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); padding: var(--space-3) var(--space-4); min-width: 0; }
 .ch02-card-title { font-weight: 650; margin-bottom: var(--space-2); }
 .ch02-big { display: flex; flex-direction: column; margin-bottom: var(--space-2); }
@@ -169,3 +172,11 @@ button.ch02-nb-row:hover { background: var(--accent-tint); border-color: var(--a
 .ch02-meter-zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
 .ch02-meter-marker { position: absolute; top: -0.3rem; width: 5px; height: 1.5rem; margin-left: -2.5px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); left: 50%; }
 .ch02-meter-scale { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: 0.4rem; font-size: 0.8125rem; color: var(--ink-2); }
+/* each end of the scale is a number over a word, in both boxes, so the boxes read alike at any width */
+.ch02-meter-scale span { white-space: pre-line; flex: 1 1 0; min-width: 0; }
+.ch02-meter-scale span:nth-child(2) { text-align: center; }
+.ch02-meter-scale span:last-child { text-align: right; }
+/* a choice of short options is one line when it fits; when it does not (large text) it wraps and each row stretches, so no option is left alone and nothing overflows */
+.ch02-map-controls .ctl-seg, .ch02-panel .ctl-seg { max-width: 100%; }
+.ch02-map-controls .ctl-seg-btn, .ch02-panel .ctl-seg-btn { flex: 1 1 auto; }
+.ch02-leader { stroke: var(--ink-2); stroke-width: 1; opacity: 0.7; pointer-events: none; }

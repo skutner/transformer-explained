@@ -5,7 +5,8 @@
 import { h } from '../../ui/util.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch13.js';
-import { MEASURE, N_NEW, measureJobs, runJob, summarise } from './core.js';
+import { makeTicker } from '../../model/yield.js';
+import { MEASURE, N_NEW, measureJobs, runJobAsync, summarise } from './core.js';
 import { runText } from './runtext.js';
 
 const tr = (k, v) => t(S, k, v);
@@ -28,8 +29,9 @@ export function mountRepeat(host, ctx) {
       const full = results.filter((r) => r.row === row.id).length === jobs.filter((j) => j.row === row.id).length;
       return h('tr', {},
         h('th', { scope: 'row', text: tr(ROW_LABEL[row.id]) }),
-        h('td', { text: s ? String(s.complete) : '…' }),
-        h('td', { text: s ? String(s.repeats) : '…' }),
+        // a row that is still being measured shows "…" in every cell: partial counts would look final
+        h('td', { text: s && full ? String(s.complete) : '…' }),
+        h('td', { text: s && full ? String(s.repeats) : '…' }),
         h('td', { class: full ? 'ch13-share' : null, text: s && full ? percent(s.share) : '…' }));
     }));
     els.progress.textContent = state.finished
@@ -66,19 +68,25 @@ export function mountRepeat(host, ctx) {
     paint();
   }
 
-  /** Run all jobs, one per timer tick so the page stays responsive. Safe to call twice. */
+  /**
+   * Run all jobs. Each generation gives the page back to the browser every ~8 ms of work (once every few tokens), so
+   * taps and scrolling stay responsive on a phone; the results are the same as running every job in one go.
+   * Safe to call twice.
+   */
   function start() {
     if (state.started) return done;
     state.started = true;
     paint();
-    let i = 0;
-    const step = () => {
-      if (i >= jobs.length) { state.finished = true; paint(); resolveDone(summarise(results)); return; }
-      results.push(runJob(model, tok, jobs[i++]));
-      if (i % 4 === 0 || i === jobs.length) paint();
-      setTimeout(step, 0);
-    };
-    setTimeout(step, 0);
+    const tick = makeTicker(8);
+    (async () => {
+      for (let i = 0; i < jobs.length; i++) {
+        results.push(await runJobAsync(model, tok, jobs[i], tick));
+        if ((i + 1) % 4 === 0) paint();
+      }
+      state.finished = true;
+      paint();
+      resolveDone(summarise(results));
+    })();
     return done;
   }
 

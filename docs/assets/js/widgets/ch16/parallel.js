@@ -105,6 +105,8 @@ export function mountParallel(host, { initial = {} } = {}) {
     diagram?.rebuild();
     parts.caption.textContent = c.caption(step);
     const items = c.items();
+    // when the numbered steps are listed below, they say the same as the caption: it stays for screen readers only
+    parts.caption.classList.toggle('visually-hidden', !!items);
     if (items) {
       parts.list.replaceChildren(...items.map((text, i) => h('li', { class: i === step ? 'is-current' : null, 'aria-current': i === step ? 'step' : null, text })));
       parts.list.hidden = false;
@@ -273,7 +275,7 @@ export function mountParallel(host, { initial = {} } = {}) {
   }
 
   renderAll();
-  onLangChange(renderAll);
+  const offLang = onLangChange(renderAll);
 
   return {
     state,
@@ -283,6 +285,6 @@ export function mountParallel(host, { initial = {} } = {}) {
     get step() { return state.steps[state.mode]; },
     maxStep: () => cfg[state.mode].max(),
     setStage(s) { state.stage = s; renderBody(); },
-    stop() { diagram?.stop(); sp?.pause(); },
+    stop() { diagram?.stop(); sp?.pause(); offLang(); },   // also ends the language subscription (a detached widget would otherwise stay registered)
   };
 }

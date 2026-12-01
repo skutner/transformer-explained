@@ -2,8 +2,8 @@
 // The sliders and switches describe a model; countParams() (params-core.js) adds up its parts. For models small enough
 // to build in the browser, the engine builds the same model and counts its own tensors, and the widget shows both.
 
-import { h } from '../../ui/util.js';
-import { t, onLangChange } from '../../ui/i18n.js';
+import { h, parseTypedNumber } from '../../ui/util.js';
+import { t, getLang, onLangChange } from '../../ui/i18n.js';
 import { slider, segmented, toggle, button } from '../../ui/controls.js';
 import { GPT, ARCH } from '../../engine/index.js';
 import { TOY_SIZES } from '../../model/toy-model.js';
@@ -128,12 +128,14 @@ export function mountParams(host, { demo = null, onChange } = {}) {
     ui.result.dataset.ok = r ? 'true' : 'false';
     if (!r) { ui.total.textContent = '—'; return; }
     ui.total.textContent = int(r.total);
-    ui.approx.textContent = tr('ch08-pa-approx', { approx: approx(r.total), bytes: bytesText(r.total * BYTES) });
+    ui.approx.textContent = tr('ch08-pa-approx', { approx: approx(r.total, getLang()), bytes: bytesText(r.total * BYTES) });
     ui.note.textContent = note(r);
     ui.note.hidden = !ui.note.textContent;
     const rows = partRows(r);
+    // the segments carry no tooltip: the same names, counts and shares are in the list below, and in the picture's label
+    ui.stack.setAttribute('aria-label', `${tr('ch08-pa-stack-label')}: ${rows.filter((x) => x.n > 0).map((x) => `${tr(`ch08-pa-${x.id}`)} ${shareText((x.n / r.total) * 100)}`).join(', ')}`);
     ui.stack.replaceChildren(...rows.filter((x) => x.n > 0).map((x) => h('span', {
-      class: ['ch08-pa-seg', `ch08-pa-${x.id}`], style: { width: `${(x.n / r.total) * 100}%` }, title: `${tr(`ch08-pa-${x.id}`)}: ${int(x.n)}`,
+      class: ['ch08-pa-seg', `ch08-pa-${x.id}`], style: { width: `${(x.n / r.total) * 100}%` }, 'aria-hidden': 'true',
     })));
     ui.parts.replaceChildren(...rows.map((x) => {
       const share = (x.n / r.total) * 100;
@@ -277,12 +279,15 @@ export function mountParams(host, { demo = null, onChange } = {}) {
       return b;
     };
     ui.demoBtn = presetButton('demo', tr('ch08-pa-preset-demo'));
-    if (!demoConfig) { ui.demoBtn.disabled = true; ui.demoBtn.title = tr('ch08-pa-preset-wait'); }
+    // why the demo-model preset is off is written next to the buttons, not only in a tooltip
+    ui.demoWait = h('p', { class: 'widget-caption ch08-pa-wait', id: 'ch08-pa-wait', text: tr('ch08-pa-preset-wait'), hidden: !!demoConfig });
+    if (!demoConfig) { ui.demoBtn.disabled = true; ui.demoBtn.setAttribute('aria-describedby', 'ch08-pa-wait'); }
     ui.root = h('div', { class: 'ch08-pa' },
       h('h3', { class: 'widget-title', text: tr('ch08-pa-title') }),
       h('div', { class: 'widget-row ch08-pa-presets', role: 'group', 'aria-label': tr('ch08-pa-presets') },
         h('span', { class: 'ctl-label', text: tr('ch08-pa-presets') }),
         presetButton('toy', tr('ch08-pa-preset-toy')), ui.demoBtn, presetButton('gpt2', tr('ch08-pa-preset-gpt2')), presetButton('llama', tr('ch08-pa-preset-llama'))),
+      ui.demoWait,
       h('div', { class: 'widget-controls ch08-pa-sizes' }, ui.d.el, ui.L.el, ui.h.el, ui.kv.el, ui.f.el, ui.V.el, ui.T.el),
       h('div', { class: 'widget-controls ch08-pa-design' }, ui.mlp.el, ui.norm.el, ui.place.el, ui.pos.el, ui.bias.el, ui.tie.el),
       ui.result,
@@ -300,7 +305,7 @@ export function mountParams(host, { demo = null, onChange } = {}) {
     result,
     setDemo(config) {
       demoConfig = config;
-      if (ui?.demoBtn) { ui.demoBtn.disabled = false; ui.demoBtn.title = ''; }
+      if (ui?.demoBtn) { ui.demoBtn.disabled = false; ui.demoBtn.removeAttribute('aria-describedby'); ui.demoWait.hidden = true; }
     },
     preset: applyPreset,
     set(patch) { state = fromConfig({ ...cfg(), ...patch }); refresh(); },
@@ -309,7 +314,7 @@ export function mountParams(host, { demo = null, onChange } = {}) {
     engineCheckText: () => ui.check.textContent,
     engineCheckState: () => ui.check.dataset.state,
     parts: () => Array.from(ui.parts.children).map((li) => ({ id: li.dataset.part, n: Number(li.dataset.n) })),
-    total: () => Number(ui.total.textContent.replace(/,/g, '')),
+    total: () => parseTypedNumber(ui.total.textContent), // "124 439 808" with narrow spaces
   };
 }
 

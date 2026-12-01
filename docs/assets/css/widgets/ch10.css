@@ -41,8 +41,12 @@
 .ch10-unit { min-width: 0; margin-bottom: var(--space-3); }
 .ch10-tensors { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-4); }
 .ch10-tensor { min-width: 0; }
-.ch10-tensor-cap { font-size: var(--step--1); color: var(--ink-2); margin-bottom: 0.25rem; max-width: 16rem; line-height: 1.3; }
+.ch10-tensor-cap { font-size: var(--step--1); color: var(--ink-2); margin-bottom: 0.25rem; width: 0; min-width: 100%; line-height: 1.3; } /* as wide as its table, so a long caption wraps instead of widening the box */
 .ch10-arrow { font-size: 1.4rem; line-height: 1; color: var(--ink-2); padding-bottom: 0.5rem; }
+@container widget (max-width: 600px) {
+  .ch10-tensors { flex-direction: column; align-items: flex-start; }
+  .ch10-arrow { padding: 0 0 0 1rem; transform: rotate(90deg); transform-origin: center; }
+}
 .ch10-mat { border-collapse: separate; border-spacing: 0; font-family: var(--font-mono); font-size: 0.875rem; font-variant-numeric: tabular-nums; border: 1px solid var(--border-strong); border-radius: var(--radius-s); background: var(--surface); }
 .ch10-mat td { padding: 0.3em 0.55em; text-align: right; white-space: nowrap; min-width: 3.4em; }
 .ch10-mat.is-strong { border: 2px solid color-mix(in srgb, var(--c-backward) 55%, var(--border-strong)); }

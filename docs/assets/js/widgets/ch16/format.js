@@ -1,11 +1,9 @@
 // Number formatting for the chapter 16 widgets and prose. DOM-free.
 
-/** 1234567 -> "1,234,567" (rounded to a whole number; the minus sign is "−"). */
-export function fmtInt(v) {
-  const r = Math.round(v);
-  const s = String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return r < 0 ? `−${s}` : s;
-}
+import { fmtInt, groupDigits } from '../../ui/util.js';
+
+/** fmtInt(1232000) -> "1 232 000" (rounded; the minus sign is "−"; digits grouped by narrow spaces from 5 digits on; see ui/util.js). */
+export { fmtInt };
 
 /** Gigabytes (decimal: 1 GB = 10^9 bytes) with about three significant digits: 120, 31.4, 16.6, 1.88, 0.469. */
 export function fmtGB(v) {
@@ -23,6 +21,6 @@ export function sci(v) {
 
 /** Bytes in the unit people read: decimal MB or GB, with about three significant digits. */
 export function sizeText(bytes) {
-  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(bytes >= 1e11 ? 0 : 1)} GB`;
-  return `${(bytes / 1e6).toFixed(bytes >= 1e8 ? 0 : 1)} MB`;
+  if (bytes >= 1e9) return `${groupDigits((bytes / 1e9).toFixed(bytes >= 1e11 ? 0 : 1))} GB`;
+  return `${groupDigits((bytes / 1e6).toFixed(bytes >= 1e8 ? 0 : 1))} MB`;
 }

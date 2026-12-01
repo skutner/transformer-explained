@@ -10,6 +10,8 @@
 // Numbers kept in the KV cache for one token: a key and a value for every key/value head of every layer.
 //   2 * L * h_kv * d_head
 
+import { fmtInt, fmtFixed } from '../../ui/util.js';
+
 /** The sizes of a model like LLaMA 65B (Touvron et al., 2023, LLaMA, table 2): width 8192, 64 heads, 80 layers. */
 export const BIG = { d: 8192, h: 64, L: 80 };
 /** An example text length, and bytes per stored number (16-bit numbers). */
@@ -58,13 +60,13 @@ export function variantOf(h, kv) {
 /** Which key/value head a query head uses (the engine's repeatKV: head i reads key/value head floor(i / (h / h_kv))). */
 export const kvHeadOf = (i, h, kv) => Math.floor(i / (h / kv));
 
-/** Plain-language size with decimal units: 2,621,440 -> "2.62 MB" (1 KB = 1,000 bytes). */
-export function bytesText(n) {
-  const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
+/** Plain-language size with decimal units: 2621440 -> "2.62 MB" (1 KB = 1000 bytes). `bytesWord` is the word for "bytes" in the page's language. */
+export function bytesText(n, bytesWord = 'bytes') {
+  const units = [bytesWord, 'KB', 'MB', 'GB', 'TB'];
   let v = n, i = 0;
   while (v >= 1000 && i < units.length - 1) { v /= 1000; i++; }
   const digits = i === 0 ? 0 : v >= 100 ? 0 : v >= 10 ? 1 : 2;
-  return `${v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${units[i]}`;
+  return `${fmtFixed(v, digits)} ${units[i]}`;
 }
 
-export const int = (n) => Math.round(n).toLocaleString('en-US');
+export const int = fmtInt;

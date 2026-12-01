@@ -20,7 +20,8 @@
   padding: 0.2rem 0;
   font: inherit;
   font-family: var(--font-mono);
-  font-size: 0.875rem;
+  /* a token of 4 characters must fit its column even at the largest iPhone text size: the size follows the column width (never under 12px) */
+  font-size: max(12px, min(0.875rem, calc((100cqw / var(--cols, 7) - 8px) / 2.6)));
   font-weight: 600;
   color: var(--ink);
   background: var(--surface-2);

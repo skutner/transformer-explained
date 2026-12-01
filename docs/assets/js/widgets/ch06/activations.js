@@ -9,6 +9,7 @@ import S from '../../i18n/ch06.js';
 import { ACTS, X_MIN, X_MAX, curves, pointAt } from './acts.js';
 import { frame, pathD } from './svgplot.js';
 import { fx } from './strip.js';
+import { keepFocus, liveRegion } from '../ch01/a11y.js';
 
 const tr = (k, v) => t(S, k, v);
 
@@ -31,6 +32,7 @@ export function mountActivations(host) {
   const RANGES = { value: [-1, 4], slope: [-0.25, 1.25] };
   let stopResize = null;
   let viewSeg, xs, stage, tableHost, note, plot = null, dragging = false, setXFn = null;
+  const live = liveRegion(); // one persistent live element; a rebuilt table is not announced by itself
 
   function build() {
   stopResize?.();
@@ -39,7 +41,7 @@ export function mountActivations(host) {
     label: tr('ch06-act-view'),
     options: [{ value: 'value', label: tr('ch06-act-view-value') }, { value: 'slope', label: tr('ch06-act-view-slope') }],
     value: state.view,
-    onChange: (v) => { state.view = v; drawPlot(); drawTable(); },
+    onChange: (v) => { state.view = v; drawPlot(); drawTable(); live.say(tr('ch06-act-live-view', { view: tr(v === 'value' ? 'ch06-act-view-value' : 'ch06-act-view-slope') })); }, // the plot itself announces the x value (aria-valuetext)
   });
   xs = slider({
     label: tr('ch06-act-x'), min: X_MIN, max: X_MAX, step: 0.05, value: state.x,
@@ -63,6 +65,7 @@ export function mountActivations(host) {
     legend,
     stage,
     tableHost,
+    live.el,
     note);
 
   function drawPlot() {
@@ -136,7 +139,7 @@ export function mountActivations(host) {
   function drawTable() {
     const p = pointAt(state.x);
     const cell = (v, on) => h('td', { class: on ? 'is-on' : null, text: fx(v, 3) });
-    tableHost.replaceChildren(h('table', { class: 'data-table ch06-table', 'aria-live': 'polite' },
+    tableHost.replaceChildren(h('table', { class: 'data-table ch06-table' },
       h('caption', { text: tr('ch06-act-table-cap', { x: fx(state.x, 2) }) }),
       h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: tr('ch06-act-col-fn') }), h('th', { scope: 'col', text: tr('ch06-act-col-value') }), h('th', { scope: 'col', text: tr('ch06-act-col-slope') }))),
       h('tbody', {}, ACTS.map((a, i) => h('tr', {},
@@ -165,7 +168,7 @@ export function mountActivations(host) {
   }
 
   build();
-  onLangChange(build);
+  onLangChange(() => { live.quiet(); keepFocus(host, build); });
   return {
     setX: (x) => setXFn(x, false),
     setView: (v) => { viewSeg.set(v); },

@@ -8,6 +8,7 @@ import { t, getLang, onLangChange } from '../../ui/i18n.js';
 import { attentionMaps } from '../../model/inspect.js';
 import S from '../../i18n/ch04.js';
 import { pieceLabel, fx, headName } from './format.js';
+import { keepFocus } from '../ch01/a11y.js';
 
 const tr = (k, v) => t(S, k, v);
 
@@ -72,7 +73,7 @@ export function mountHeads(host, { model, tok }) {
     const T = result.ids.length;
     const hm = new AttentionHeatmap(container, {
       rows: T, cols: T, values: maskedValues(result.maps[layer][head]), rowLabels: result.labels, colLabels: result.labels,
-      min: 0, max: 1, legend: big, tools: big, minCell: big ? 18 : 14, maxCell: big ? 56 : 34, format: (v) => fx(v, 2),
+      min: 0, max: 1, legend: false, tools: true, minCell: big ? 18 : 14, maxCell: big ? 56 : 34, format: (v) => fx(v, 2),
       ariaLabel: tr('ch04-hd-aria', { name: headName(layer, head), kv: kvHeadOf(head), n: T }),
     });
     heatmaps.push(hm);
@@ -114,15 +115,16 @@ export function mountHeads(host, { model, tok }) {
   function drawStatus() {
     if (!result) { ui.status.textContent = ''; return; }
     const T = result.ids.length;
-    const parts = [tr('ch04-hd-status', { n: T, maps: L * H, L, H })];
+    const parts = [state.mode === 'single'
+      ? tr('ch04-hd-status-single', { n: T, maps: L * H, L, H, layer: state.layer, head: state.head })
+      : tr('ch04-hd-status', { n: T, maps: L * H, L, H })];
     if (result.cut > 0) parts.push(tr('ch04-hd-cut', { max: model.config.contextLength, cut: result.cut }));
     ui.status.textContent = parts.join(' ');
   }
 
   function drawPickers() {
     const single = state.mode === 'single';
-    ui.pickers.hidden = !single;
-    ui.legend.hidden = single;
+    ui.pickers.hidden = !single; // the colour scale and its note are shown at every size
   }
 
   function update() {
@@ -153,11 +155,11 @@ export function mountHeads(host, { model, tok }) {
     const preset = (key, label) => button({ label, onClick: () => setText(EXAMPLES[key]) });
     const layerSeg = segmented({
       label: tr('ch04-hd-layer'), options: Array.from({ length: L }, (_, l) => ({ value: l, label: String(l) })), value: state.layer,
-      onChange: (v) => { state.layer = v; drawMaps(); },
+      onChange: (v) => { state.layer = v; drawStatus(); drawMaps(); },
     });
     const headSeg = segmented({
       label: tr('ch04-hd-head'), options: Array.from({ length: H }, (_, k) => ({ value: k, label: String(k) })), value: state.head,
-      onChange: (v) => { state.head = v; drawMaps(); },
+      onChange: (v) => { state.head = v; drawStatus(); drawMaps(); },
     });
     ui = {
       input, layerSeg, headSeg,
@@ -187,6 +189,7 @@ export function mountHeads(host, { model, tok }) {
       if (mode === state.mode && state.width) return;
       state.mode = mode;
       state.width = w;
+      drawStatus(); // the sentence says what this layout shows
       drawPickers();
       drawMaps();
     });
@@ -194,12 +197,16 @@ export function mountHeads(host, { model, tok }) {
   }
 
   render();
-  onLangChange(() => render());
+  onLangChange(() => keepFocus(host, () => {
+    // Text typed in the last 150 ms is kept: it is read from the field before the widget is built again.
+    if (typing) { clearTimeout(typing); typing = null; state.text = ui.input.value.slice(0, MAX_CHARS); }
+    render();
+  }));
   return {
     state,
     setText,
     get result() { return result; },
-    select(layer, head) { state.layer = layer; state.head = head; ui.layerSeg.set(layer, { silent: true }); ui.headSeg.set(head, { silent: true }); drawMaps(); },
+    select(layer, head) { state.layer = layer; state.head = head; ui.layerSeg.set(layer, { silent: true }); ui.headSeg.set(head, { silent: true }); drawStatus(); drawMaps(); },
     get mode() { return state.mode; },
     get maps() { return heatmaps; },
     get host() { return host; },

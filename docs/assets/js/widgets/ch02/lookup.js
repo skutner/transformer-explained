@@ -9,6 +9,7 @@ import S from '../../i18n/ch02.js';
 import { StripHeatmap, stripLayout, fx } from './strip.js';
 import { rowOf, pieceLabel, toyExample } from './data.js';
 import { RUNNING } from './context.js';
+import { keepFocus, liveRegion } from '../ch01/a11y.js';
 
 const tr = (k, v) => t(S, k, v);
 
@@ -26,6 +27,7 @@ export function mountLookup(host, ctx) {
   let timer = null;
   let stopResize = null;
   const toy = toyExample();
+  const live = liveRegion({ delay: 1200 }); // one persistent status for the narration; the visible status line is not a live region
 
   function clear() {
     clearTimeout(timer);
@@ -55,12 +57,12 @@ export function mountLookup(host, ctx) {
       label: tr('ch02-lk-sentence'),
       options: [{ value: 'en', label: tr('ch02-sent-en') }, { value: 'ro', label: tr('ch02-sent-ro') }],
       value: state.sentence,
-      onChange: (v) => { state.sentence = v; render(); },
+      onChange: (v) => { state.sentence = v; keepFocus(host, render); },
     });
-    const status = h('p', { class: 'ch02-status', 'aria-live': 'polite' });
+    const status = h('p', { class: 'ch02-status' });
     const stripsHost = h('div', { class: 'ch02-strips' });
     const tableHost = h('div', { class: 'ch02-numtable-host' });
-    const setStatus = (text) => { status.textContent = text; };
+    const setStatus = (text) => { status.textContent = text; live.say(text); };
 
     // ----- strips -----
     const hidden = Float64Array.from({ length: d }, () => NaN);
@@ -133,7 +135,7 @@ export function mountLookup(host, ctx) {
       numBtn.querySelector('span').textContent = tr(state.numbers ? 'ch02-lk-numbers-hide' : 'ch02-lk-numbers');
       numBtn.setAttribute('aria-pressed', String(state.numbers));
       if (!state.numbers) { tableHost.replaceChildren(); return; }
-      const head = h('tr', {}, h('th', { scope: 'col', text: tr('ch02-lk-token') }), ...Array.from({ length: d }, (_, k) => h('th', { scope: 'col', text: String(k + 1) })));
+      const head = h('tr', {}, h('th', { scope: 'col', text: tr('ch02-lk-token') }), ...Array.from({ length: d }, (_, k) => h('th', { scope: 'col', text: String(k) })));
       const body = rows.map((r) => h('tr', {}, h('th', { scope: 'row', text: `${r.label} (${r.id})` }), ...Array.from(r.values, (v) => h('td', { text: fx(v) }))));
       tableHost.replaceChildren(h('div', { class: 'scroll-x', tabindex: '0', role: 'group', 'aria-label': tr('ch02-lk-table-cap') },
         h('table', { class: 'data-table ch02-numtable' }, h('thead', {}, head), h('tbody', {}, body))));
@@ -141,11 +143,20 @@ export function mountLookup(host, ctx) {
 
     // ----- toy one-hot multiplication -----
     const toyHost = h('div', { class: 'ch02-toy' });
+    const toyBody = h('div', { class: 'ch02-toy-body' });
+    // The picker is built once: choosing a token redraws the body only, so the picker keeps keyboard focus.
+    const toyLabels = ['The', '␣cat', '␣sat', '␣on', '␣the', '␣mat'];
+    const toySeg = segmented({
+      label: tr('ch02-oh-pick'),
+      options: toyLabels.map((l, i) => ({ value: i, label: `${i} ${l}` })),
+      value: state.toyId,
+      onChange: (v) => { state.toyId = v; drawToy(); },
+    });
+    toyHost.append(h('p', { text: tr('ch02-oh-intro', { V: toy.V, d: toy.d, last: toy.V - 1 }) }), toySeg.el, toyBody);
     function drawToy() {
       const id = state.toyId;
       const lk = toy.lookup(id);
       const same = lk.viaMatmul.every((v, j) => v === lk.viaRow[j]) && lk.viaRow.every((v, j) => v === toy.rows[id][j]);
-      const toyLabels = ['The', '␣cat', '␣sat', '␣on', '␣the', '␣mat'];
       const vec = (arr, hi, f = fx) => h('table', { class: 'ch02-mat ch02-vec' }, h('tbody', {}, h('tr', {}, arr.map((v, j) => h('td', { class: j === hi ? 'is-hit' : null, text: f(v) })))));
       const matrix = h('table', { class: 'ch02-mat', 'aria-label': tr('ch02-oh-matrix-label', { V: toy.V, d: toy.d }) },
         h('tbody', {}, toy.rows.map((r, i) => h('tr', { class: i === id ? 'is-hit' : null },
@@ -159,14 +170,7 @@ export function mountLookup(host, ctx) {
         h('div', { class: 'ch02-eq-block' }, h('div', { class: 'ch02-eq-label', text: tr('ch02-oh-result') }), vec(lk.viaMatmul, -1)));
       const e0 = (i) => (toy.rows[i][0] < 0 ? `(${fx(toy.rows[i][0])})` : fx(toy.rows[i][0]));
       const terms = lk.oneHot.map((o, i) => `${o}×${e0(i)}`).join(' + ');
-      toyHost.replaceChildren(
-        h('p', { text: tr('ch02-oh-intro', { V: toy.V, d: toy.d, last: toy.V - 1 }) }),
-        segmented({
-          label: tr('ch02-oh-pick'),
-          options: toyLabels.map((l, i) => ({ value: i, label: `${i} ${l}` })),
-          value: id,
-          onChange: (v) => { state.toyId = v; drawToy(); },
-        }).el,
+      toyBody.replaceChildren(
         h('div', { class: 'scroll-x ch02-eq-scroll' }, eq),
         h('p', { class: 'ch02-oh-terms' }, tr('ch02-oh-detail') + ' ', h('span', { class: 'ch02-nowrap', text: `${terms} = ${fx(lk.viaMatmul[0])}` })),
         h('p', { class: 'widget-caption', text: tr('ch02-oh-same', { id, same: tr(same ? 'ch02-oh-yes' : 'ch02-oh-no') }) }));
@@ -179,7 +183,7 @@ export function mountLookup(host, ctx) {
         h('div', { class: 'widget-row' },
           button({ label: tr('ch02-lk-replay'), variant: 'primary', icon: 'play', onClick: replay }),
           button({ label: tr('ch02-lk-step'), onClick: advance }))),
-      status,
+      status, live.el,
       stripsHost,
       rampBar(max, tr('ch02-lk-scale')),
       h('div', { class: 'widget-row ch02-lk-tools' }, numBtn),
@@ -198,6 +202,6 @@ export function mountLookup(host, ctx) {
   }
 
   render();
-  onLangChange(() => render());
+  onLangChange(() => { live.quiet(); keepFocus(host, render); });
   return { rerender: render, state };
 }

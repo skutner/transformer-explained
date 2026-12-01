@@ -2,6 +2,7 @@
 // text -> tokens, vectors and next-token bars, and the numbers the prose quotes.
 
 import { nextToken, embeddingRows } from '../../model/inspect.js';
+import { fmtInt } from '../../ui/util.js';
 
 export const DEFAULT_TEXT = 'The cat sat on the';
 export const TOP_K = 8;
@@ -107,7 +108,7 @@ export function appendToken(tokenizer, text, id) {
 export const lossOf = (p) => -Math.log(p);
 
 const pct0 = (p) => `${Math.round(p * 100)}%`;
-const thousands = (n) => n.toLocaleString('en-US');
+const thousands = fmtInt;
 
 /** Every engine number the Home prose quotes, as strings for fillValues. All come from the model and the fixed example text. */
 export function proseValues(model, tokenizer) {

@@ -23,7 +23,9 @@ export function mountGraph(host, run) {
   const stops = [];
 
   const graphHost = h('div', { class: 'ch10-graph-host' });
-  const status = h('p', { class: 'ch10-graph-status', role: 'status', 'aria-live': 'polite' });
+  // the visible line changes at every step of an animation, so it is not a live region: `live` says what a step or a stop shows
+  const status = h('p', { class: 'ch10-graph-status' });
+  const live = h('p', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite' });
   const gv = new GraphView(graphHost, {
     tape: run.frozen, mode: 'computation', detail: true, direction: 'auto',
     describeNode: (node) => tableLabels(node, run.ex),
@@ -43,15 +45,16 @@ export function mountGraph(host, run) {
 
   function renderStatus() {
     const { phase, index } = state;
-    if (phase === 'none') { status.textContent = tr('ch10-graph-ready', { n }); return; }
+    const say = (text) => { status.textContent = text; if (!state.playing) live.textContent = text; };
+    if (phase === 'none') { say(tr('ch10-graph-ready', { n })); return; }
     const node = ops[index];
     const gradTxt = node.tensor.grad ? nice(tensorStats(node.tensor.grad).rms) : '–';
     if (phase === 'forward') {
       const done = index === n - 1;
-      status.textContent = tr('ch10-graph-forward', { i: index + 1, n, name: nameOf(node) }) + (done ? ` ${tr('ch10-graph-forward-done', { loss: fx(run.lossValue, 3) })}` : '');
+      say(tr('ch10-graph-forward', { i: index + 1, n, name: nameOf(node) }) + (done ? ` ${tr('ch10-graph-forward-done', { loss: fx(run.lossValue, 3) })}` : ''));
     } else {
       const done = index === 0;
-      status.textContent = tr('ch10-graph-backward', { i: n - index, n, name: nameOf(node), grad: gradTxt }) + (done ? ` ${tr('ch10-graph-backward-done')}` : '');
+      say(tr('ch10-graph-backward', { i: n - index, n, name: nameOf(node), grad: gradTxt }) + (done ? ` ${tr('ch10-graph-backward-done')}` : ''));
     }
   }
 
@@ -115,20 +118,16 @@ export function mountGraph(host, run) {
     raf = requestAnimationFrame(tick);
   }
   function pause() {
+    const was = state.playing;
     state.playing = null;
+    if (was && status.textContent) live.textContent = status.textContent; // announce where the animation stopped
     cancelAnimationFrame(raf);
     updateButtons?.();
   }
 
-  // ----- controls -----
-  const fwdBtn = button({ label: tr('ch10-graph-run-forward'), icon: 'play', variant: 'primary', onClick: () => (state.playing === 'forward' ? pause() : play('forward')) });
-  const bwdBtn = button({ label: tr('ch10-graph-run-backward'), icon: 'play', onClick: () => (state.playing === 'backward' ? pause() : play('backward')) });
-  const stepBtn = button({ label: tr('ch10-graph-step'), icon: 'arrowRight', onClick: () => { pause(); step(); } });
-  const resetBtn = button({ label: tr('ch10-graph-reset'), variant: 'ghost', onClick: reset });
-  const speedSeg = segmented({
-    label: tr('ch10-graph-speed'), options: Object.keys(SPEEDS).map((k) => ({ value: k, label: tr(`ch10-graph-speed-${k}`) })), value: state.speed,
-    onChange: (v) => { state.speed = v; },
-  });
+  // ----- controls (built from `state`, so a language change can build them again) -----
+  let fwdBtn = null, bwdBtn = null, stepBtn = null, resetBtn = null;
+  const controls = h('div', { class: 'ch10-graph-controls' });
   const setLabel = (btn, iconName, text) => btn.replaceChildren(icon(iconName, { size: 18 }), h('span', { text }));
   function updateButtons() {
     if (!fwdBtn) return;
@@ -139,20 +138,39 @@ export function mountGraph(host, run) {
     stepBtn.disabled = finished();
     gv.setFlow(!(state.playing && state.speed === 'fast'));
   }
-
-  host.replaceChildren(
-    h('div', { class: 'ch10-graph-controls' },
+  function buildControls() {
+    const hadFocus = controls.contains(document.activeElement);
+    fwdBtn = button({ label: tr('ch10-graph-run-forward'), icon: 'play', variant: 'primary', onClick: () => (state.playing === 'forward' ? pause() : play('forward')) });
+    bwdBtn = button({ label: tr('ch10-graph-run-backward'), icon: 'play', onClick: () => (state.playing === 'backward' ? pause() : play('backward')) });
+    stepBtn = button({ label: tr('ch10-graph-step'), icon: 'arrowRight', onClick: () => { pause(); step(); } });
+    resetBtn = button({ label: tr('ch10-graph-reset'), onClick: reset });
+    const speedSeg = segmented({
+      label: tr('ch10-graph-speed'), options: Object.keys(SPEEDS).map((k) => ({ value: k, label: tr(`ch10-graph-speed-${k}`) })), value: state.speed,
+      onChange: (v) => { state.speed = v; },
+    });
+    controls.replaceChildren(
       h('div', { class: 'ch10-graph-buttons', role: 'group', 'aria-label': tr('ch10-graph-transport') }, fwdBtn, bwdBtn, stepBtn, resetBtn),
-      speedSeg.el),
-    status,
+      speedSeg.el);
+    updateButtons();
+    if (hadFocus) fwdBtn.focus({ preventScroll: true });
+  }
+  const caption = h('p', { class: 'widget-caption' });
+  host.replaceChildren(
+    h('h3', { class: 'widget-title', text: tr('ch10-graph-title') }),
+    controls,
+    status, live,
     graphHost,
-    h('p', { class: 'widget-caption', text: tr('ch10-graph-cap') }));
+    caption);
+  const title = host.querySelector('.widget-title');
+  function texts() { title.textContent = tr('ch10-graph-title'); caption.textContent = tr('ch10-graph-cap'); }
+  texts();
+  buildControls();
   show();
 
   const onVis = () => { if (document.hidden) pause(); };
   document.addEventListener('visibilitychange', onVis);
   stops.push(() => document.removeEventListener('visibilitychange', onVis));
-  stops.push(onLangChange(() => { show(); }));
+  stops.push(onLangChange(() => { texts(); buildControls(); show(); }));
 
   return {
     gv, state, ops, stepForward, stepBackward, step, reset, goTo, play, pause,

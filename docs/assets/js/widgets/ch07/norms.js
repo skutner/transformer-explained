@@ -28,7 +28,7 @@ function chart({ title, n, editable, onEdit, kind, getValues }) {
     return h('div', {
       class: ['ch07-col', editable && 'is-editable'], 'data-index': i,
       role: editable ? 'slider' : null, tabindex: editable ? 0 : null,
-      'aria-label': editable ? tr('ch07-nm-slider', { i: i + 1, n }) : null,
+      'aria-label': editable ? tr('ch07-nm-slider', { i, last: n - 1 }) : null,
       'aria-valuemin': editable ? -RANGE : null, 'aria-valuemax': editable ? RANGE : null,
       'aria-orientation': editable ? 'vertical' : null,
     }, bar, val);
@@ -55,7 +55,7 @@ function chart({ title, n, editable, onEdit, kind, getValues }) {
       vals[i].classList.toggle('is-neg', v < 0);
       vals[i].style.top = v >= 0 ? `calc(${top}% - 1.45em)` : `calc(${top + height}% + 0.1em)`;
       if (editable) {
-        cols[i].setAttribute('aria-valuenow', fx(v, 1));
+        cols[i].setAttribute('aria-valuenow', fx(v, 1).replace('−', '-')); // ASCII minus: a number attribute
         cols[i].setAttribute('aria-valuetext', fx(v, 1));
       }
     });
@@ -157,7 +157,7 @@ export function mountNorms(host, { n = 6 } = {}) {
         (buttons.shift = button({ label: tr('ch07-nm-shift'), onClick: () => setAll((v) => v + 1) })),
         (buttons.double = button({ label: tr('ch07-nm-scale'), onClick: () => setAll((v) => v * 2) })),
         (buttons.fresh = button({ label: tr('ch07-nm-new'), onClick: fresh })),
-        (buttons.reset = button({ label: tr('ch07-nm-reset'), variant: 'ghost', onClick: reset }))),
+        (buttons.reset = button({ label: tr('ch07-nm-reset'), onClick: reset }))),
       h('div', { class: 'ch07-charts' }, charts.input.el, charts.ln.el, charts.rms.el),
       h('div', { class: 'scroll-x' }, readout),
       compare,

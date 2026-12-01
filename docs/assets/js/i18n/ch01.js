@@ -27,6 +27,7 @@ export default {
   'ch01-t-no-pairs': { en: 'No pair left: every word is one token.' },
   'ch01-t-pairs-note': { en: 'The top pair (outlined) is merged next. If two pairs tie, the one with the smaller ids wins.' },
   'ch01-t-pairs-limit': { en: 'These pairs would come next, but this widget stops at its merge limit.' },
+  'ch01-t-vocab-none': { en: 'No merged tokens yet. Each merge you make adds one here.' },
   'ch01-t-vocab-size': { en: '{total} tokens: 256 bytes and {k} merged tokens.' },
   'ch01-t-caption': { en: 'Spaces are shown as ␣ and line breaks as ↵ so you can see them. Each color box is one token, and the newest token is outlined. Try this: press Merge a few times and watch frequent pairs of letters turn into single tokens. Then change the training text and see what the tokenizer learns from it.' },
 
@@ -44,6 +45,7 @@ export default {
   'ch01-c-meta-bpe': { en: '{n} tokens · {ratio} characters per token · a fixed vocabulary of {vocab} tokens, no unknowns' },
   'ch01-c-meta-bytes': { en: '{n} bytes for {chars} characters' },
   'ch01-c-lost': { en: 'Not in the list, so each becomes <unk>: {list}' },
+  'ch01-c-live': { en: '{bpe} BPE tokens, {cs} characters, {ws} words, {bytes} bytes.' },
   'ch01-c-nothing': { en: 'Nothing to show yet. Type some text above.' },
   'ch01-c-caption': { en: 'The small line under each box is its id (for the bytes row, the byte in hexadecimal). The character list and the word list are built from the same small made-up text that the demo model was trained on, so anything outside that text becomes <unk>. The BPE tokenizer never has unknowns: it can always fall back to bytes. (␣ marks a space.) Try an emoji, a name, or a long English word.' },
 
@@ -51,6 +53,7 @@ export default {
   'ch01-b-title': { en: 'The bytes of a character' },
   'ch01-b-label': { en: 'Type up to four characters' },
   'ch01-b-presets': { en: 'Examples' },
+  'ch01-b-live': { en: '{chars} characters, {n} bytes in all.' },
   'ch01-b-empty': { en: 'Type a character above to see its bytes.' },
   'ch01-b-meta': { en: '{cp} · {n} bytes' },
   'ch01-b-meta-1': { en: '{cp} · 1 byte' },

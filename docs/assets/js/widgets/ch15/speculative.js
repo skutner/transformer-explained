@@ -4,7 +4,7 @@
 // A second panel checks, with 20,000 trials, that the first token of a round follows the target's distribution.
 
 import { slider, segmented, button } from '../../ui/controls.js';
-import { h, prefersReducedMotion } from '../../ui/util.js';
+import { h, prefersReducedMotion, fmtInt } from '../../ui/util.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import { makeRng } from '../../engine/index.js';
 import S from '../../i18n/ch15.js';
@@ -16,6 +16,9 @@ const f3 = (v) => v.toFixed(3).replace('-', '−');
 const f2 = (v) => v.toFixed(2).replace('-', '−');
 const STEP_MS = 1300;
 const MAX_K = 8;
+// the glyph that tells a kind of token apart from the others without colour (the legend shows the same ones)
+const KIND_MARK = { accepted: '✓', replacement: '↺', bonus: '+' };
+const KIND_WORD = { accepted: 'ch15-sp-leg-accepted', replacement: 'ch15-sp-leg-replacement', bonus: 'ch15-sp-leg-bonus' };
 
 export function mountSpeculative(host, ctx) {
   const { tok, target, drafts } = ctx;
@@ -23,12 +26,16 @@ export function mountSpeculative(host, ctx) {
   const state = { prompt: 'cat', draft: DEFAULT_DRAFT, k: DEFAULT_K, stage: 0, round: null, restarted: false, playing: false, running: false, seed: 1 };
   let stream = null, timer = null;
   let ui = null;
+  let runId = 0;   // a new stream (Restart, another prompt, draft or k) ends a "Run 100 rounds" that is still going
 
   const label = (id) => pieceLabel(tok.vocab[id]);
   const promptIds = () => ctx.promptIds[state.prompt];
 
   function fresh() {
     stopPlay();
+    runId += 1;
+    state.running = false;
+    delete host.dataset.running;
     stream = C.makeStream({ prompt: promptIds(), k: state.k, draft: drafts[state.draft], target, rng: makeRng(state.seed), windowSize });
     state.stage = 0; state.round = null; state.restarted = false;
   }
@@ -55,6 +62,13 @@ export function mountSpeculative(host, ctx) {
     clearTimeout(timer);
     timer = null;
   }
+  /** Pause when the tab is hidden or the widget has left the screen, so Play never runs unseen. */
+  function pauseIfUnseen() { if (state.playing) { stopPlay(); draw(); } }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseIfUnseen(); });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => { if (entries.some((e) => !e.isIntersecting)) pauseIfUnseen(); }).observe(host);
+  }
+
   function play() {
     if (state.playing) { stopPlay(); draw(); return; }
     state.playing = true;
@@ -76,9 +90,11 @@ export function mountSpeculative(host, ctx) {
     if (state.stage === 1 || state.stage === 2) { stream.commit(state.round); }
     state.stage = 0; state.round = null; state.restarted = false;
     draw();
+    const mine = runId, mineStream = stream;
     return new Promise((resolve) => {
       let done = 0;
       const chunk = () => {
+        if (mine !== runId || mineStream !== stream) { resolve(); return; }   // the stream was replaced: stop, touch nothing
         const upto = Math.min(n, done + 10);
         for (; done < upto; done++) stream.round();
         if (done < n) { host.dataset.running = String(done); setTimeout(chunk, 0); return; }
@@ -93,7 +109,11 @@ export function mountSpeculative(host, ctx) {
 
   // ---------------------------------------------------------------- drawing
   function tokChip(id, kind) {
-    return h('span', { class: ['ch15-tok', kind && `is-${kind}`], 'data-kind': kind || 'plain', text: label(id) });
+    const mark = KIND_MARK[kind];
+    return h('span', { class: ['ch15-tok', kind && `is-${kind}`], 'data-kind': kind || 'plain' },
+      mark ? h('span', { class: 'ch15-tok-mark', 'aria-hidden': 'true', text: mark }) : null,
+      mark ? h('span', { class: 'visually-hidden', text: `${tr(KIND_WORD[kind])}: ` }) : null,
+      label(id));
   }
 
   function textLine() {
@@ -108,7 +128,8 @@ export function mountSpeculative(host, ctx) {
   }
 
   function legend() {
-    const item = (kind, key) => h('li', {}, h('span', { class: ['ch15-tok', 'is-key', `is-${kind}`], 'aria-hidden': 'true', text: '␣' }), h('span', { text: tr(key) }));
+    const item = (kind, key) => h('li', {}, h('span', { class: ['ch15-tok', 'is-key', `is-${kind}`], 'aria-hidden': 'true' },
+      KIND_MARK[kind] ? h('span', { class: 'ch15-tok-mark', text: KIND_MARK[kind] }) : null, '␣'), h('span', { text: tr(key) }));
     return h('ul', { class: 'ch15-legend' }, item('prompt', 'ch15-sp-leg-prompt'), item('guess', 'ch15-sp-leg-guess'), item('accepted', 'ch15-sp-leg-accepted'),
       item('replacement', 'ch15-sp-leg-replacement'), item('bonus', 'ch15-sp-leg-bonus'));
   }
@@ -122,7 +143,8 @@ export function mountSpeculative(host, ctx) {
       : state.stage === 1 ? tr('ch15-sp-msg-1', { k: state.k, n: stream.rounds + 1 })
         : state.stage === 2 ? tr('ch15-sp-msg-2', { k: state.k, len: state.round.context.length + state.k, rows: state.k + 1 })
           : tr('ch15-sp-msg-3', { n: state.round.emitted.length, k: state.k });
-    const parts = [h('p', { class: 'ch15-msg', 'aria-live': 'polite', text: msg })];
+    ui.live.textContent = msg;   // the one persistent live region of the widget (a re-created one is often not announced)
+    const parts = [h('p', { class: 'ch15-msg', text: msg })];
     if (state.restarted && state.stage === 1) parts.push(h('p', { class: 'ch15-note', text: tr('ch15-sp-restart', { max: windowSize }) }));
     return h('div', { class: 'ch15-stagebox' }, steps, ...parts);
   }
@@ -244,12 +266,14 @@ export function mountSpeculative(host, ctx) {
     ui.play.setAttribute('aria-pressed', 'false');
     ui.run = button({ label: tr('ch15-sp-run', { n: 100 }), onClick: () => runMany(100) });
     ui.restart = button({ label: tr('ch15-sp-restart-btn'), onClick: () => { state.seed++; fresh(); drawAll(); } });
+    ui.live = h('p', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
     ui.dyn = h('div', { class: 'ch15-dyn' });
     ui.statHost = h('div', { class: 'ch15-stathost' });
     host.replaceChildren(
       h('h3', { class: 'widget-title', text: tr('ch15-sp-title') }),
       h('div', { class: 'ch15-controls' }, promptSeg.el, draftSeg.el, h('div', { class: 'ch15-grow' }, kSlider.el)),
       h('div', { class: 'ch15-actions' }, ui.step, ui.play, ui.run, ui.restart),
+      ui.live,
       ui.dyn,
       ui.statHost,
       h('p', { class: 'widget-caption', text: tr('ch15-sp-cap') }));
@@ -285,7 +309,7 @@ export function mountSpecCheck(host, ctx) {
   const state = { prompt: 'cat', draft: DEFAULT_DRAFT, trialSeed: 4, trials: null }; // the first run uses seed 5, like the page's own measurement
   const label = (id) => pieceLabel(tok.vocab[id]);
   const tokChip = (id) => h('span', { class: 'ch15-tok', text: label(id) });
-  let box = null;
+  let ui = null;
 
   // ---------------------------------------------------------------- the check panel
   function runTrials() {
@@ -303,10 +327,10 @@ export function mountSpecCheck(host, ctx) {
   }
 
   function drawCheck() {
-    const parts = [
-      h('p', { class: 'ch15-note', text: tr('ch15-ck-intro', { n: TRIALS.toLocaleString('en-US') }) }),
-      h('div', { class: 'ch15-actions' }, button({ label: state.trials ? tr('ch15-ck-again') : tr('ch15-ck-run', { n: TRIALS.toLocaleString('en-US') }), variant: 'primary', onClick: runTrials })),
-    ];
+    // the intro, the button and the results are separate parts: "Run again" is updated in place, so it keeps the focus
+    ui.intro.textContent = tr('ch15-ck-intro', { n: fmtInt(TRIALS) });
+    ui.runLabel.textContent = state.trials ? tr('ch15-ck-again') : tr('ch15-ck-run', { n: fmtInt(TRIALS) });
+    const parts = [];
     const tr_ = state.trials;
     if (tr_) {
       const { p, q, runs } = tr_;
@@ -330,12 +354,12 @@ export function mountSpecCheck(host, ctx) {
         const consistent = c.pValue > 0.001;
         return h('li', { 'data-run': mode, 'data-consistent': String(consistent) },
           h('strong', { text: tr(key) }), ' ',
-          tr(consistent ? 'ch15-ck-ok' : 'ch15-ck-bad', { chi: c.stat >= 1000 ? Math.round(c.stat).toLocaleString('en-US') : c.stat.toFixed(1), df: c.df, p: formatP(c.pValue) }));
+          tr(consistent ? 'ch15-ck-ok' : 'ch15-ck-bad', { chi: c.stat >= 1000 ? fmtInt(c.stat) : c.stat.toFixed(1), df: c.df, p: formatP(c.pValue) }));
       };
       parts.push(h('ul', { class: 'ch15-ck-results' }, verdict('speculative', 'ch15-ck-spec'), verdict('draft', 'ch15-ck-draft'), verdict('wrong', 'ch15-ck-wrong')));
       parts.push(h('p', { class: 'ch15-note', text: tr('ch15-ck-note', { beta: f3(tr_.beta) }) }));
     }
-    box.replaceChildren(...parts);
+    ui.results.replaceChildren(...parts);
   }
 
 
@@ -350,7 +374,9 @@ export function mountSpecCheck(host, ctx) {
       options: C.DRAFTS.map((d) => ({ value: d, label: tr(`ch15-sp-draft-${d}`) })),
       onChange: (v) => { state.draft = v; runTrials(); },
     });
-    box = h('div', { class: 'ch15-check' });
+    const runBtn = button({ label: tr('ch15-ck-run', { n: fmtInt(TRIALS) }), variant: 'primary', onClick: runTrials });
+    ui = { intro: h('p', { class: 'ch15-note' }), runLabel: runBtn.querySelector('span'), results: h('div', { class: 'ch15-ck-out' }) };
+    const box = h('div', { class: 'ch15-check' }, ui.intro, h('div', { class: 'ch15-actions' }, runBtn), ui.results);
     host.replaceChildren(h('h3', { class: 'widget-title', text: tr('ch15-ck-title') }), h('div', { class: 'ch15-controls' }, promptSeg.el, draftSeg.el), box,
       h('p', { class: 'widget-caption', text: tr('ch15-ck-cap') }));
     if (state.trials) drawCheck(); else runTrials();

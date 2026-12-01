@@ -81,7 +81,16 @@
 .ch17-merge p { margin: 0; font-size: var(--step--1); line-height: 1.45; }
 .ch17-table th, .ch17-table td { white-space: nowrap; }
 .ch17-table td { text-align: right; }
-.ch17-table td:nth-child(3), .ch17-table td:nth-child(4) { text-align: left; }
+.ch17-runs-table td:nth-child(3), .ch17-runs-table td:nth-child(4) { text-align: left; }
+/* the DPO table: both number columns, and their headings, are right-aligned so that each heading sits over its numbers */
+.ch17-dpo-table th[scope="col"]:not(:first-child) { text-align: right; }
+.ch17-dpo-table th, .ch17-dpo-table td { padding-inline: 0.6rem; }
+/* on a narrow widget both answers must be on screen at once: the cells wrap instead of scrolling sideways */
+@container widget (max-width: 560px) {
+  .ch17-dpo-table th, .ch17-dpo-table td { white-space: normal; padding-inline: 0.35rem; }
+  .ch17-dpo-table th[scope="row"] { width: 36%; }
+  .ch17-dpo-table td { overflow-wrap: anywhere; }
+}
 .ch17-table tr.is-key th, .ch17-table tr.is-key td { font-weight: 700; }
 .ch17-dpo-card + .ch17-dpo-card { margin-top: var(--space-5); }
 .ch17-dpo-card code { background: none; padding: 0; }
@@ -89,3 +98,7 @@
 
 /* ---------- Diagrams ---------- */
 .ch17-frozen .dshape { stroke-dasharray: 6 4; }
+
+/* choice buttons: equal-width cells, so wrapped rows line up instead of ending in uneven rows */
+.ch17-widget .ctl-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); width: 100%; }
+.ch17-widget .ctl-seg-btn { white-space: normal; text-align: center; padding-block: 0.3rem; }

@@ -1,6 +1,6 @@
 // Attention panel: one small heatmap per layer and head for a short text.
 
-import { h } from '../../ui/util.js';
+import { h, fmtInt } from '../../ui/util.js';
 import { Heatmap } from '../../ui/heatmap.js';
 import { segmented, button } from '../../ui/controls.js';
 import { t } from '../../ui/i18n.js';
@@ -52,21 +52,21 @@ export class AttentionPanel {
     const { tokens, maps, size, step } = msg;
     const signature = `${maps.length}x${maps[0].length}|${tokens.join('')}`;
     this.empty.hidden = true;
-    this.caption.textContent = t(strings, 'gpt-s-att-at', { step: step.toLocaleString('en-US'), text: tokens.join('') });
+    this.caption.textContent = t(strings, 'gpt-s-att-at', { step: fmtInt(step), text: tokens.join('') });
     if (signature !== this.signature) {
       this.clearMaps();
       this.signature = signature;
       const labels = marks(tokens);
       maps.forEach((layer, l) => layer.forEach((values, hd) => {
         const host = h('div', { class: 'gpt-att-map' });
-        const title = t(strings, 'gpt-s-att-head', { layer: l + 1, head: hd + 1 });
+        const title = t(strings, 'gpt-s-att-head', { layer: l, head: hd });
         host.append(h('h4', { class: 'gpt-att-title', text: title }));
         const box = h('div');
         host.append(box);
         this.grid.append(host);
         const hm = new Heatmap(box, {
           rows: size, cols: size, values, rowLabels: labels, colLabels: labels, min: 0, max: 1, legend: false, tools: false,
-          minCell: 10, maxCell: 22, format: (v) => v.toFixed(3), ariaLabel: t(strings, 'gpt-s-att-aria', { layer: l + 1, head: hd + 1 }),
+          minCell: 10, maxCell: 22, format: (v) => v.toFixed(3), ariaLabel: t(strings, 'gpt-s-att-aria', { layer: l, head: hd }),
         });
         this.maps.push({ hm, host });
       }));

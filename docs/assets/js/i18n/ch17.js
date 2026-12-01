@@ -1,6 +1,8 @@
 // Strings of the chapter 17 widgets and diagrams (Making a chat model). English first; `ro` is added in milestone 7.
 export default {
   'ch17-loading': { en: 'Loading the demo model…' },
+  'ch17-v-writes': { en: 'writes' },
+  'ch17-v-never-writes': { en: 'never writes' },
   'ch17-error': { en: 'The demo model could not be loaded, so this picture is not available. Reload the page to try again.' },
   'ch17-yes': { en: 'yes' },
   'ch17-no': { en: 'no' },
@@ -132,7 +134,7 @@ export default {
   'ch17-dpo-desc': { en: 'A preference pair, made of a prompt, a preferred answer and another answer, goes to two models: the policy, which is trained, and the reference, a frozen copy. Each gives a log probability for both answers. The DPO loss compares the four numbers, and its gradient updates only the policy.' },
   'ch17-dpo-a': { en: 'Preference pair' },
   'ch17-dpo-a-sub': { en: 'prompt, better, worse' },
-  'ch17-dpo-b': { en: 'Policy πθ' },
+  'ch17-dpo-b': { en: 'Policy π_θ' },
   'ch17-dpo-b-sub': { en: 'being trained' },
   'ch17-dpo-c': { en: 'Reference π_ref' },
   'ch17-dpo-c-sub': { en: 'frozen copy' },

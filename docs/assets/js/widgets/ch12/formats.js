@@ -8,6 +8,7 @@
 
 import { roundToFp16, roundToBf16 } from '../../engine/index.js';
 import { toHalfBits } from '../../model/modelfile.js';
+import { parseTypedNumber } from '../../ui/util.js';
 
 /** Bits for sign, exponent and mantissa (the stored fraction bits), the exponent bias, and the rounding function. */
 export const FORMATS = {
@@ -103,15 +104,21 @@ export function rounding(x, id) {
   return { id, x, r, kind, error, relative: x !== 0 && Number.isFinite(error) ? Math.abs(error / x) : 0, bits: bitsOf(r, id) };
 }
 
-/** Parse what a reader typed: 0.1, 1e-8, 65 504, 1/3, 2^-24. Returns a finite number or null. */
+/**
+ * Parse what a reader typed: 0.1, 0,1, 1e-8, 65 504, 1/3, 2^-24. Returns a finite number or null. Each number is read
+ * by parseTypedNumber (ui/util.js), so a lone comma is a decimal separator ("0,1" is 0.1, "1,5" is 1.5) and spaces are
+ * ignored; "/" and "^" join two such numbers.
+ */
 export function parseNumber(text) {
-  const s = String(text).trim().replace(/[\s,_]/g, '').replace(/[−–]/g, '-');
+  const s = String(text).trim();
   if (!s) return null;
-  const NUM = '[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?';
-  let v = null;
-  let m;
-  if (new RegExp(`^${NUM}$`).test(s)) v = Number(s);
-  else if ((m = s.match(new RegExp(`^(${NUM})/(${NUM})$`)))) v = Number(m[1]) / Number(m[2]);
-  else if ((m = s.match(new RegExp(`^(${NUM})\\^(${NUM})$`)))) v = Number(m[1]) ** Number(m[2]);
+  let v = parseTypedNumber(s);
+  if (v === null) {
+    const m = s.match(/^([^/^]+)([/^])([^/^]+)$/);
+    if (m) {
+      const a = parseTypedNumber(m[1]), b = parseTypedNumber(m[3]);
+      if (a !== null && b !== null) v = m[2] === '/' ? a / b : a ** b;
+    }
+  }
   return v !== null && Number.isFinite(v) ? v : null;
 }

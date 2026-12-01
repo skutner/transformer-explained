@@ -3,7 +3,7 @@
 // the output bars replace their placeholders when the model has loaded. Every number in the prose comes from here through
 // fillValues: from the engine, from the demo model, or from the formulas that __check compares with the engine.
 
-import { h } from '../ui/util.js';
+import { h, fmtInt } from '../ui/util.js';
 import { t, onLangChange } from '../ui/i18n.js';
 import { fillValues } from '../ui/values.js';
 import { GPT, ARCH } from '../engine/index.js';
@@ -30,7 +30,7 @@ const f2 = (v) => v.toFixed(2).replace('-', '−');
 const f3 = (v) => v.toFixed(3).replace('-', '−');
 const sci = (v) => v.toExponential(1).replace('-', '−');
 const pct = (v) => `${(v * 100).toFixed(1)}%`;
-const big = (v) => Math.round(v).toLocaleString('en-US');
+const big = fmtInt;
 const article = () => document.querySelector('article');
 const values = {};
 const fill = () => fillValues(article(), values, { digits: 3 });
@@ -122,25 +122,31 @@ function modelValues(ctx, arch) {
 }
 
 // ---- mounting ----
-const skeleton = (message, cls = '') => {
-  for (const host of [hosts.arch, hosts.output]) host?.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: message }));
+let placeholder = 'loading'; // 'loading', 'error', or null once the walk and the output bars are mounted
+const skeleton = () => {
+  if (!placeholder) return;
+  const error = placeholder === 'error';
+  for (const host of [hosts.arch, hosts.output]) host?.replaceChildren(h('p', { class: ['widget-caption', error ? 'ch08-error' : ''], role: error ? 'alert' : null, text: tr(error ? 'ch08-error' : 'ch08-loading') }));
 };
-skeleton(tr('ch08-loading'));
+skeleton();
+onLangChange(skeleton);
 
 const handles = {};
 const demoSizes = () => ({ vocabSize: 576, contextLength: 32, dModel: 64, nLayers: 2, nHeads: 4 });
 
-// the parameter counter needs no model weights, so it appears at once; its demo-model preset is enabled when the model has loaded
+// the parameter counter and the comparison table need no model weights, so they appear at once; the counter's demo-model preset is enabled when the model has loaded
 handles.params = mountParams(hosts.params);
+handles.compare = mountCompare(hosts.compare, { sizes: demoSizes() });
 
 const ready = buildContext().then((ctx) => {
   handles.ctx = ctx;
   const c = ctx.model.config;
+  placeholder = null;
   handles.arch = mountArchitecture(hosts.arch, ctx);
   handles.output = mountOutput(hosts.output, ctx);
   handles.params.setDemo({ ...c });
   const sizes = {}; for (const k of DEMO_SIZES_KEYS) sizes[k] = c[k];
-  handles.compare = mountCompare(hosts.compare, { sizes });
+  if (DEMO_SIZES_KEYS.some((k) => sizes[k] !== demoSizes()[k])) handles.compare.setSizes(sizes); // the table started from the sizes the demo model is trained with
   Object.assign(values, modelValues(ctx, handles.arch));
   fill();
   onLangChange(fill);
@@ -149,7 +155,8 @@ const ready = buildContext().then((ctx) => {
   return ctx;
 }).catch((err) => {
   console.error('ch08: could not start the widgets', err);
-  skeleton(tr('ch08-error'), 'ch08-error');
+  placeholder = 'error';
+  skeleton();
   fill();
   throw err;
 });

@@ -3,7 +3,7 @@
 // of the model and its parameters. Layout: a dashboard on desktop (>= 1100 px), tabs with a Start/Pause bar on phones
 // and tablets. Exposes window.__check for the page checker.
 
-import { h, layoutName, uid, trapFocus } from '../ui/util.js';
+import { h, layoutName, uid, trapFocus, fmtInt } from '../ui/util.js';
 import { t, onLangChange } from '../ui/i18n.js';
 import { button } from '../ui/controls.js';
 import { icon } from '../ui/icons.js';
@@ -293,7 +293,7 @@ class GptPage {
     this.playBtn.replaceChildren(icon(r.running ? 'pause' : 'play', { size: 18 }), h('span', { text: label }));
     this.playBtn.setAttribute('aria-pressed', String(r.running));
     this.readout.textContent = r.total
-      ? `${t(strings, 'gpt-s-progress', { step: r.step.toLocaleString('en-US'), total: r.total.toLocaleString('en-US') })}${this.loss.last.train != null ? ` · ${this.loss.last.train.toFixed(2)}` : ''}`
+      ? `${t(strings, 'gpt-s-progress', { step: fmtInt(r.step), total: fmtInt(r.total) })}${this.loss.last.train != null ? ` · ${this.loss.last.train.toFixed(2)}` : ''}`
       : '';
   }
 
@@ -346,10 +346,10 @@ class GptPage {
     this.client.send({ type: 'settings', sampleEvery: this.samples.every.get(), attentionEvery: this.attention.every.get(), attentionText: attText || null });
     const notes = msg.notes || {};
     let text = loaded
-      ? t(strings, 'gpt-s-n-loaded', { name: this.loadedName || 'file', step: msg.step.toLocaleString('en-US'), arch: t(strings, `gpt-s-arch-${msg.arch}`), size: t(strings, `gpt-s-size-lower-${SIZE_PRESETS[msg.size] ? msg.size : 'small'}`) })
-      : t(strings, 'gpt-s-n-ready', { params: msg.params.toLocaleString('en-US'), vocab: msg.vocabSize });
-    if (msg.needsText) text = t(strings, 'gpt-s-n-needs-text', { name: this.loadedName || 'file', step: msg.step.toLocaleString('en-US') });
-    if (notes.replaced) text += ` ${t(strings, 'gpt-s-n-replaced', { n: notes.replaced.toLocaleString('en-US') })}`;
+      ? t(strings, 'gpt-s-n-loaded', { name: this.loadedName || 'file', step: fmtInt(msg.step), arch: t(strings, `gpt-s-arch-${msg.arch}`), size: t(strings, `gpt-s-size-lower-${SIZE_PRESETS[msg.size] ? msg.size : 'small'}`) })
+      : t(strings, 'gpt-s-n-ready', { params: fmtInt(msg.params), vocab: msg.vocabSize });
+    if (msg.needsText) text = t(strings, 'gpt-s-n-needs-text', { name: this.loadedName || 'file', step: fmtInt(msg.step) });
+    if (notes.replaced) text += ` ${t(strings, 'gpt-s-n-replaced', { n: fmtInt(notes.replaced) })}`;
     if (notes.truncated) text += ` ${t(strings, 'gpt-s-n-truncated')}`;
     this.say('info', text);
     this.updateTransport();
@@ -376,15 +376,15 @@ class GptPage {
     this.updateTransport();
     if (msg.reason === 'steps' || msg.reason === 'done') this.hiddenPause = false; // it ended by itself: nothing to resume
     if (this.hiddenPause) this.say('info', t(strings, 'gpt-s-n-hidden'));
-    else if (msg.reason === 'done') this.say('info', t(strings, 'gpt-s-n-done', { step: msg.step.toLocaleString('en-US') }));
-    else if (msg.reason === 'diverged') { /* the error message said why */ } else if (msg.wasRunning || msg.reason === 'user') this.say('info', t(strings, 'gpt-s-n-paused', { step: msg.step.toLocaleString('en-US') }));
+    else if (msg.reason === 'done') this.say('info', t(strings, 'gpt-s-n-done', { step: fmtInt(msg.step) }));
+    else if (msg.reason === 'diverged') { /* the error message said why */ } else if (msg.wasRunning || msg.reason === 'user') this.say('info', t(strings, 'gpt-s-n-paused', { step: fmtInt(msg.step) }));
     this.dirty = { graph: true, params: true };
     this.maybeRefreshViews();
   }
 
   /** The text for an error code from the worker (the worker sends codes and numbers, never English). */
   errorText(msg) {
-    const n = (v) => (v ?? 0).toLocaleString('en-US');
+    const n = (v) => fmtInt(v ?? 0);
     switch (msg.code) {
       case 'diverged': return t(strings, 'gpt-s-n-diverged', { step: n(msg.step) });
       case 'text-too-short': return t(strings, 'gpt-s-n-too-short', { have: msg.have, need: msg.need });
@@ -531,7 +531,7 @@ class GptPage {
     const yes = h('button', { type: 'button', class: 'btn btn-primary', text: t(strings, 'gpt-s-confirm-yes') });
     const no = h('button', { type: 'button', class: 'btn', text: t(strings, 'gpt-s-confirm-no') });
     dlg.replaceChildren(h('h2', { id: titleId, class: 'gpt-dialog-title', text: t(strings, 'gpt-s-confirm-title') }),
-      h('p', { text: t(strings, 'gpt-s-confirm-body', { n: n.toLocaleString('en-US') }) }), h('div', { class: 'gpt-row' }, yes, no));
+      h('p', { text: t(strings, 'gpt-s-confirm-body', { n: fmtInt(n) }) }), h('div', { class: 'gpt-row' }, yes, no));
     return new Promise((resolve) => {
       const opener = document.activeElement;
       let answer = false;
@@ -611,7 +611,7 @@ class GptPage {
     const snap = await this.client.request({ type: 'snapshot' });
     const name = `tiny-gpt-${this.cfg.arch}-${this.cfg.size}-step${snap.step}.json`;
     downloadText(snap.json, name);
-    this.files.setStatus(t(strings, 'gpt-s-n-saved', { name, kb: Math.round(snap.json.length / 1024).toLocaleString('en-US') }));
+    this.files.setStatus(t(strings, 'gpt-s-n-saved', { name, kb: fmtInt(snap.json.length / 1024) }));
     return snap.json;
   }
 

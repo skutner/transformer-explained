@@ -14,7 +14,7 @@ export function el(tag, attrs, children = []) {
   if (attrs) {
     for (const [k, v] of Object.entries(attrs)) {
       if (v == null || v === false) continue;
-      if (k === 'text') node.textContent = v;
+      if (k === 'text') { node.textContent = v; if (String(v).includes('\u2423')) node.classList.add('has-space-mark'); }
       else if (k === 'class') node.setAttribute('class', Array.isArray(v) ? v.filter(Boolean).join(' ') : v);
       else if (typeof v === 'string' && v.includes('var(')) node.style.setProperty(k, v);
       else node.setAttribute(k, v === true ? '' : String(v));
@@ -55,6 +55,7 @@ export function label(x, y, text, { anchor = 'middle', size = 14, weight = 500, 
     x, y, 'text-anchor': anchor, class: ['dtext', cls], 'font-size': Math.max(12, size), 'font-weight': weight,
     'dominant-baseline': lines.length === 1 ? baseline : null,
   });
+  if (String(text).includes('\u2423')) node.classList.add('has-space-mark'); // ␣ is drawn in the mono font (see viz.css)
   if (lines.length === 1) node.textContent = lines[0];
   else {
     const fs = Math.max(12, size);
@@ -159,12 +160,21 @@ export function mountDiagram(host, build, { minTextPx = 12 } = {}) {
       if (px < minTextPx - 0.01) console.warn(`mountDiagram: label "${t.textContent}" is ${px.toFixed(1)}px (< ${minTextPx}px) at width ${w}`);
     }
   };
+  // draw() replaces the host's content and so its height: run it in the next frame, not inside the observer callback.
+  let frame = 0;
   const ro = new ResizeObserver(() => {
-    const w = Math.floor(host.getBoundingClientRect().width);
-    if (w <= 0 || w === last) return;
-    last = w;
-    draw(w);
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const w = Math.floor(host.getBoundingClientRect().width);
+      if (w <= 0 || w === last) return;
+      last = w;
+      draw(w);
+    });
   });
   ro.observe(host);
-  return { rebuild() { if (last > 0) draw(last); }, stop() { ro.disconnect(); } };
+  // Draw at once when the host already has a width, so the diagram is there as soon as mountDiagram returns.
+  const w0 = Math.floor(host.getBoundingClientRect().width);
+  if (w0 > 0) { last = w0; draw(w0); }
+  return { rebuild() { if (last > 0) draw(last); }, stop() { if (frame) cancelAnimationFrame(frame); frame = 0; ro.disconnect(); } };
 }

@@ -1,5 +1,25 @@
 // Strings of the chapter 4 widgets (Multi-head and grouped-query attention). English first; `ro` is added in milestone 7.
 export default {
+  // words inside computed prose values (rebuilt on a language change)
+  'ch04-num-0': { en: 'no' },
+  'ch04-num-1': { en: 'one' },
+  'ch04-num-2': { en: 'two' },
+  'ch04-num-3': { en: 'three' },
+  'ch04-num-4': { en: 'four' },
+  'ch04-num-5': { en: 'five' },
+  'ch04-num-6': { en: 'six' },
+  'ch04-num-7': { en: 'seven' },
+  'ch04-num-8': { en: 'eight' },
+  'ch04-num-9': { en: 'nine' },
+  'ch04-unit-bytes': { en: 'bytes' },
+  'ch04-m-sum-prev-1': { en: '{n} head looks at the previous word' },
+  'ch04-m-sum-prev-n': { en: '{n} heads look at the previous word' },
+  'ch04-m-sum-subj': { en: '{n} at the subject' },
+  'ch04-m-sum-two': { en: '{n} at the word two back' },
+  'ch04-m-sum-vague-1': { en: '{n} has no clear habit' },
+  'ch04-m-sum-vague-n': { en: '{n} have no clear habit' },
+  'ch04-m-weak-names': { en: 'heads {a} and {b}' },
+  'ch04-m-range': { en: '{lo} to {hi}' },
   'ch04-loading': { en: 'Loading the demo model…' },
   'ch04-error': { en: 'The demo model could not be loaded, so this picture is not available. Reload the page to try again.' },
   'ch04-measuring': { en: 'Measuring the heads of the demo model. This takes a second or two.' },
@@ -21,7 +41,7 @@ export default {
   'ch04-sp-caption': { en: 'Pick a number of heads. The diagram follows one token; every token goes through the same steps. The dashed frame holds the pieces of q, k and v that one head uses. Here every head has its own key and value piece. Grouped-query attention, later in this chapter, changes that.' },
 
   // ----- heads side by side -----
-  'ch04-hd-title': { en: 'Every head of the demo model, side by side' },
+  'ch04-hd-title': { en: 'The attention maps of every head of the demo model' },
   'ch04-hd-input': { en: 'Text to read (the model reads at most {n} tokens)' },
   'ch04-hd-p-en': { en: 'The cat sat on the mat.' },
   'ch04-hd-p-dog': { en: 'The dog ate the bone.' },
@@ -30,6 +50,7 @@ export default {
   'ch04-hd-layer': { en: 'Layer' },
   'ch04-hd-head': { en: 'Head' },
   'ch04-hd-status': { en: 'Showing {maps} attention maps ({L} layers × {H} heads) for {n} tokens.' },
+  'ch04-hd-status-single': { en: 'Showing the attention map of layer {layer}, head {head} for {n} tokens. The model has {maps} maps ({L} layers × {H} heads); pick another layer and head to see them.' },
   'ch04-hd-cut': { en: 'The model reads at most {max} tokens, so the first {cut} were left out.' },
   'ch04-hd-empty': { en: 'There is nothing to show for an empty text. Type some words above.' },
   'ch04-hd-name': { en: 'Layer {layer}, head {head}' },

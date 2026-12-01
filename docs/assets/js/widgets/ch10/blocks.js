@@ -19,16 +19,11 @@ export function mountBlocks(host) {
   const stops = [];
   let current = null;
 
-  const kindSeg = segmented({
-    label: tr('ch10-blocks-kind'),
-    options: BLOCKS.map((k) => ({ value: k, label: tr(`ch10-blocks-name-${k}`) })),
-    value: state.kind,
-    onChange: (k) => { state.kind = k; state.variant = 0; render(); },
-  });
-  const another = button({ label: tr('ch10-blocks-another'), onClick: () => { state.variant = (state.variant + 1) % VARIANTS; render(); } });
-  const reset = button({ label: tr('ch10-blocks-first'), variant: 'ghost', onClick: () => { state.variant = 0; render(); } });
-  const body = h('div', { class: 'ch10-blocks-body', 'aria-live': 'polite' });
-  const status = h('p', { class: 'ch10-readout', role: 'status' });
+  // the controls are built from `state`, so a language change can build them again without losing the choice
+  let kindSeg = null, another = null;
+  // the whole-tables region is not live: announcing every table on each click is too much, so `status` (the short check line) is the live part
+  const body = h('div', { class: 'ch10-blocks-body' });
+  const status = h('p', { class: 'ch10-readout', role: 'status', 'aria-live': 'polite' });
 
   function render() {
     const ex = blockExample(state.kind, state.variant);
@@ -60,15 +55,29 @@ export function mountBlocks(host) {
     if (k === 'norm') extras.push(h('p', { class: 'ch10-note', text: tr('ch10-blocks-norm-note', { dot: fx(ex.xDotGrad, 4) }) }));
     body.replaceChildren(rule, forward, back, ...extras);
     status.textContent = tr('ch10-blocks-check', { rule: ex.ruleDiff === 0 ? tr('ch10-exactly-zero') : sci(ex.ruleDiff, 1), fd: ex.fdDiff === 0 ? tr('ch10-exactly-zero') : sci(ex.fdDiff, 1), n: state.variant === 0 ? tr('ch10-blocks-example-first') : tr('ch10-blocks-example-n', { n: state.variant + 1 }) });
-    another.querySelector('span').textContent = tr('ch10-blocks-another');
   }
 
-  host.replaceChildren(
-    h('div', { class: 'ch10-blocks-controls' }, kindSeg.el, h('div', { class: 'ch10-blocks-buttons' }, another, reset)),
-    body, status,
-    h('p', { class: 'widget-caption', text: tr('ch10-blocks-cap') }));
-  render();
-  stops.push(onLangChange(() => render()));
+  function build() {
+    const hadFocus = host.contains(document.activeElement) && document.activeElement.closest('.ch10-blocks-controls');
+    kindSeg = segmented({
+      label: tr('ch10-blocks-kind'),
+      options: BLOCKS.map((k) => ({ value: k, label: tr(`ch10-blocks-name-${k}`) })),
+      value: state.kind,
+      onChange: (k) => { state.kind = k; state.variant = 0; render(); },
+    });
+    another = button({ label: tr('ch10-blocks-another'), onClick: () => { state.variant = (state.variant + 1) % VARIANTS; render(); } });
+    const first = button({ label: tr('ch10-blocks-first'), onClick: () => { state.variant = 0; render(); } });
+    host.replaceChildren(
+      h('h3', { class: 'widget-title', text: tr('ch10-blocks-title') }),
+      h('div', { class: 'ch10-blocks-controls' }, kindSeg.el, h('div', { class: 'ch10-blocks-buttons' }, another, first)),
+      body, status,
+      h('p', { class: 'widget-caption', text: tr('ch10-blocks-cap') }));
+    render();
+    if (hadFocus) another.focus({ preventScroll: true });
+  }
+
+  build();
+  stops.push(onLangChange(build));
 
   return {
     state,

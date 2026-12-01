@@ -22,13 +22,13 @@
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.12s, border-color 0.12s, transform 0.08s;
 }
-.btn:hover:not(:disabled) { background: var(--surface-2); }
+@media (hover: hover) { .btn:hover:not(:disabled) { background: var(--surface-2); } }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+@media (hover: hover) { .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); } }
 .btn-ghost { background: transparent; border-color: transparent; }
-.btn-ghost:hover:not(:disabled) { background: var(--surface-2); }
+@media (hover: hover) { .btn-ghost:hover:not(:disabled) { background: var(--surface-2); } }
 .btn-icon { padding: 0; width: var(--hit); }
 .btn-small { min-height: var(--hit); padding: 0 0.8em; font-size: var(--step--1); }
 .btn[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent); color: var(--ink); }
@@ -41,6 +41,23 @@
 .ctl-value { font-variant-numeric: tabular-nums; font-weight: 650; font-size: var(--step-0); color: var(--ink); }
 .ctl-slider-row { display: flex; align-items: center; gap: var(--space-2); }
 .ctl-range-wrap { flex: 1 1 auto; min-width: 0; }
+
+/* Drop-down lists. Safari (and so every iPhone browser) draws a native <select> at its own height of about 24 px and
+   ignores min-height, which leaves it under the 44 px touch size; drawn without the native look it keeps the size the
+   page gives it. The arrow is two gradient triangles in the text color, so it follows the theme. The selector outranks
+   the widgets' own select classes, which set the rest (border, padding on the left, background color). */
+html select:not([multiple]):not([size]) {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: var(--hit);
+  padding-right: 2.1em;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 1.05em) 52%, calc(100% - 0.7em) 52%;
+  background-size: 0.35em 0.35em, 0.35em 0.35em;
+  background-repeat: no-repeat;
+}
 
 .ctl-range {
   --pct: 0%;
@@ -161,7 +178,7 @@
   touch-action: manipulation;
 }
 .ctl-seg-btn[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--border-strong), 0 1px 2px rgba(0, 0, 0, 0.12); }
-.ctl-seg-btn:hover:not([aria-checked="true"]) { color: var(--ink); }
+@media (hover: hover) { .ctl-seg-btn:hover:not([aria-checked="true"]) { color: var(--ink); } }
 .ctl-segmented .ctl-label { margin-bottom: 0.3rem; }
 @media (any-pointer: coarse) { .ctl-seg-btn { min-height: var(--touch); min-width: var(--touch); } }
 
@@ -221,7 +238,7 @@
   position: relative;
 }
 @media (min-width: 1100px) and (pointer: fine) { .sb-item { min-height: 0; padding-block: 0.38rem; } }
-a.sb-item:hover { background: var(--surface-2); }
+@media (hover: hover) { a.sb-item:hover { background: var(--surface-2); } }
 .sb-num { flex: none; width: 1.5rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: var(--step--1); }
 .sb-title { flex: 1 1 auto; min-width: 0; }
 .sb-check { flex: none; color: var(--ok); align-self: center; display: inline-flex; }
@@ -238,7 +255,7 @@ a.sb-item:hover { background: var(--surface-2); }
 .sb-soon { flex: none; font-size: 0.74rem; padding: 0.1em 0.55em; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--ink-2); align-self: center; white-space: nowrap; }
 .sb-sections { list-style: none; margin: 0.1rem 0 0.4rem 2.1rem; padding: 0 0 0 0.6rem; border-left: 1px solid var(--border-strong); }
 .sb-sections a { display: block; padding: 0.4rem 0.5rem; min-height: 36px; color: var(--ink-2); text-decoration: none; font-size: var(--step--1); line-height: 1.3; border-radius: var(--radius-s); }
-.sb-sections a:hover { background: var(--surface-2); color: var(--ink); }
+@media (hover: hover) { .sb-sections a:hover { background: var(--surface-2); color: var(--ink); } }
 .sb-sections a.is-current { color: var(--ink); font-weight: 650; background: var(--surface-2); }
 @media (pointer: coarse) { .sb-sections a { padding-block: 0.7rem; min-height: var(--touch); } }
 .sb-lang { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
@@ -261,7 +278,7 @@ a.sb-item:hover { background: var(--surface-2); }
   line-height: 1.35;
 }
 .ol-item.ol-l3 a { padding-left: 1.7rem; }
-.ol-item a:hover { color: var(--ink); }
+@media (hover: hover) { .ol-item a:hover { color: var(--ink); } }
 .ol-item a.is-current { color: var(--ink); font-weight: 650; border-left-color: var(--accent); }
 
 /* ---------- Previous / next ---------- */
@@ -280,7 +297,7 @@ a.sb-item:hover { background: var(--surface-2); }
   color: var(--ink);
   text-decoration: none;
 }
-a.pager-link:hover { border-color: var(--accent); background: var(--accent-tint); }
+@media (hover: hover) { a.pager-link:hover { border-color: var(--accent); background: var(--accent-tint); } }
 .pager-dir { display: inline-flex; align-items: center; gap: 0.4em; font-size: var(--step--1); color: var(--ink-2); }
 .pager-title { font-weight: 650; line-height: 1.3; }
 .pager-link.is-planned { opacity: 0.7; border-style: dashed; }
@@ -338,7 +355,7 @@ a.pager-link:hover { border-color: var(--accent); background: var(--accent-tint)
 }
 .math-details[open] > summary::before { transform: rotate(45deg); }
 .math-details[open] > summary { border-bottom: 1px solid var(--border); }
-.math-details > summary:hover { background: color-mix(in srgb, var(--surface-2) 70%, var(--accent-tint)); }
+@media (hover: hover) { .math-details > summary:hover { background: color-mix(in srgb, var(--surface-2) 70%, var(--accent-tint)); } }
 .math-details > :not(summary) { margin: 0; padding: var(--space-4) var(--space-4) 0; }
 .math-details > :not(summary):last-child { padding-bottom: var(--space-4); }
 .math-details > :not(summary) > :last-child { margin-bottom: 0; }

@@ -23,19 +23,24 @@ const hosts = {
 for (const host of Object.values(hosts)) host?.classList.add('ch06-widget');
 
 const handles = {};
-function skeleton(host, message, cls = '') {
-  host?.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: message }));
+// The loading and error messages follow a language switch for as long as they are on screen.
+let shown = null;
+function skeleton(host, key, cls = '') {
+  shown = { host, key, cls };
+  host?.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: tr(key) }));
 }
+onLangChange(() => { if (shown) skeleton(shown.host, shown.key, shown.cls); });
 
 // The two widgets that need only the engine
 handles.activations = hosts.activations ? mountActivations(hosts.activations) : null;
 handles.collapse = hosts.collapse ? mountCollapse(hosts.collapse) : null;
-skeleton(hosts.oneToken, tr('ch06-loading'));
+skeleton(hosts.oneToken, 'ch06-loading');
 
 const ready = buildContext().then((ctx) => {
+  shown = null;
   handles.ctx = ctx;
   handles.oneToken = mountOneToken(hosts.oneToken, ctx);
-  const fill = () => fillValues(document.querySelector('article'), ctx.values, { digits: 3 });
+  const fill = () => { ctx.refreshWords(); fillValues(document.querySelector('article'), ctx.values, { digits: 3 }); };
   fill();
   onLangChange(fill);
   for (const host of Object.values(hosts)) if (host) host.dataset.ready = 'true';
@@ -43,7 +48,7 @@ const ready = buildContext().then((ctx) => {
   return ctx;
 }).catch((err) => {
   console.error('ch06: could not start the widgets', err);
-  skeleton(hosts.oneToken, tr('ch06-error'), 'ch06-error');
+  skeleton(hosts.oneToken, 'ch06-error', 'ch06-error');
   throw err;
 });
 

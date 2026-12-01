@@ -7,6 +7,8 @@ import { engineBackwardOrder, engineGrads, gradsInReverseTapeOrder, matmulCounts
 import { FD_WEIGHTS, FD_TOLERANCE } from './core-fd.js';
 import { deepCurves, DEEP } from './core-deep.js';
 import { fx, fxTrim, sci, nice } from './format.js';
+import { fmtInt } from '../../ui/util.js';
+import { joinList } from '../../ui/words.js';
 
 const arr = (a, d = 2) => `[${Array.from(a).map((v) => fx(v, d)).join(', ')}]`;
 const rows = (data, cols, d = 2) => {
@@ -15,7 +17,16 @@ const rows = (data, cols, d = 2) => {
   return out.join(', ');
 };
 const softmaxPlain = (x) => { const m = Math.max(...x); const e = x.map((v) => Math.exp(v - m)); const s = e.reduce((a, b) => a + b, 0); return e.map((v) => v / s); };
-const int = (n) => Number(n).toLocaleString('en-US');
+const int = fmtInt;
+
+/** The prose values that contain a word ("a and b"): built again, in the new language, when the language changes. */
+export function wordValues(bench, lang = 'en') {
+  const r32 = bench.bestRange('32'), r64 = bench.bestRange('64');
+  return {
+    'ch10-fd-best-32': joinList([sci(r32.lo, 0), sci(r32.hi, 0)], 'and', lang),
+    'ch10-fd-best-64': joinList([sci(r64.lo, 0), sci(r64.hi, 0)], 'and', lang),
+  };
+}
 
 export function proseValues({ run, bench }) {
   const V = {};
@@ -110,9 +121,7 @@ export function proseValues({ run, bench }) {
     'ch10-fd-tol-64': sci(FD_TOLERANCE['64'].tol, 0), 'ch10-fd-tol-32': sci(FD_TOLERANCE['32'].tol, 0),
     'ch10-fd-cbrt-32': sci(Math.cbrt(2 ** -24), 0), 'ch10-fd-cbrt-64': sci(Math.cbrt(2 ** -53), 0),
   });
-  const r32 = bench.bestRange('32'), r64 = bench.bestRange('64');
-  V['ch10-fd-best-32'] = `${sci(r32.lo, 0)} and ${sci(r32.hi, 0)}`;
-  V['ch10-fd-best-64'] = `${sci(r64.lo, 0)} and ${sci(r64.hi, 0)}`;
+  Object.assign(V, wordValues(bench));
 
   // ----- deep stacks (one random draw each, and the median of other draws) -----
   const DEPTH = 32;

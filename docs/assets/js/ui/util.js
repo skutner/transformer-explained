@@ -53,15 +53,22 @@ export function onThemeChange(fn) {
 /** ResizeObserver wrapper: calls fn(width, height) now and on every change. Returns a stop function. */
 export function onResize(el, fn) {
   let last = '';
-  const ro = new ResizeObserver(() => {
+  let frame = 0;
+  let stopped = false;
+  // fn usually redraws el, which can change its size again; running it in the next frame (not inside the
+  // observer callback) avoids "ResizeObserver loop completed with undelivered notifications" (Safari reports it as an error).
+  const run = () => {
+    frame = 0;
+    if (stopped) return;
     const r = el.getBoundingClientRect();
     const key = `${Math.round(r.width)}x${Math.round(r.height)}`;
     if (key === last) return;
     last = key;
     fn(r.width, r.height);
-  });
+  };
+  const ro = new ResizeObserver(() => { if (!frame) frame = requestAnimationFrame(run); });
   ro.observe(el);
-  return () => ro.disconnect();
+  return () => { stopped = true; if (frame) cancelAnimationFrame(frame); ro.disconnect(); };
 }
 
 /** Calls fn when devicePixelRatio changes (zooming, moving a window between screens). */
@@ -175,6 +182,47 @@ export function niceTicks(lo, hi, count = 5) {
   return { ticks, min, max, step };
 }
 
+// Numbers are written the same way in both languages (DEVELOPMENT.md section 8): a decimal point, the minus sign
+// "−", and for whole parts of 5 or more digits a narrow no-break space (U+202F) every three digits, so 12 345 and
+// 1 232 000 but 2048 and 2017. Nothing about a number changes when the language changes.
+export const NNBSP = '\u202F';
+
+/** Groups the digits of a string's whole part: "1232000.5" -> "1 232 000.5" (5 or more digits only). */
+export function groupDigits(str) {
+  return String(str).replace(/\d+/, (whole) => (whole.length >= 5 ? whole.replace(/\B(?=(\d{3})+$)/g, NNBSP) : whole));
+}
+
+/** A whole number, rounded: fmtInt(83410) -> "83 410", fmtInt(-2606) -> "−2606". */
+export function fmtInt(v) {
+  if (v == null || Number.isNaN(v)) return '–';
+  if (!Number.isFinite(v)) return v > 0 ? '∞' : '−∞';
+  const r = Math.round(Math.abs(v)); // halves away from zero, as toFixed does: −2.5 -> "−3"
+  return (v < 0 && r !== 0 ? '−' : '') + groupDigits(String(r));
+}
+
+/** v.toFixed(digits) with the site's minus sign and digit grouping: fmtFixed(-12345.678, 1) -> "−12 345.7". */
+export function fmtFixed(v, digits = 2) {
+  if (v == null || Number.isNaN(v)) return '–';
+  if (!Number.isFinite(v)) return v > 0 ? '∞' : '−∞';
+  const s = Math.abs(v).toFixed(digits);
+  const neg = v < 0 && Number(s) !== 0;
+  return (neg ? '−' : '') + groupDigits(s);
+}
+
+/**
+ * Reads a number a person typed, in either language's habit: spaces (any kind) and underscores are ignored, "−"
+ * and "–" are minus signs, and a comma is a decimal separator when there is no point ("0,1" -> 0.1). Returns a
+ * finite number or null. ("1,000" is read as 1.000, so the site never groups digits with commas.)
+ */
+export function parseTypedNumber(text) {
+  let s = String(text).trim().replace(/[\s\u00A0\u202F\u2009_]/g, '').replace(/[−–]/g, '-');
+  if (!s) return null;
+  if (!s.includes('.') && (s.match(/,/g) || []).length === 1) s = s.replace(',', '.');
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return null;
+  const v = Number(s);
+  return Number.isFinite(v) ? v : null;
+}
+
 /** Compact number formatting for tooltips and ticks. */
 export function formatNumber(v, digits = 3) {
   if (v == null || Number.isNaN(v)) return '–';
@@ -182,7 +230,8 @@ export function formatNumber(v, digits = 3) {
   if (v === -Infinity) return '−∞';
   const a = Math.abs(v);
   if (a === 0) return '0';
-  if (a >= 1e6 || a < 1e-3) return v.toExponential(2).replace('-', '−');
-  const s = a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(digits);
-  return s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '').replace('-', '−');
+  if (a >= 1e6 || a < 1e-3) return v.toExponential(2).replaceAll('-', '−');
+  const s = (a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(digits)).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  if (Number(s) === 0) return '0'; // never "−0"
+  return groupDigits(s.replace('-', '−'));
 }

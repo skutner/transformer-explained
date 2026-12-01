@@ -11,11 +11,14 @@
 import { h, cssVar, makeRamp, contrastRatio, parseHex, rgbCss, onResize, onThemeChange, onDprChange, formatNumber, uid } from './util.js';
 import { showTooltipAt, hideTooltip } from './tooltip.js';
 import { icon } from './icons.js';
-import { t } from './i18n.js';
+import { t, onLangChange } from './i18n.js';
 import ui from '../i18n/components.js';
 
 const LABEL_FONT = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
 const NUM_FONT = '12px ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const SPACE_MARK = '\u2423'; // ␣: the system sans fonts draw it as a flat double underscore in Chrome, so labels with it use the mono font
+const labelFont = (s) => (String(s).includes(SPACE_MARK) ? NUM_FONT : LABEL_FONT);
 
 function flatten(values, rows, cols) {
   if (Array.isArray(values) && values.length && (Array.isArray(values[0]) || ArrayBuffer.isView(values[0]))) {
@@ -43,7 +46,7 @@ export class Heatmap {
     this.tableOn = false;
     this.id = uid('hm');
     this._build();
-    this._stops = [onResize(this.scroller, () => this._layout()), onThemeChange(() => this._layout()), onDprChange(() => this._layout())];
+    this._stops = [onResize(this.scroller, () => this._layout()), onThemeChange(() => this._layout()), onDprChange(() => this._layout()), onLangChange(() => this._relabel())];
     this._layout();
   }
 
@@ -91,8 +94,20 @@ export class Heatmap {
   setOptions(partial) {
     Object.assign(this.opts, partial);
     if ('values' in partial) this.values = flatten(partial.values, this.opts.rows, this.opts.cols);
+    if ('rowLabels' in partial || 'colLabels' in partial || 'format' in partial) this._needTable = true;
     if ('showNumbers' in partial) this.numBtn.setAttribute('aria-pressed', String(!!this.opts.showNumbers));
     this._layout();
+    if (this.tableOn && this._needTable) this._buildTable();
+    this._needTable = false;
+  }
+
+  /** Language change: button labels, the "too small" note, the canvas label and any open tooltip. State (table view, numbers, hover) stays. */
+  _relabel() {
+    this.numBtn.querySelector('span').textContent = t(ui, 'ui-heatmap-numbers');
+    this.tableBtn.querySelector('span').textContent = t(ui, this.tableOn ? 'ui-heatmap-chart' : 'ui-heatmap-table');
+    this._layout(); // title of the numbers button and the canvas aria-label
+    const cell = this.hover || this.focusCell || this.pinned;
+    if (cell) { this._showTip(cell); this._announce(); }
   }
 
   update(values, range = {}) {
@@ -160,9 +175,10 @@ export class Heatmap {
     ctx.font = LABEL_FONT;
     const avail = Math.max(120, this.scroller.clientWidth || this.container.clientWidth || 300);
     const rl = o.rowLabels, cl = o.colLabels;
-    const maxW = (arr) => (arr ? Math.min(120, Math.ceil(Math.max(...arr.map((s) => ctx.measureText(String(s)).width)))) : 0);
+    const maxW = (arr) => (arr ? Math.min(120, Math.ceil(Math.max(...arr.map((s) => { ctx.font = labelFont(s); return ctx.measureText(String(s)).width; })))) : 0);
     this.left = rl ? maxW(rl) + 10 : 4;
     const cw = maxW(cl);
+    ctx.font = LABEL_FONT;
     const rightPad = 6;
     let cell = Math.floor((avail - this.left - rightPad) / o.cols);
     cell = Math.max(o.minCell, Math.min(o.maxCell, cell));
@@ -179,8 +195,10 @@ export class Heatmap {
     ctx.font = NUM_FONT;
     const sampleMono = Math.max(...[...this.values].filter(Number.isFinite).map((v) => ctx.measureText(o.format(v)).width), 0);
     this.numbersFit = Math.max(sample, sampleMono) + 6 <= cell && cell >= 20;
-    this.numBtn.disabled = !this.numbersFit;
-    this.numBtn.title = this.numbersFit ? '' : t(ui, 'ui-heatmap-too-small');
+    // Numbers do not fit at this width: hide the button instead of leaving a greyed-out one with no visible reason
+    // (a title is not shown on touch); it comes back when the matrix gets wider. The table view still gives every number.
+    this.numBtn.hidden = !this.numbersFit;
+    this.numBtn.title = '';
     this.numBtn.setAttribute('aria-pressed', String(!!o.showNumbers && this.numbersFit));
     this.canvas.setAttribute('aria-label', `${o.ariaLabel || ''} ${t(ui, 'ui-heatmap-hint')}`.trim());
 
@@ -209,11 +227,16 @@ export class Heatmap {
     ctx.textBaseline = 'middle';
     if (o.rowLabels) {
       ctx.textAlign = 'right';
-      for (let r = 0; r < o.rows; r++) ctx.fillText(this._clip(ctx, String(o.rowLabels[r] ?? ''), left - 10), left - 6, top + r * cell + cell / 2);
+      for (let r = 0; r < o.rows; r++) {
+        const txt = String(o.rowLabels[r] ?? '');
+        ctx.font = labelFont(txt);
+        ctx.fillText(this._clip(ctx, txt, left - 10), left - 6, top + r * cell + cell / 2);
+      }
     }
     if (o.colLabels) {
       for (let c = 0; c < o.cols; c++) {
         const x = left + c * cell + cell / 2;
+        ctx.font = labelFont(o.colLabels[c] ?? '');
         if (this.rotate) {
           ctx.save();
           ctx.translate(x, top - 6);
@@ -310,7 +333,7 @@ export class Heatmap {
     const o = this.opts;
     const v = this.values[r * o.cols + c];
     const where = `${o.rowLabels ? o.rowLabels[r] : ''}${o.rowLabels && o.colLabels ? ' × ' : ''}${o.colLabels ? o.colLabels[c] : ''}`
-      || t(ui, 'ui-heatmap-cell', { row: r + 1, col: c + 1 });
+      || t(ui, 'ui-heatmap-cell', { row: r, col: c }); // indexes count from 0 (DEVELOPMENT.md section 8)
     const valueText = Number.isFinite(v) ? o.format(v) : (v === -Infinity ? '−∞' : v === Infinity ? '∞' : '–');
     return h('div', { class: 'tt' },
       h('div', { class: 'tt-value', text: valueText }),
@@ -368,9 +391,9 @@ export class Heatmap {
 
   _buildTable() {
     const o = this.opts;
-    const head = h('tr', {}, h('td', {}), ...Array.from({ length: o.cols }, (_, c) => h('th', { scope: 'col', text: o.colLabels ? String(o.colLabels[c]) : String(c + 1) })));
+    const head = h('tr', {}, h('td', {}), ...Array.from({ length: o.cols }, (_, c) => h('th', { scope: 'col', text: (o.tableColLabels || o.colLabels) ? String((o.tableColLabels || o.colLabels)[c]) : String(c) })));
     const body = Array.from({ length: o.rows }, (_, r) => h('tr', {},
-      h('th', { scope: 'row', text: o.rowLabels ? String(o.rowLabels[r]) : String(r + 1) }),
+      h('th', { scope: 'row', text: (o.tableRowLabels || o.rowLabels) ? String((o.tableRowLabels || o.rowLabels)[r]) : String(r) }),
       ...Array.from({ length: o.cols }, (_, c) => {
         const v = this.values[r * o.cols + c];
         return h('td', { text: Number.isFinite(v) ? o.format(v) : (v === -Infinity ? '−∞' : '–') });

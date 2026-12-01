@@ -27,11 +27,9 @@
 .ch15-stage.is-current { color: var(--ink); border-color: var(--ink); font-weight: 650; background: var(--surface-2); }
 .ch15-stage.is-current .ch15-stage-n { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .ch15-stage.is-done .ch15-stage-n { background: var(--surface-2); }
+/* on a narrow widget the pills keep their names and wrap onto a second row: the text relies on the names */
 @container widget (max-width: 560px) {
-  .chapter ol.ch15-stages { flex-wrap: nowrap; }
-  .ch15-stage { padding: 0.25rem; }
-  .ch15-stage:not(.is-current) > span:last-child { display: none; }
-  .ch15-stage.is-current { padding-right: 0.8rem; }
+  .chapter ol.ch15-stages { flex-wrap: wrap; }
 }
 .ch15-msg { margin: 0; line-height: 1.5; min-height: 4.5em; }
 
@@ -45,6 +43,7 @@
 .ch15-tok.is-bonus { border: 2px solid var(--series-1); background: color-mix(in srgb, var(--series-1) 16%, var(--surface)); }
 .ch15-tok.is-rejected { border: 2px solid var(--series-8); text-decoration: line-through; text-decoration-thickness: 2px; }
 .ch15-tok.is-skipped { border: 1px dashed var(--border-strong); color: var(--ink-2); text-decoration: line-through; }
+.ch15-tok-mark { margin-right: 0.3em; font-weight: 700; }
 .ch15-tok.is-key { min-width: 1.6rem; text-align: center; }
 .chapter ul.ch15-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); list-style: none; margin: var(--space-2) 0 var(--space-3); padding: 0; font-size: var(--step--1); color: var(--ink-2); }
 .chapter .ch15-legend li { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; }
@@ -112,6 +111,9 @@
 .ch15-fvals dd.is-strong { font-weight: 750; }
 @container widget (min-width: 640px) {
   .chapter ul.ch15-formats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* three cards side by side: each label sits over its value, so no label wraps onto 2 or 3 lines */
+  .ch15-fvals { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ch15-fvals dd { text-align: left; margin-bottom: 0.4rem; }
 }
 
 /* ---------- Quantization: next-token probabilities ---------- */

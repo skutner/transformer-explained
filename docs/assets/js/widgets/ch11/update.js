@@ -11,13 +11,35 @@ import { sci } from './format.js';
 
 const tr = (k, v) => t(S, k, v);
 
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+
+/** The mantissa and exponent of a very small number, always with `digits` significant digits (trailing zeros kept, so the columns line up). */
+function parts(v, digits) {
+  const [m, e] = v.toExponential(digits - 1).split('e');
+  return { mant: m.replace('-', '−'), exp: Number(e) };
+}
+
 /** A number with 4 significant digits, a real minus sign, and exponent form for the very small. */
 export function fmt(v, digits = 4) {
   if (v === 0) return '0';
   if (!Number.isFinite(v)) return formatNumber(v);
   const a = Math.abs(v);
-  if (a < 1e-4) return sci(v, digits).replace(' × ', '×'); // the same notation as the text, without the spaces
+  if (a < 1e-4) { const { mant, exp } = parts(v, digits); return `${mant}×10${String(exp).split('').map((c) => SUP[c]).join('')}`; }
   return v.toPrecision(digits).replace('-', '−');
+}
+
+/** The same text with the exponent as ordinary digits ("8.253×10−8"): what a table cell shows, since a raised Unicode digit is too small to read there. */
+export function fmtFlat(v, digits = 4) {
+  if (v === 0 || !Number.isFinite(v) || Math.abs(v) >= 1e-4) return fmt(v, digits);
+  const { mant, exp } = parts(v, digits);
+  return `${mant}×10${String(exp).replace('-', '−')}`;
+}
+
+/** The nodes of a table cell: plain text, or a mantissa times 10 with a raised exponent of readable size. */
+function cellNodes(v, digits = 4) {
+  if (v === 0 || !Number.isFinite(v) || Math.abs(v) >= 1e-4) return [fmt(v, digits)];
+  const { mant, exp } = parts(v, digits);
+  return [`${mant}×10`, h('sup', { class: 'ch11-exp', text: String(exp).replace('-', '−') })];
 }
 
 /** A negative number inside an expression gets brackets: 3 − (−2). */
@@ -77,7 +99,6 @@ export function mountUpdate(host) {
           class: ['ch11-cell', sel && k === state.cell && 'is-sel'],
           style: { background: pct > 1 ? `color-mix(in srgb, ${tint} ${pct}%, var(--surface))` : null },
           'data-k': k,
-          text: fmt(v),
         };
         if (sel) {
           attrs.tabindex = k === state.cell ? '0' : '-1'; attrs.role = 'button'; attrs['data-card'] = title;
@@ -94,7 +115,7 @@ export function mountUpdate(host) {
             body.querySelector(`td[data-card="${CSS.escape(title)}"][data-k="${next}"]`)?.focus();
           };
         }
-        cells.push(h('td', attrs));
+        cells.push(h('td', attrs, ...cellNodes(v)));
       }
       tbody.push(h('tr', {}, cells));
     }
@@ -114,7 +135,10 @@ export function mountUpdate(host) {
         h('td', { text: fmt(tn.rawNorm, 3) }),
         h('td', { text: rec.clipped ? fmt(tn.gradNorm, 3) : '—' }));
     });
-    return h('div', {}, h('p', { class: 'ch11-hint', text: tr('ch11-up-norms-cap') }), h('div', { class: 'scroll-x' }, h('table', { class: 'ch11-table ch11-norms' },
+    const legend = h('p', { class: 'ch11-bar-legend', 'aria-hidden': 'true' },
+      h('span', {}, h('span', { class: 'ch11-bar-key ch11-bar-raw' }), tr('ch11-up-bar-raw')),
+      rec.clipped ? h('span', {}, h('span', { class: 'ch11-bar-key ch11-bar-clip' }), tr('ch11-up-bar-clip')) : null);
+    return h('div', {}, h('p', { class: 'ch11-hint', text: tr('ch11-up-norms-cap') }), legend, h('div', { class: 'scroll-x' }, h('table', { class: 'ch11-table ch11-norms' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: tr('ch11-up-col-tensor') }), h('th', { scope: 'col', text: tr('ch11-up-col-bar') }), h('th', { scope: 'col', text: tr('ch11-up-col-before') }), h('th', { scope: 'col', text: tr('ch11-up-col-after') }))),
       h('tbody', {}, rows))));
   }
@@ -152,6 +176,10 @@ export function mountUpdate(host) {
 
   function render() {
     if (!rec) return;
+    // everything under `body` is built again, and the picker is moved with it: remember what has the keyboard, then give it back
+    const active = document.activeElement;
+    const hadSelect = active === select;
+    const hadCell = active && body.contains(active) && active.dataset && active.dataset.k !== undefined ? { card: active.dataset.card, k: active.dataset.k } : null;
     const tn = rec.tensors.find((x) => x.name === state.param) || rec.tensors[0];
     state.param = tn.name;
     select.replaceChildren(...rec.tensors.map((x) => h('option', { value: x.name, selected: x.name === state.param ? '' : null, text: `${x.name}  [${x.shape.join('×')}]` })));
@@ -189,6 +217,8 @@ export function mountUpdate(host) {
       worked(tn),
       h('h4', { class: 'ch11-sub', text: tr('ch11-up-h-effect') }),
       effectTable());
+    if (hadSelect) select.focus({ preventScroll: true });
+    else if (hadCell && hadCell.card) body.querySelector(`td[data-card="${CSS.escape(hadCell.card)}"][data-k="${hadCell.k}"]`)?.focus({ preventScroll: true });
   }
 
   const stat = (label, value) => h('div', { class: 'ch11-stat' }, h('div', { class: 'ch11-stat-value', text: value }), h('div', { class: 'ch11-stat-label', text: label }));

@@ -22,16 +22,20 @@ const hosts = {
 };
 for (const host of Object.values(hosts)) host?.classList.add('c4-widget');
 
-function skeleton(hostsList, message, cls = '') {
+// The loading and error messages follow a language switch for as long as they are on screen.
+let shown = null;
+function skeleton(hostsList, key, cls = '') {
+  shown = { hostsList, key, cls };
   for (const host of hostsList) {
     if (!host) continue;
-    host.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : 'status', text: message }));
+    host.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : 'status', text: tr(key) }));
   }
 }
+onLangChange(() => { if (shown) skeleton(shown.hostsList, shown.key, shown.cls); });
 
 const handles = {};
 const modelHosts = [hosts.heads, hosts.profile, hosts.removal, hosts.pairs];
-skeleton(modelHosts, tr('ch04-loading'));
+skeleton(modelHosts, 'ch04-loading');
 
 // ----- the two widgets that need no model -----
 handles.split = mountSplit(hosts.split);
@@ -45,6 +49,7 @@ let ctxRef = null;
 let measuredReady = false;
 function fill() {
   if (!ctxRef) return;
+  ctxRef.refreshWords();
   for (const block of document.querySelectorAll('article [data-i18n]')) {
     if (!block.querySelector('span[data-value]')) continue;
     if (!measuredReady && block.querySelector('span[data-value^="ch04-m-"]')) continue;
@@ -54,6 +59,7 @@ function fill() {
 onLangChange(fill);
 
 const ready = buildContext().then((ctx) => {
+  shown = null;
   ctxRef = ctx;
   handles.ctx = ctx;
   handles.heads = mountHeads(hosts.heads, ctx);
@@ -71,7 +77,7 @@ const ready = buildContext().then((ctx) => {
   });
 }).catch((err) => {
   console.error('ch04: could not start the widgets', err);
-  skeleton(modelHosts, tr('ch04-error'), 'c4-error');
+  skeleton(modelHosts, 'ch04-error', 'c4-error');
   throw err;
 });
 ready.catch(() => {});

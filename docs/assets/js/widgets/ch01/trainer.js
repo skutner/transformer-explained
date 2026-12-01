@@ -10,6 +10,7 @@ import { BPETokenizer } from '../../engine/index.js';
 import strings from '../../i18n/ch01.js';
 import { pieceCounts, tokenizerAt, pairCountsAt, show } from './pairs.js';
 import { tokenRun } from './view.js';
+import { keepFocus } from './a11y.js';
 
 const tr = (k, v) => t(strings, k, v);
 const MAX_MERGES = 60;
@@ -69,7 +70,7 @@ export function mountTrainer(host) {
       autocomplete: 'off', autocorrect: 'off', 'aria-describedby': areaId + '-hint',
     });
     area.value = text;
-    area.addEventListener('input', () => { stop(); update(); clearTimeout(typing); typing = setTimeout(retrain, 250); });
+    area.addEventListener('input', () => { stop(); update(); clearTimeout(typing); typing = setTimeout(() => { typing = null; retrain(); }, 250); });
 
     const mergeBtn = button({ label: tr('ch01-t-merge'), variant: 'primary', onClick: () => { stop(); step(); } });
     const playBtn = button({ label: tr('ch01-t-play'), onClick: () => {
@@ -149,14 +150,20 @@ export function mountTrainer(host) {
 
     // Vocabulary
     ui.vocabHead.textContent = tr('ch01-t-vocab-size', { k, total: 256 + k });
-    ui.vocab.replaceChildren(...merges.slice(0, k).map((m, i) => h('span', { class: ['c1-vchip', i === k - 1 && 'is-new'] },
+    if (k === 0) ui.vocab.replaceChildren(h('p', { class: 'c1-note c1-vocab-empty', text: tr('ch01-t-vocab-none') }));
+    else ui.vocab.replaceChildren(...merges.slice(0, k).map((m, i) => h('span', { class: ['c1-vchip', i === k - 1 && 'is-new'] },
       h('span', { class: 'c1-vchip-id', text: String(m.newId) }), h('span', { class: 'c1-vchip-tok', text: show(m.token) }))));
     if (k > 0) ui.vocab.scrollTop = ui.vocab.scrollHeight;
   }
 
   build();
   update();
-  onLangChange(() => { build(); update(); });
+  onLangChange(() => keepFocus(host, () => {
+    // Text typed in the last 250 ms is not lost: it is learned from before the page is rebuilt. A run that is playing goes on.
+    if (typing) { clearTimeout(typing); typing = null; retrain(); }
+    build();
+    update();
+  }));
   // Handles for the page check and for tests: the engine records and the current step.
   return { get merges() { return merges; }, get k() { return k; }, go, step, reset: () => { stop(); go(0); }, setText(v) { ui.area.value = v; retrain(); }, stateAt, pieces: () => pieces };
 }

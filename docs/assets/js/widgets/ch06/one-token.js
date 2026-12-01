@@ -8,6 +8,7 @@ import { t, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch06.js';
 import { StripHeatmap, stripLayout, fx } from './strip.js';
 import { mlpStages } from './mlp.js';
+import { keepFocus } from '../ch01/a11y.js';
 
 const tr = (k, v) => t(S, k, v);
 
@@ -102,7 +103,7 @@ export function mountOneToken(host, ctx) {
       const sv = stages();
       const head = h('tr', {}, h('th', { scope: 'col', text: '#' }), ...STAGES.map((st) => h('th', { scope: 'col', text: tr(`${st.key}-short`) })));
       const body = Array.from({ length: hid }, (_, k) => h('tr', {},
-        h('th', { scope: 'row', text: String(k + 1) }),
+        h('th', { scope: 'row', text: String(k) }), // dimensions count from 0
         ...STAGES.map((st) => h('td', { text: k < widthOf(st) ? fx(sv[st.id][k], 3) : '' }))));
       tableHost.replaceChildren(h('div', { class: 'scroll-x ch06-numtable', tabindex: '0', role: 'group', 'aria-label': tr('ch06-ot-table-cap') },
         h('table', { class: 'data-table' }, h('caption', { class: 'visually-hidden', text: tr('ch06-ot-table-cap') }), h('thead', {}, head), h('tbody', {}, body))));
@@ -145,7 +146,7 @@ export function mountOneToken(host, ctx) {
   }
 
   render();
-  onLangChange(render);
+  onLangChange(() => keepFocus(host, render));
   return {
     state,
     select(pos, block = state.block) { state.pos = pos; state.block = block; render(); },

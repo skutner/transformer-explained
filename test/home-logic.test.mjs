@@ -56,7 +56,7 @@ test('appendToken loop never gets stuck and caps text length', () => {
 test('proseValues are strings and match the model', () => {
   const v = L.proseValues(model, tokenizer);
   for (const [k, x] of Object.entries(v)) assert.equal(typeof x, 'string', k);
-  assert.equal(v['home-vocab'], '576'); assert.equal(v['home-layers'], '2'); assert.equal(v['home-dmodel'], '64'); assert.equal(v['home-ctx'], '32'); assert.equal(v['home-params'], '164,000');
+  assert.equal(v['home-vocab'], '576'); assert.equal(v['home-layers'], '2'); assert.equal(v['home-dmodel'], '64'); assert.equal(v['home-ctx'], '32'); assert.equal(v['home-params'], '164\u202F000');
   assert.equal(v['home-p-mat'], '76%'); assert.equal(v['home-p-mat1'], '75.7%'); assert.equal(v['home-loss-mat'], '0.28'); assert.equal(v['home-loss-low'], '4.6'); assert.equal(v['home-p-low'], '1%');
 });
 

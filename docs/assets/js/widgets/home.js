@@ -7,7 +7,7 @@
 // Controls and containers are built when the module runs; only their contents change when the model
 // arrives, so keyboard order and layout stay put. The model loads after first paint.
 
-import { h, uid, prefersReducedMotion } from '../ui/util.js';
+import { h, uid, prefersReducedMotion, fmtInt } from '../ui/util.js';
 import { t, getLang, onLangChange, applyLangToLinks } from '../ui/i18n.js';
 import { fillValues } from '../ui/values.js';
 import { button } from '../ui/controls.js';
@@ -63,19 +63,22 @@ function makeBars(count) {
     list.append(li);
     return { li, lab, fill, pct };
   });
+  let last; // the rows on screen, so a language change can draw the same rows again
   return {
     el: list,
+    refresh() { if (last !== undefined) this.set(last); },
     /** data: rows from barRows(); null clears the bars. */
     set(data) {
+      last = data;
       list.classList.remove('is-loading');
       list.classList.toggle('is-empty', !data);
       rows.forEach((r, i) => {
         const d = data && data[i];
         r.li.className = `hp-bar${d ? ` is-${d.kind}` : ''}`;
-        if (!d) { r.lab.replaceChildren(); r.lab.removeAttribute('title'); r.fill.style.width = '0%'; r.pct.textContent = ''; return; }
+        r.lab.removeAttribute('title');
+        if (!d) { r.lab.replaceChildren(); r.fill.style.width = '0%'; r.pct.textContent = ''; return; }
         if (d.kind === 'rest') {
-          r.lab.replaceChildren(t(ui, 'home-others'));
-          r.lab.title = t(ui, 'home-others-title', { n: d.count });
+          r.lab.replaceChildren(t(ui, 'home-others', { n: fmtInt(d.count) })); // the count is in the visible text, not in a hover title
         } else {
           r.lab.replaceChildren(...pieceNodes(d.token));
           r.lab.title = pieceLabel(d.token);
@@ -105,7 +108,7 @@ function mountPredict(host) {
     errorMsg,
     tx.set(h('p', { class: 'widget-caption' }), 'home-pr-cap'),
   );
-  onLangChange(() => tx.refresh());
+  onLangChange(() => { tx.refresh(); bars.refresh(); });
   modelPromise.then(({ model, tokenizer }) => {
     bars.set(analyze(model, tokenizer, DEFAULT_TEXT).rows);
     host.dataset.state = 'ready';
@@ -265,7 +268,7 @@ function mountPipeline(host) {
       h('strong', { text: t(ui, `home-${kind}`) }), h('span', { text: t(ui, `home-${kind}-s`) }));
     blocksBody.replaceChildren(
       h('div', { class: 'hp-blocks' }, Array.from({ length: S.L }, (_, i) => h('div', { class: 'hp-block' },
-        h('div', { class: 'hp-block-t', text: t(ui, 'home-block', { i: i + 1 }) }),
+        h('div', { class: 'hp-block-t', text: t(ui, 'home-block', { i }) /* blocks count from 0 */ }),
         part('attn', 4 + 2 * i), part('mlp', 5 + 2 * i)))),
       h('p', { class: 'hp-note', text: t(ui, 'home-resid') }));
   }

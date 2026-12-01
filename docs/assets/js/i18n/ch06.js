@@ -2,6 +2,14 @@
 export default {
   'ch06-loading': { en: 'Loading the demo model…' },
   'ch06-error': { en: 'The demo model could not be loaded, so this picture is not available. Reload the page to try again.' },
+  'ch06-has': { en: 'has' },
+  'ch06-has-no': { en: 'has no' },
+  'ch06-exactly-0': { en: 'exactly 0' },
+  'ch06-fit-live-run': { en: 'Training started.' },
+  'ch06-fit-live-pause': { en: 'Training paused.' },
+  'ch06-fit-live-done': { en: 'Training finished after {steps} steps.' },
+  'ch06-fit-live-ready': { en: 'Ready to train.' },
+  'ch06-act-live-view': { en: 'View: {view}.' },
   'ch06-yes': { en: 'yes' },
   'ch06-no': { en: 'no' },
 
@@ -74,7 +82,7 @@ export default {
   'ch06-ot-status': { en: 'Token {token} (position {pos}) in block {block}. The MLP reads {d} numbers, builds two vectors of {hidden}, and hands back {d}. In this vector, {small} of the {hidden} numbers in the middle product are smaller than a tenth of the largest.' },
   'ch06-ot-scale': { en: 'scale ± {max}' },
   'ch06-ot-strip-label': { en: '{stage}: {n} numbers drawn as small squares' },
-  'ch06-ot-tip': { en: 'number {k} of {n}: {stage}' },
+  'ch06-ot-tip': { en: 'dimension {k}: {stage}' },
   'ch06-ot-numbers-show': { en: 'Show all numbers' },
   'ch06-ot-numbers-hide': { en: 'Hide the numbers' },
   'ch06-ot-table-cap': { en: 'The numbers of every stage, one row per position' },

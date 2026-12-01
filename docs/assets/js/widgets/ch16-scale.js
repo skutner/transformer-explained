@@ -38,19 +38,26 @@ if (hosts.flash) handles.flash = mountFlash(hosts.flash);
 if (hosts.online) handles.online = mountOnline(hosts.online);
 
 // ----- the router, once the demo model has loaded -----
-function skeleton(message, cls = '') {
-  hosts.moe?.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : 'status', text: message }));
+// The loading and error notes follow a language change until the router widget replaces them.
+let phase = 'loading';   // 'loading' | 'ready' | 'error'
+function skeleton() {
+  if (phase === 'ready') return;
+  const failed = phase === 'error';
+  hosts.moe?.replaceChildren(h('p', { class: ['widget-caption', failed && 'c16-error'], role: failed ? 'alert' : 'status', text: failed ? tr('ch16-error') : tr('ch16-loading') }));
 }
 hosts.moe?.classList.add('c16-widget');
-skeleton(tr('ch16-loading'));
+skeleton();
+onLangChange(skeleton);
 const ready = getDemoModel().then(({ model, tokenizer }) => {
   handles.model = { model, tokenizer };
+  phase = 'ready';
   if (hosts.moe) handles.moe = mountMoe(hosts.moe, { model, tok: tokenizer });
   document.documentElement.dataset.ch16Ready = 'true';
   return { model, tokenizer };
 }).catch((err) => {
   console.error('ch16: could not start the router widget', err);
-  skeleton(tr('ch16-error'), 'c16-error');
+  phase = 'error';
+  skeleton();
   throw err;
 });
 ready.catch(() => {});

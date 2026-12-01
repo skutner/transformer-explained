@@ -3,7 +3,7 @@
 // probabilities()). "Generate 50 tokens" runs the engine's generate() with a KV cache and a seed, and the runs
 // pile up so that seeds and settings can be compared.
 
-import { h } from '../../ui/util.js';
+import { h, parseTypedNumber } from '../../ui/util.js';
 import { slider, toggle, segmented, button } from '../../ui/controls.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch13.js';
@@ -14,10 +14,11 @@ import { runText } from './runtext.js';
 const tr = (k, v) => t(S, k, v);
 const MAX_RUNS = 4;
 export const TOP_K_MAX = 20;
+export const SEED_MAX = 999999;
 
 export function mountLab(host, ctx) {
   const { model, tok } = ctx;
-  const state = { promptId: PROMPTS[0].id, ...DEFAULTS, seed: 1, runs: [] };
+  const state = { promptId: PROMPTS[0].id, ...DEFAULTS, seed: 1, seedBad: false, runs: [] };
   let els = {}, bars, picker, sliders = {}, greedyToggle;
 
   const words = () => ({ greedy: tr('ch13-lab-greedy-word'), off: tr('ch13-off') });
@@ -45,7 +46,7 @@ export function mountLab(host, ctx) {
       : tr('ch13-lab-status', {
         kept: v.keptCount, V: v.V, mass: prob(v.keptBaseMass), before: bits(v.entropyBase), after: bits(v.entropyFinal),
       });
-    els.note.textContent = state.greedy ? tr('ch13-lab-seed-greedy') : '';
+    els.note.textContent = state.greedy ? tr('ch13-lab-seed-greedy') : state.seedBad ? tr('ch13-lab-seed-bad', { max: SEED_MAX, seed: state.seed }) : '';
     return v;
   }
 
@@ -76,7 +77,8 @@ export function mountLab(host, ctx) {
         body.el,
         h('p', { class: 'ch13-run-foot', text: footText(body.complete, body.repeats) }));
     }));
-    els.runsWrap.hidden = state.runs.length === 0;
+    els.empty.hidden = state.runs.length > 0;
+    els.clear.hidden = state.runs.length === 0;
   }
 
   function setSettings(next) {
@@ -109,25 +111,34 @@ export function mountLab(host, ctx) {
       format: (v) => (v >= 1 ? tr('ch13-off') : v.toFixed(2)), onInput: (v) => { state.topP = v; refresh(); },
     });
     els.seed = h('input', {
-      type: 'number', class: 'ch13-seed', id: 'ch13-seed', min: 0, max: 999999, step: 1, value: state.seed, inputmode: 'numeric',
-      onInput: (e) => { const v = Math.floor(Number(e.target.value)); if (Number.isFinite(v) && v >= 0) state.seed = v; },
+      type: 'number', class: 'ch13-seed', id: 'ch13-seed', min: 0, max: SEED_MAX, step: 1, value: state.seed, inputmode: 'numeric',
+      onInput: (e) => {
+        // an empty, negative, fractional or too large entry is not used: the last good seed stays, and the note says so
+        const v = parseTypedNumber(e.target.value);
+        state.seedBad = !(v !== null && Number.isInteger(v) && v >= 0 && v <= SEED_MAX);
+        if (!state.seedBad) state.seed = v;
+        refresh();
+      },
+      onChange: (e) => { if (state.seedBad) { e.target.value = state.seed; } },
     });
     els.go = button({ label: tr('ch13-lab-go', { n: N_NEW }), variant: 'primary', onClick: () => generate() });
     els.next = button({
       label: tr('ch13-lab-next'),
-      onClick: () => { state.seed += 1; els.seed.value = state.seed; generate(); },
+      onClick: () => { state.seed = Math.min(state.seed + 1, SEED_MAX); state.seedBad = false; els.seed.value = state.seed; generate(); },
     });
-    els.clear = button({ label: tr('ch13-lab-clear'), variant: 'ghost', onClick: () => { state.runs = []; renderRuns(); } });
+    els.clear = button({ label: tr('ch13-lab-clear'), variant: 'ghost', onClick: () => { state.runs = []; renderRuns(); els.go.focus(); } });   // the button hides with its list: focus moves on
     els.reset = button({
       label: tr('ch13-lab-reset'), variant: 'ghost',
       onClick: () => { setSettings(DEFAULTS); },
     });
     els.status = h('p', { class: 'ch13-status', 'aria-live': 'polite' });
-    els.note = h('p', { class: 'ch13-note' });
+    els.note = h('p', { class: 'ch13-note', 'aria-live': 'polite' });
     els.runs = h('ol', { class: 'ch13-runs', 'aria-label': tr('ch13-lab-runs-label') });
-    els.runsWrap = h('div', { class: 'ch13-runs-wrap', hidden: true },
+    els.empty = h('p', { class: 'ch13-note ch13-runs-empty', text: tr('ch13-lab-runs-empty', { n: N_NEW }) });
+    els.runsWrap = h('div', { class: 'ch13-runs-wrap' },
       h('div', { class: 'ch13-runs-head' },
         h('div', { class: 'ctl-label', text: tr('ch13-lab-runs') }), els.clear),
+      els.empty,
       els.runs);
 
     const controls = h('div', { class: 'ch13-controls' },

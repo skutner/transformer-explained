@@ -2,7 +2,10 @@
 
 import { getDemoModel } from '../../model/demo.js';
 import { tokens } from '../../model/inspect.js';
-import { fx } from './strip.js';
+import { fx, lineText } from './strip.js';
+import { fmtInt } from '../../ui/util.js';
+import { t, joinList } from '../../ui/i18n.js';
+import S from '../../i18n/ch06.js';
 import { ACTS, evalAct, pointAt } from './acts.js';
 import { exampleMatrices, matrixRows, exampleRun, EXAMPLE_X0, FIT, Fit, fitData, trainAll } from './fit.js';
 import { GPT } from '../../engine/index.js';
@@ -13,7 +16,7 @@ const SMALL_OF_MAX = 0.1;
 const SPARSE_SHARE = 0.9;
 
 const idle = () => new Promise((r) => (window.requestIdleCallback ? window.requestIdleCallback(() => r(), { timeout: 300 }) : setTimeout(r, 30)));
-const int = (n) => Number(n).toLocaleString('en-US');
+const int = fmtInt;
 
 /** Printable form of a token piece: a leading space becomes the visible-space mark. */
 export function pieceLabel(piece) {
@@ -39,7 +42,10 @@ export async function buildContext() {
   const labels = Array.from(running.ids, (id) => pieceLabel(tok.vocab[id]));
   const d = model.config.dModel, hidden = model.config.mlpHidden;
   const ctx = { model, tok, d, hidden, ids: running.ids, labels, oneToken: { model, labels, tape } };
-  ctx.values = proseValues(ctx, tape);
+  const { values, words } = proseValues(ctx, tape);
+  ctx.values = values;
+  // Values that contain words ("has no", "a and b") are built again when the language changes.
+  ctx.refreshWords = () => Object.assign(ctx.values, words());
   return ctx;
 }
 
@@ -69,7 +75,6 @@ function proseValues(ctx, tape) {
     'ch06-share-block': `${(100 * counts.mlp / counts.block).toFixed(0)}%`,
     'ch06-params-total': int(counts.total),
     'ch06-share-total': `${(100 * (counts.mlp * cfg.nLayers) / counts.total).toFixed(0)}%`,
-    'ch06-bias': cfg.bias ? 'has' : 'has no',
   });
 
   // ----- activations -----
@@ -114,8 +119,7 @@ function proseValues(ctx, tape) {
     'ch06-fit-err-none': fits.none.loss.toFixed(2),
     'ch06-fit-err-relu': fits.relu.loss.toFixed(3), 'ch06-fit-err-gelu': fits.gelu.loss.toFixed(3), 'ch06-fit-err-silu': fits.silu.loss.toFixed(3),
     'ch06-fit-err-line': bestLine.toFixed(2),
-    'ch06-fit-err-range': `${Math.min(...others).toFixed(3)} and ${Math.max(...others).toFixed(3)}`,
-    'ch06-fit-line': `y = ${fx(line.slope, 2)}·x ${line.shift < 0 ? '−' : '+'} ${fx(Math.abs(line.shift), 2)}`,
+    'ch06-fit-line': lineText(line.slope, line.shift),
   });
 
   // ----- one token -----
@@ -154,8 +158,15 @@ function proseValues(ctx, tape) {
     'ch06-cat-out0': fx(s.out[0], 3), 'ch06-cat-out': vec(s.out, 4, 3),
     'ch06-cat-small': String(small),
     'ch06-cat-big': fx(big, 2),
-    'ch06-cat-diff': maxDiff(s.out, ref) === 0 ? 'exactly 0' : maxDiff(s.out, ref).toExponential(1),
   });
+  const diff = maxDiff(s.out, ref);
+  const lo = Math.min(...others), hi = Math.max(...others);
+  const words = () => ({
+    'ch06-bias': t(S, cfg.bias ? 'ch06-has' : 'ch06-has-no'),
+    'ch06-fit-err-range': joinList([lo.toFixed(3), hi.toFixed(3)]),
+    'ch06-cat-diff': diff === 0 ? t(S, 'ch06-exactly-0') : diff.toExponential(1),
+  });
+  Object.assign(V, words());
   void tok;
-  return V;
+  return { values: V, words };
 }

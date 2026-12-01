@@ -196,7 +196,7 @@ export class SurfaceView {
     this.pathEls = new Map();
   }
 
-  /** @param {Array<{id: string, points: number[][], diverged?: boolean}>} paths */
+  /** @param {Array<{id: string, points: number[][], diverged?: boolean, look?: {color: string, dash: ?string, shape: string}}>} paths  `look` replaces the optimizer's own colour, dash and marker */
   setPaths(paths) {
     this.paths = paths;
     this.renderPaths();
@@ -214,7 +214,7 @@ export class SurfaceView {
     for (const p of this.paths) {
       seen.add(p.id);
       let g = this.pathEls.get(p.id);
-      const look = LOOK[p.id] || LOOK.sgd;
+      const look = p.look || LOOK[p.id] || LOOK.sgd;
       if (!g) {
         g = {
           casing: el('path', { class: 'ch11-path-casing', fill: 'none' }),

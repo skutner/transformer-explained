@@ -6,13 +6,14 @@ A website that explains, in simple terms, how the transformer inside a modern la
 
 ## What's on the site
 
-- **Chapters.** Each one has a plain-language story first, then diagrams, then fold-out "Math details" boxes with the exact equations.
-- **A step-through toy model** where every number is visible.
-- **A tiny GPT** that trains in your browser.
+- **Seventeen chapters** in five parts: from text to numbers (tokenization, embeddings), the forward pass (attention, multi-head and grouped-query attention, position, the MLP block, residuals and normalization, the whole model), learning (loss, the backward pass, the optimizer, the training loop), using a model (sampling, the KV cache, making it faster and smaller) and beyond (training at scale, chat models). Each chapter has a plain-language story first, then diagrams and widgets to play with, then fold-out "Math details" boxes with the exact equations and worked examples, and its sources.
+- **A step-through toy model** where every number is visible, with the architecture and the computation graph side by side.
+- **A tiny GPT** that trains in your browser on Shakespeare, Romanian prose or a made-up text, with live loss curves, attention maps and samples.
+- **A small demo model** (164 thousand parameters, trained on short English and Romanian sentences) that the chapters inspect: its tokens, embeddings, attention heads and predictions.
 
 Everything runs on a small neural-network engine written from scratch in plain JavaScript (`docs/assets/js/engine/`), the same code the tests check.
 
-The site works on phones and on desktop, in English and (soon) Romanian.
+The site is made for phones (the iPhone first) as well as tablets and desktops, and works in English and Romanian; the language can be switched on any page.
 
 ## Run it locally
 
@@ -20,8 +21,11 @@ The site works on phones and on desktop, in English and (soon) Romanian.
 npm run serve        # http://localhost:8765/transformer-explained/
 npm test             # fast tests: engine gradient checks, math rendering, tools
 npm run test:slow    # trains the default tiny GPT to the loss target (about 1 minute)
-npm run check        # loads every page in headless Chrome at 8 screen sizes
+npm run check        # loads every page in headless Chrome at 8 screen sizes, light and dark, and switches language live
+npm run parity       # lists the text that has no Romanian version yet
 ```
+
+`node tools/check-webkit.mjs local` runs the same page checks in WebKit, the engine of Safari and of every iPhone browser, at desktop size and at the iPhone 17 Pro Max size. It needs Playwright, kept outside the repo (see DEVELOPMENT.md section 5).
 
 The `npm` commands only run scripts. There are no dependencies to install, and the site has no build step and no third-party code. Node 25 or later is needed for the tools and tests, and Google Chrome for `npm run check`.
 

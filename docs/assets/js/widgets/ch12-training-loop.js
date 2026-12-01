@@ -5,7 +5,8 @@
 //   - the gradient numbers from the demo model and the engine's backward pass,
 //   - the figures of the papers (Hoffmann et al.'s Table 3, LLaMA's Table 2) are typed once below, as source data.
 
-import { onLangChange } from '../ui/i18n.js';
+import { onLangChange, bigNumber } from '../ui/i18n.js';
+import { fmtInt } from '../ui/util.js';
 import { fillValues } from '../ui/values.js';
 import { getDemoModel } from '../model/demo.js';
 import { generateCorpus } from '../model/corpus.js';
@@ -30,7 +31,7 @@ for (const host of Object.values(hosts)) host?.classList.add('ch12-widget');
 const handles = {};
 const values = {};
 const article = () => document.querySelector('article');
-const int = (v) => Math.round(v).toLocaleString('en-US');
+const int = fmtInt;
 const f2 = (v) => v.toFixed(2);
 
 handles.live = mountLive(hosts.train);
@@ -42,12 +43,23 @@ handles.lossScale = mountLossScale(hosts.lossScale);
 
 /** Table 3 of Hoffmann et al. (2022), Approach 1: parameters, tokens and training FLOPs of compute-optimal models. */
 const HOFFMANN = [
-  { n: '400 million', N: 4e8, D: 8.0e9, d: '8.0 billion', flops: 1.92e19 },
-  { n: '1 billion', N: 1e9, D: 20.2e9, d: '20.2 billion', flops: 1.21e20 },
-  { n: '10 billion', N: 1e10, D: 205.1e9, d: '205.1 billion', flops: 1.23e22 },
-  { n: '67 billion', N: 67e9, D: 1.5e12, d: '1.5 trillion', flops: 5.76e23 },
-  { n: '175 billion', N: 175e9, D: 3.7e12, d: '3.7 trillion', flops: 3.85e24 },
+  { n: ['400', 'million'], N: 4e8, D: 8.0e9, d: ['8.0', 'billion'], flops: 1.92e19 },
+  { n: ['1', 'billion'], N: 1e9, D: 20.2e9, d: ['20.2', 'billion'], flops: 1.21e20 },
+  { n: ['10', 'billion'], N: 1e10, D: 205.1e9, d: ['205.1', 'billion'], flops: 1.23e22 },
+  { n: ['67', 'billion'], N: 67e9, D: 1.5e12, d: ['1.5', 'trillion'], flops: 5.76e23 },
+  { n: ['175', 'billion'], N: 175e9, D: 3.7e12, d: ['3.7', 'trillion'], flops: 3.85e24 },
 ];
+let maxRowIndex = 0; // the row where the rule 6·N·D is furthest from the paper
+/** The table's sizes written with their scale word ("400 million", ro "400 de milioane"): built again when the language changes. */
+function hoffmannWords() {
+  const v = {};
+  HOFFMANN.forEach((row, i) => {
+    v[`ch12-h${i}-n`] = bigNumber(row.n[0], row.n[1]);
+    v[`ch12-h${i}-d`] = bigNumber(row.d[0], row.d[1]);
+  });
+  v['ch12-h-maxrow'] = bigNumber(HOFFMANN[maxRowIndex].n[0], HOFFMANN[maxRowIndex].n[1]);
+  return v;
+}
 /** Chinchilla: 70 billion parameters, 1.4 trillion tokens (the paper's abstract and Table A1). */
 const CHINCHILLA = { N: 70e9, D: 1.4e12 };
 /** The smallest model of the Chinchilla study: about 44 million parameters (Hoffmann et al., Table A9). */
@@ -68,7 +80,7 @@ function formatValues() {
     const f = FORMATS[id], fa = facts(id);
     v[`ch12-${id}-split`] = `${f.sign} + ${f.exp} + ${f.mant}`;
     v[`ch12-${id}-bias`] = String(f.bias);
-    v[`ch12-${id}-max`] = fmt(fa.max, id === 'fp16' ? 6 : 4); // 65504 needs all five digits
+    v[`ch12-${id}-max`] = fmt(fa.max, id === 'fp16' ? 6 : 4); // 65 504 needs all five digits
     v[`ch12-${id}-minnormal`] = power(fa.minNormal);
     v[`ch12-${id}-minsub`] = power(fa.minSubnormal);
     v[`ch12-${id}-eps`] = power(fa.epsilon);
@@ -105,25 +117,23 @@ function formatValues() {
 /** The rule 6·N·D against the paper's own counts, and the arithmetic of the scaling-law section. */
 function computeValues() {
   const v = {};
-  let maxDiff = 0, maxRow = '';
+  let maxDiff = 0;
   let tppMin = Infinity, tppMax = 0;
   HOFFMANN.forEach((row, i) => {
     const rule = 6 * row.N * row.D;
     const diff = Math.abs(rule / row.flops - 1);
-    if (diff > maxDiff) { maxDiff = diff; maxRow = row.n; }
+    if (diff > maxDiff) { maxDiff = diff; maxRowIndex = i; }
     tppMin = Math.min(tppMin, row.D / row.N); tppMax = Math.max(tppMax, row.D / row.N);
-    v[`ch12-h${i}-n`] = row.n;
-    v[`ch12-h${i}-d`] = row.d;
     v[`ch12-h${i}-paper`] = fmt(row.flops, 3);
     v[`ch12-h${i}-rule`] = fmt(rule, 3);
     v[`ch12-h${i}-tpp`] = fmt(row.D / row.N, 3);
   });
   v['ch12-h-maxdiff'] = pct(maxDiff);
-  v['ch12-h-maxrow'] = maxRow;
   v['ch12-h-tpp-min'] = fmt(tppMin, 3);
   v['ch12-h-tpp-max'] = fmt(tppMax, 3);
   v['ch12-chin-flops'] = fmt(6 * CHINCHILLA.N * CHINCHILLA.D, 3);
   v['ch12-llama-tpp'] = fmt(LLAMA_SMALLEST.D / LLAMA_SMALLEST.N, 3);
+  Object.assign(v, hoffmannWords());
   return { values: v, maxDiff };
 }
 
@@ -196,6 +206,8 @@ function gradientValues(N) {
 }
 
 const fill = () => fillValues(article(), values, { digits: 2 });
+let filled = false; // the prose is filled once the worker and the model are ready; a switch before that is handled when it is
+onLangChange(() => { Object.assign(values, hoffmannWords()); if (filled) fill(); });
 
 // ------------------------------------------------------------------------------------------ start up
 
@@ -214,9 +226,9 @@ const modelDone = getDemoModel().then(({ model, tokenizer }) => {
 
 const ready = Promise.allSettled([handles.live.initial, modelDone]).then(() => {
   if (handles.live.state.ready) Object.assign(values, liveValues(handles.live.state.ready));
-  Object.assign(values, overfitValues());
+  Object.assign(values, overfitValues(), hoffmannWords()); // the page may have been switched to Romanian while the worker and the model were loading
   fill();
-  onLangChange(fill);
+  filled = true;
   for (const host of Object.values(hosts)) host.dataset.ready = 'true';
   document.documentElement.dataset.ch12Ready = 'true';
 });
@@ -378,8 +390,8 @@ window.__check = {
     // 4. the prose
     const span2 = (key) => document.querySelector(`span[data-value="${key}"]`)?.textContent;
     ok(Number(span2('ch12-h-tpp-min')) <= 20.5 && Number(span2('ch12-h-tpp-max')) >= 22 && span2('ch12-temp') === String(LIVE.temperature) && span2('ch12-of-temp') === String(OF.sampleTemperature), 'the prose quotes the tokens-per-parameter range and the temperatures');
-    ok(span2('ch12-fp16-max') === '65504' && span2('ch12-fp16-overflow') === '65520', `the prose quotes fp16's largest number (${span2('ch12-fp16-max')}) and overflow point (${span2('ch12-fp16-overflow')})`);
-    ok(span2('ch12-ex-65504-bf16') === '65536' && span2('ch12-w-third') === '0.333251953125' && span2('ch12-w-product') === span2('ch12-w-third'), 'the worked rounding examples agree with the engine');
+    ok(span2('ch12-fp16-max') === '65 504' && span2('ch12-fp16-overflow') === '65 520', `the prose quotes fp16's largest number (${span2('ch12-fp16-max')}) and overflow point (${span2('ch12-fp16-overflow')})`);
+    ok(span2('ch12-ex-65504-bf16') === '65 536' && span2('ch12-w-third') === '0.333251953125' && span2('ch12-w-product') === span2('ch12-w-third'), 'the worked rounding examples agree with the engine');
     const missing = Array.from(document.querySelectorAll('span[data-value].missing')).map((n) => n.dataset.value);
     ok(missing.length === 0, `prose values missing: ${[...new Set(missing)].join(', ')}`);
     const unfilled = Array.from(document.querySelectorAll('span[data-value]')).filter((n) => !n.textContent.trim()).map((n) => n.dataset.value);

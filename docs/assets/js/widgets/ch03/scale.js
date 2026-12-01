@@ -1,13 +1,14 @@
 // Widget: why attention divides the scores by the square root of d_k. For a chosen d_k it draws seven random scores
 // (queries and keys with independent numbers of mean 0 and variance 1, the assumption of the paper's footnote), shows
-// their softmax weights with and without the division, and the measured spread of 2,100 such scores.
+// their softmax weights with and without the division, and the measured spread of 2100 such scores.
 
 import { button, segmented } from '../../ui/controls.js';
-import { h } from '../../ui/util.js';
+import { h, fmtInt } from '../../ui/util.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch03.js';
 import { rich, setRich } from './rich.js';
 import { SCALE_DKS, scaleDraw, fx } from './data.js';
+import { keepFocus } from '../ch01/a11y.js';
 
 const tr = (k, v) => t(S, k, v);
 
@@ -49,7 +50,7 @@ export function mountScale(host, ctx, prev) {
       h('div', { class: 'ch03-stat' }, h('span', { text: tr('ch03-sc-spread') }), h('b', { text: fx(r.stdScaled, 1) })),
       h('div', { class: 'ch03-stat' }, h('span', { text: tr('ch03-sc-max') }), h('b', { text: fx(r.maxScaled) })));
     const top = Math.max(...d.rawWeights);
-    setRich(read, tr('ch03-sc-read', { dk, keys: d.raw.length, top: fx(top), n: r.n.toLocaleString('en-US'), std: fx(r.std, 1), stdScaled: fx(r.stdScaled, 1) }));
+    setRich(read, tr('ch03-sc-read', { dk, keys: d.raw.length, top: fx(top), n: fmtInt(r.n), std: fx(r.std, 1), stdScaled: fx(r.stdScaled, 1) }));
     host.dataset.dk = String(dk);
   }
 
@@ -59,9 +60,9 @@ export function mountScale(host, ctx, prev) {
     h('div', { class: 'ch03-sc-controls' }, seg.el, again),
     h('div', { class: 'ch03-sc-grid' }, left, right),
     read,
-    h('p', { class: 'widget-caption', text: tr('ch03-sc-caption', { n: study[0].n.toLocaleString('en-US'), keys: study[0].keys }) }));
+    h('p', { class: 'widget-caption', text: tr('ch03-sc-caption', { n: fmtInt(study[0].n), keys: study[0].keys }) }));
   update();
-  const off = onLangChange(() => { off(); mountScale(host, ctx, { state }); });
+  const off = onLangChange(() => { off(); keepFocus(host, () => mountScale(host, ctx, { state })); });
   return {
     state,
     set(dk) { state.dk = dk; seg.set(dk, { silent: true }); update(); },

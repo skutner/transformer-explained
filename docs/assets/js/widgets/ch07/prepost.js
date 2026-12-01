@@ -74,6 +74,7 @@ export function mountPrePost(host) {
     jobs: [],
     runId: 0,
     mode: null, // 'worker' or 'main' (the thread the last run used)
+    line: { key: 'ch07-pp-hint', vars: null }, // the status line (progress, "finished in 3.2 s", stopped, error): kept as a key, so a language change rebuilds it
   };
   let plot = null;
   let ui = {};
@@ -82,6 +83,21 @@ export function mountPrePost(host) {
     pre: { losses: [], validation: null, ms: null, error: null },
     post: { losses: [], validation: null, ms: null, error: null },
   });
+
+  /** Sets the visible status line; `announce` also says it in the live region (start, end and problems only, not every step). */
+  function say(key, vars = null, announce = false) {
+    state.line = { key, vars };
+    if (ui.progress) ui.progress.textContent = tr(key, vars);
+    if (announce && ui.live) ui.live.textContent = tr(key, vars);
+  }
+
+  /** Hides the Run or Stop button that is no longer in use; keyboard focus moves to its partner so it is not lost. */
+  function swap(hide, show) {
+    const had = document.activeElement === hide;
+    hide.hidden = true;
+    show.hidden = false;
+    if (had) show.focus({ preventScroll: true });
+  }
 
   function stop() {
     state.jobs.forEach((j) => j.stop());
@@ -95,13 +111,12 @@ export function mountPrePost(host) {
     plot.clear('pre');
     plot.clear('post');
     ui.summary.replaceChildren();
-    ui.progress.textContent = message ?? tr('ch07-pp-hint');
+    say(message ?? 'ch07-pp-hint');
     syncButtons();
   }
 
   function syncButtons() {
-    ui.run.hidden = state.running;
-    ui.stop.hidden = !state.running;
+    if (state.running) swap(ui.run, ui.stop); else swap(ui.stop, ui.run);
     ui.run.querySelector('span').textContent = tr(state.results ? 'ch07-pp-again' : 'ch07-pp-train');
   }
 
@@ -120,7 +135,7 @@ export function mountPrePost(host) {
       if (finished < PLACEMENTS.length || id !== state.runId) return;
       state.running = false;
       state.jobs = [];
-      ui.progress.textContent = tr('ch07-pp-finished', { s: ((performance.now() - t0) / 1000).toFixed(1) });
+      say('ch07-pp-finished', { s: ((performance.now() - t0) / 1000).toFixed(1) }, true);
       summarize();
       syncButtons();
     };
@@ -131,7 +146,7 @@ export function mountPrePost(host) {
           res[placement].losses.push(loss);
           plot.push(placement, step, loss);
           const done = Math.min(res.pre.losses.length, res.post.losses.length);
-          ui.progress.textContent = tr('ch07-pp-progress', { step: done, steps: SETUP.steps });
+          say('ch07-pp-progress', { step: done, steps: SETUP.steps });
         },
         onMode: (m) => { state.mode = m; },
         onDone: ({ validation, ms }) => { if (id !== state.runId) return; res[placement].validation = validation; res[placement].ms = ms; settle(); },
@@ -139,14 +154,15 @@ export function mountPrePost(host) {
           if (id !== state.runId) return;
           console.error('ch07: training run failed', err);
           res[placement].error = String(err.message || err);
-          ui.progress.textContent = tr('ch07-pp-error');
+          say('ch07-pp-error', null, true);
           stop();
           syncButtons();
         },
       });
       state.jobs.push(job);
     }
-    ui.progress.textContent = tr('ch07-pp-progress', { step: 0, steps: SETUP.steps });
+    say('ch07-pp-progress', { step: 0, steps: SETUP.steps });
+    if (ui.live) ui.live.textContent = tr('ch07-pp-started');
     syncButtons();
   }
 
@@ -189,14 +205,15 @@ export function mountPrePost(host) {
       label,
       options: options.map((v) => ({ value: v, label: fmt(v) })),
       value: state.settings[key],
-      onChange: (v) => { state.settings[key] = v; clearResults(tr('ch07-pp-changed')); },
+      onChange: (v) => { state.settings[key] = v; clearResults('ch07-pp-changed'); },
     }).el;
     const plotHost = h('div', { class: 'ch07-plot-host' });
     ui = {
-      progress: h('p', { class: 'ch07-pp-progress', 'aria-live': 'polite' }),
-      summary: h('div', { class: 'ch07-pp-summary', 'aria-live': 'polite' }),
+      progress: h('p', { class: 'ch07-pp-progress' }), // updated every step, so not a live region: `live` says start and end
+      live: h('p', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite' }),
+      summary: h('div', { class: 'ch07-pp-summary' }),
       run: button({ label: tr('ch07-pp-train'), variant: 'primary', icon: 'play', onClick: start }),
-      stop: button({ label: tr('ch07-pp-stop'), onClick: () => { stop(); ui.progress.textContent = tr('ch07-pp-stopped'); syncButtons(); } }),
+      stop: button({ label: tr('ch07-pp-stop'), onClick: () => { stop(); say('ch07-pp-stopped', null, true); syncButtons(); } }),
     };
     ui.stop.hidden = true;
     host.replaceChildren(
@@ -206,7 +223,7 @@ export function mountPrePost(host) {
         seg('lr', tr('ch07-pp-lr'), CHOICES.lr, String),
         seg('warmup', tr('ch07-pp-warmup'), CHOICES.warmup, (v) => (v === 1 ? tr('ch07-pp-none') : tr('ch07-pp-steps', { n: v }))),
         seg('seed', tr('ch07-pp-seed'), CHOICES.seeds, String)),
-      h('div', { class: 'widget-row ch07-pp-actions' }, ui.run, ui.stop, ui.progress),
+      h('div', { class: 'widget-row ch07-pp-actions' }, ui.run, ui.stop, ui.progress, ui.live),
       plotHost,
       ui.summary,
       h('p', { class: 'widget-caption', text: tr('ch07-pp-caption', { steps: SETUP.steps, batch: SETUP.batch, ctx: SETUP.contextLength, d: SETUP.dModel }) }));
@@ -226,12 +243,12 @@ export function mountPrePost(host) {
       for (const p of PLACEMENTS) plot.setSeries(p, res[p].losses.map((_, i) => i + 1), res[p].losses);
       summarize();
     }
-    ui.progress.textContent = res ? ui.progress.textContent || '' : tr('ch07-pp-hint');
+    say(state.line.key, state.line.vars); // the line the reader last saw, in the new language
     syncButtons();
   }
 
   render();
-  onLangChange(() => { const was = ui.progress?.textContent; render(); if (state.running) ui.progress.textContent = was; });
+  onLangChange(render);
   return {
     state, info,
     start,
@@ -249,7 +266,7 @@ export function mountPrePost(host) {
         poll();
       });
     },
-    set(settings) { Object.assign(state.settings, settings); render(); },
+    set(settings) { stop(); state.results = null; state.line = { key: 'ch07-pp-hint', vars: null }; Object.assign(state.settings, settings); render(); },
     clear() { clearResults(); },
   };
 }

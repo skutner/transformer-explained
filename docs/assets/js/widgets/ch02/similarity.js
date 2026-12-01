@@ -6,10 +6,11 @@ import { h, onResize, uid } from '../../ui/util.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import { tokens } from '../../model/inspect.js';
 import S from '../../i18n/ch02.js';
-import { StripHeatmap, stripLayout, fx } from './strip.js';
+import { StripHeatmap, stripLayout, stripLabels, fx } from './strip.js';
 import { pairStats, pieceLabel } from './data.js';
 import { GROUPS, RUNNING } from './context.js';
 import { rampBar } from './lookup.js';
+import { keepFocus } from '../ch01/a11y.js';
 
 const tr = (k, v) => t(S, k, v);
 
@@ -79,7 +80,8 @@ export function mountSimilarity(host, ctx, prev) {
   function stripArgs(values, max) {
     const lay = stripLayout(stripHost.clientWidth || 320, d);
     cols = lay.cols;
-    return { rows: lay.rows, cols: lay.cols, values, diverging: true, min: -max, max, legend: false, tools: false, focusable: false, minCell: 6, maxCell: 18, format: fx, ariaLabel: tr('ch02-sim-products', { d }), tipLabel: (k) => tr('ch02-sim-prod-tip', { k, n: d }) };
+    return { rows: lay.rows, cols: lay.cols, ...stripLabels(lay.rows, lay.cols, (a, b) => tr('ch02-strip-dims', { a, b })), values, diverging: true, min: -max, max, legend: false, tools: true, focusable: false, // the table button is the keyboard and screen-reader way to the numbers
+     minCell: 6, maxCell: 18, format: fx, ariaLabel: tr('ch02-sim-products', { d }), tipLabel: (k) => tr('ch02-sim-prod-tip', { k }) };
   }
 
   let lastProducts = null, lastMax = 1;
@@ -126,6 +128,6 @@ export function mountSimilarity(host, ctx, prev) {
 
   update();
   stopResize = onResize(stripHost, (w) => { if (cols && lastProducts && stripLayout(w, d).cols !== cols) drawStrip(lastProducts, lastMax); });
-  const off = onLangChange(() => { off(); stopResize?.(); hm?.destroy(); mountSimilarity(host, ctx, { state }); });
+  const off = onLangChange(() => { off(); stopResize?.(); hm?.destroy(); keepFocus(host, () => mountSimilarity(host, ctx, { state })); });
   return { state, set(a, b) { state.a = a; state.b = b; A.sel.value = String(a); B.sel.value = String(b); update(); } };
 }

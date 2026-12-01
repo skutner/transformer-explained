@@ -64,15 +64,16 @@
 .c4-kv-status { min-height: 4.4em; }
 .c4-kv-table-host { margin-top: var(--space-3); }
 .c4-kv-cards { display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
-@container widget (min-width: 640px) { .c4-kv-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* three columns only when each card is wide enough for its labels and numbers on one line; otherwise the cards stack and every row lines up */
+@container widget (min-width: 900px) { .c4-kv-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .c4-kv-card { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-width: 0; }
 .c4-kv-card.is-current { background: var(--accent-tint); border-color: var(--accent); border-width: 2px; padding: calc(var(--space-3) - 1px); }
 .c4-kv-card-title { margin: 0 0 var(--space-2); font-size: var(--step-0); font-weight: 650; display: flex; flex-wrap: wrap; gap: 0.2rem var(--space-2); align-items: baseline; }
 .c4-kv-badge { font-size: 0.8125rem; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0 0.5em; }
 .c4-kv-dl { margin: 0; }
-.c4-kv-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); padding: 0.2em 0; border-top: 1px solid var(--border); font-size: var(--step--1); }
+.c4-kv-row { display: flex; flex-wrap: nowrap; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: 0.2em 0; border-top: 1px solid var(--border); font-size: var(--step--1); }
 .c4-kv-row:first-child { border-top: 0; }
-.c4-kv-row dt { color: var(--ink-2); }
+.c4-kv-row dt { color: var(--ink-2); min-width: 0; }
 .c4-kv-row dd { margin: 0 0 0 auto; white-space: nowrap; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---------- Tables ---------- */

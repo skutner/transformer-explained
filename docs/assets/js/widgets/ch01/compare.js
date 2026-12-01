@@ -7,6 +7,7 @@ import { button } from '../../ui/controls.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import strings from '../../i18n/ch01.js';
 import { hex, show } from './pairs.js';
+import { keepFocus, liveRegion } from './a11y.js';
 import { byteCards } from './lexicon.js';
 import { cardRow } from './view.js';
 
@@ -27,6 +28,7 @@ export function mountCompare(host, lexiconPromise) {
   let lex = null;
   let failed = false;
   let ui = null;
+  const live = liveRegion();
 
   function build() {
     const areaId = uid('c1-cmp');
@@ -37,7 +39,7 @@ export function mountCompare(host, lexiconPromise) {
     area.value = text;
     area.addEventListener('input', () => { text = area.value; render(); });
     const preset = (label, value) => button({ label, onClick: () => { text = value; area.value = value; render(); } });
-    const out = h('div', { class: 'c1-out', 'aria-live': 'polite' });
+    const out = h('div', { class: 'c1-out' });
     host.replaceChildren(
       h('h3', { class: 'widget-title', text: tr('ch01-c-title') }),
       h('label', { class: 'ctl-label', for: areaId, text: tr('ch01-c-label') }),
@@ -45,6 +47,7 @@ export function mountCompare(host, lexiconPromise) {
       h('div', { class: 'widget-row c1-presets' },
         preset(tr('ch01-c-p-en'), EXAMPLE_EN), preset(tr('ch01-c-p-ro'), EXAMPLE_RO), preset(tr('ch01-c-p-new'), EXAMPLE_NEW)),
       out,
+      live.el,
       h('p', { class: 'widget-caption', text: tr('ch01-c-caption') }),
     );
     ui = { area, out };
@@ -69,6 +72,7 @@ export function mountCompare(host, lexiconPromise) {
     const bs = lex.encodeBpe(text);
     const by = byteCards(text);
     const nBytes = by.reduce((n, c) => n + c.bytes.length, 0);
+    live.say(tr('ch01-c-live', { chars, bpe: bs.length, cs: cs.length, ws: ws.length, bytes: nBytes }));
     const lost = (items) => {
       const missing = items.filter((c) => c.unk).map((c) => `“${show(c.shown)}”`);
       return missing.length ? h('p', { class: 'c1-note', text: tr('ch01-c-lost', { list: [...new Set(missing)].join(', ') }) }) : null;
@@ -88,8 +92,8 @@ export function mountCompare(host, lexiconPromise) {
 
   build();
   render();
-  lexiconPromise.then((l) => { lex = l; render(); }, () => { failed = true; render(); });
-  onLangChange(() => { build(); render(); });
+  lexiconPromise.then((l) => { lex = l; live.quiet(); render(); }, () => { failed = true; render(); });
+  onLangChange(() => { live.quiet(); keepFocus(host, () => { build(); render(); }); });
   return { get text() { return text; }, setText(v) { text = v; ui.area.value = v; render(); }, get out() { return ui.out; } };
 }
 
@@ -110,13 +114,14 @@ export function mountBytes(host, lexiconPromise) {
   let lex = null;
   let failed = false;
   let ui = null;
+  const live = liveRegion();
 
   function build() {
     const inputId = uid('c1-bytes');
     const input = h('input', { type: 'text', id: inputId, class: 'c1-input', maxlength: 8, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off' });
     input.value = text;
     input.addEventListener('input', () => { text = input.value; render(); });
-    const out = h('div', { class: 'c1-out', 'aria-live': 'polite' });
+    const out = h('div', { class: 'c1-out' });
     host.replaceChildren(
       h('h3', { class: 'widget-title', text: tr('ch01-b-title') }),
       h('label', { class: 'ctl-label', for: inputId, text: tr('ch01-b-label') }),
@@ -124,6 +129,7 @@ export function mountBytes(host, lexiconPromise) {
       h('div', { class: 'widget-row c1-presets', role: 'group', 'aria-label': tr('ch01-b-presets') },
         ...PRESETS.map((p) => button({ label: p, onClick: () => { text = p; input.value = p; render(); } }))),
       out,
+      live.el,
       h('p', { class: 'widget-caption', text: tr('ch01-b-caption') }),
     );
     ui = { input, out };
@@ -150,12 +156,13 @@ export function mountBytes(host, lexiconPromise) {
   function render() {
     if (!ui) return;
     const chars = Array.from(text).slice(0, 4);
+    live.say(tr(chars.length ? 'ch01-b-live' : 'ch01-b-empty', { chars: chars.length, n: chars.reduce((n, c) => n + byteCards(c)[0].bytes.length, 0) }));
     ui.out.replaceChildren(chars.length ? h('div', { class: 'c1-chs' }, chars.map(card)) : h('p', { class: 'c1-note', text: tr('ch01-b-empty') }));
   }
 
   build();
   render();
-  lexiconPromise.then((l) => { lex = l; render(); }, () => { failed = true; render(); }); // the bytes still show; only the demo line is dropped
-  onLangChange(() => { build(); render(); });
+  lexiconPromise.then((l) => { lex = l; live.quiet(); render(); }, () => { failed = true; render(); }); // the bytes still show; only the demo line is dropped
+  onLangChange(() => { live.quiet(); keepFocus(host, () => { build(); render(); }); });
   return { get text() { return text; }, setText(v) { text = v; ui.input.value = v; render(); }, get out() { return ui.out; } };
 }

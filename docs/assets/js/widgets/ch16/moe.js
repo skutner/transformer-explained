@@ -69,6 +69,7 @@ export function mountMoe(host, { model, tok }) {
         const r = tk.chosen.indexOf(i);
         return h('td', { 'data-expert': i, class: r >= 0 ? 'is-chosen' : null, title: r >= 0 ? tr('ch16-moe-cell-chosen', { i, p: p.toFixed(2), g: tk.gates[r].toFixed(2) }) : tr('ch16-moe-cell-not', { i, p: p.toFixed(2) }) },
           r >= 0 ? h('span', { class: 'c16-pick', 'aria-hidden': 'true', text: '●' }) : null,
+          r >= 0 ? h('span', { class: 'visually-hidden', text: `${tr('ch16-moe-chosen-word')} ` }) : null,
           h('span', { class: 'c16-p', text: p.toFixed(2) }),
           h('span', { class: 'c16-pbar', 'aria-hidden': 'true' }, h('span', { style: { width: `${Math.round(p * 100)}%` } })));
       })));
@@ -81,8 +82,10 @@ export function mountMoe(host, { model, tok }) {
     const piece = show(inputs.pieces[state.selected]);
     const sum = tk.gates.reduce((a, g) => a + g, 0);
     const list = tk.chosen.map((e, r) => tr('ch16-moe-detail-item', { e, g: tk.gates[r].toFixed(2), p: tk.probs[e].toFixed(2) })).join(', ');
-    return h('div', { class: 'c16-moe-detail', 'aria-live': 'polite' },
-      h('p', { text: tr('ch16-moe-detail', { piece, k: state.k, list, sum: sum.toFixed(2), mode: tr(`ch16-moe-mode-${state.mode}-short`) }) }),
+    const text = tr('ch16-moe-detail', { piece, k: state.k, list, sum: sum.toFixed(2), mode: tr(`ch16-moe-mode-${state.mode}-short`) });
+    ui.live.textContent = text;   // the persistent live region says it; a re-created one is often not announced
+    return h('div', { class: 'c16-moe-detail' },
+      h('p', { text }),
       h('p', { class: 'c16-moe-y', 'data-role': 'y', text: `y = ${combinationText(tk)}` }));
   }
 
@@ -102,12 +105,16 @@ export function mountMoe(host, { model, tok }) {
   }
 
   function paint() {
+    ui.cut.textContent = result && inputs.cut > 0 ? tr('ch16-moe-cut', { max: MAX_TOKENS, cut: inputs.cut }) : '';   // gone when the text is cleared
     if (!result) {
       ui.out.replaceChildren(h('p', { class: 'widget-caption', text: tr('ch16-moe-empty') }));
+      ui.live.textContent = tr('ch16-moe-empty');
       return;
     }
+    // the table is rebuilt: give the keyboard focus back to the same token button
+    const had = ui.out.contains(document.activeElement) ? document.activeElement.closest('tr[data-token]')?.dataset.token : null;
     ui.out.replaceChildren(table(), detail(), loadPanel());
-    ui.cut.textContent = inputs.cut > 0 ? tr('ch16-moe-cut', { max: MAX_TOKENS, cut: inputs.cut }) : '';
+    if (had != null) ui.out.querySelector(`tr[data-token="${had}"] button`)?.focus();
     host.dataset.aux = result.aux.toFixed(4);
     host.dataset.counts = result.counts.join(',');
     host.dataset.tokens = String(result.T);
@@ -130,6 +137,7 @@ export function mountMoe(host, { model, tok }) {
       onInput: (i) => { state.steps = STEP_OPTIONS[i]; update(); },
     });
     ui.out = h('div', { class: 'c16-moe-out' });
+    ui.live = h('p', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
     ui.cut = h('p', { class: 'widget-caption' });
     ui.input = input; ui.nSeg = nSeg; ui.kSeg = kSeg; ui.mSeg = mSeg; ui.bal = bal;
     host.replaceChildren(
@@ -140,6 +148,8 @@ export function mountMoe(host, { model, tok }) {
       h('div', { class: 'widget-row c16-moe-controls' }, nSeg.el, kSeg.el, mSeg.el, again),
       bal.el,
       ui.cut,
+      h('p', { class: 'c16-moe-legend widget-caption', text: tr('ch16-moe-legend') }),
+      ui.live,
       ui.out,
       h('p', { class: 'widget-caption', text: tr('ch16-moe-caption') }));
     input.id = 'c16-moe-text';

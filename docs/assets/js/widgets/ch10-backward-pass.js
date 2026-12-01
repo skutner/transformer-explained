@@ -3,7 +3,7 @@
 // once; its run() waits for the widgets and then checks the chapter's claims with the engine.
 
 import { h } from '../ui/util.js';
-import { t, onLangChange } from '../ui/i18n.js';
+import { t, getLang, onLangChange } from '../ui/i18n.js';
 import { fillValues } from '../ui/values.js';
 import S from '../i18n/ch10.js';
 import { toyRun, engineBackwardOrder, isValidBackwardOrder, sameContributionOrder, contributionOrders, gradsInReverseTapeOrder, engineGrads, matmulCounts } from './ch10/core-toy.js';
@@ -16,7 +16,7 @@ import { mountBlocks } from './ch10/blocks.js';
 import { mountGraph } from './ch10/graph.js';
 import { mountFd } from './ch10/fd.js';
 import { mountDeep } from './ch10/deep.js';
-import { proseValues } from './ch10/values.js';
+import { proseValues, wordValues } from './ch10/values.js';
 
 const tr = (k, v) => t(S, k, v);
 const q = (name) => document.querySelector(`[data-widget="${name}"]`);
@@ -26,10 +26,14 @@ for (const host of Object.values(hosts)) host?.classList.add('ch10-widget');
 const handles = {};
 const idle = () => new Promise((r) => (window.requestIdleCallback ? window.requestIdleCallback(() => r(), { timeout: 300 }) : setTimeout(r, 30)));
 
+const errorLines = []; // the error messages on screen: written again when the language changes
 function failed(host, err) {
   console.error('ch10: could not start a widget', err);
-  host?.replaceChildren(h('p', { class: ['widget-caption', 'ch10-error'], role: 'alert', text: tr('ch10-error') }));
+  const line = h('p', { class: ['widget-caption', 'ch10-error'], role: 'alert', text: tr('ch10-error') });
+  errorLines.push(line);
+  host?.replaceChildren(line);
 }
+onLangChange(() => { for (const line of errorLines) line.textContent = tr('ch10-error'); });
 const guard = (name, fn) => { try { handles[name] = hosts[name] ? fn(hosts[name]) : null; } catch (err) { failed(hosts[name], err); throw err; } };
 
 // The cheap widgets are drawn at once; the toy model's graph and the experiments follow once the browser is idle.
@@ -43,9 +47,10 @@ const ready = (async () => {
   guard('fd', (host) => mountFd(host, bench));
   guard('deep', mountDeep);
   const { values, facts } = proseValues({ run, bench });
+  Object.assign(values, wordValues(bench, getLang())); // proseValues builds them in English: the page may open in Romanian
   const fill = () => fillValues(document.querySelector('article'), values, { digits: 3 });
   fill();
-  onLangChange(fill);
+  onLangChange((lang) => { Object.assign(values, wordValues(bench, lang)); fill(); });
   for (const host of Object.values(hosts)) if (host) host.dataset.ready = 'true';
   document.documentElement.dataset.ch10Ready = 'true';
   return { run, bench, values, facts };

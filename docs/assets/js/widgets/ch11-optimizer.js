@@ -3,9 +3,8 @@
 // numbers of its prose from the engine too (ch11/facts.js).
 
 import { fillValues } from '../ui/values.js';
-import { onLangChange } from '../ui/i18n.js';
+import { t, getLang, onLangChange } from '../ui/i18n.js';
 import { h } from '../ui/util.js';
-import { t } from '../ui/i18n.js';
 import S from '../i18n/ch11.js';
 import { warmupCosine, clipGradNorm, Adam } from '../engine/index.js';
 import { DEFAULTS as TRAINER } from '../worker/trainer.js';
@@ -15,12 +14,12 @@ import { compareWithHand, handStep, KINDS } from './ch11/race-core.js';
 import { lrCases } from './ch11/lr-core.js';
 import { presetSchedule, PRESET_IDS, PLAYGROUND_DEFAULT, sample, byHand } from './ch11/schedule-core.js';
 import { inspectUpdate, largestChange, globalNorm } from './ch11/update-core.js';
-import { computeFacts, LR_PROSE_STEPS, valleyCrossings } from './ch11/facts.js';
+import { computeFacts, wordFacts, LR_PROSE_STEPS, valleyCrossings } from './ch11/facts.js';
 import { sig } from './ch11/format.js';
 import { mountRace, LR_GRID, STATIC_STEPS } from './ch11/race.js';
 import { mountLr } from './ch11/lr.js';
 import { mountSchedule } from './ch11/schedule.js';
-import { mountUpdate, fmt } from './ch11/update.js';
+import { mountUpdate, fmt, fmtFlat } from './ch11/update.js';
 
 const tr = (k, v) => t(S, k, v);
 const hosts = {
@@ -34,12 +33,17 @@ for (const host of Object.values(hosts)) host?.classList.add('ch11-widget');
 const handles = {};
 let facts = null;
 
+const errorLines = []; // the error messages on screen: written again when the language changes
+onLangChange(() => { for (const line of errorLines) line.textContent = tr('ch11-error'); });
+
 function mountAll() {
   // A widget that fails must not take the others (or the page) with it.
   const safely = (name, fn) => {
     try { return fn(); } catch (err) {
       console.error(`ch11: the ${name} widget could not start`, err);
-      hosts[name]?.replaceChildren(h('p', { class: ['widget-caption', 'ch11-error'], role: 'alert', text: tr('ch11-error') }));
+      const line = h('p', { class: ['widget-caption', 'ch11-error'], role: 'alert', text: tr('ch11-error') });
+      errorLines.push(line);
+      hosts[name]?.replaceChildren(line);
       return null;
     }
   };
@@ -56,9 +60,11 @@ const ready = new Promise((resolve, reject) => {
   const go = () => {
     try {
       facts = computeFacts();
+      const words = (lang) => Object.assign(facts, wordFacts({ first: tr('ch11-w-first'), second: tr('ch11-w-second') }, lang));
+      words(getLang()); // computeFacts builds them in English: the page may open in Romanian
       const fill = () => fillValues(document.querySelector('article'), facts, { digits: 3 });
       fill();
-      onLangChange(fill);
+      onLangChange((lang) => { words(lang); fill(); });
       for (const host of Object.values(hosts)) if (host) host.dataset.ready = 'true';
       document.documentElement.dataset.ch11Ready = 'true';
       resolve(facts);
@@ -377,7 +383,8 @@ window.__check = {
         const rec = up.rec;
         const tn = rec.tensors.find((x) => x.name === 'block0.attn.q.weight');
         const body = up.root().textContent;
-        ok(body.includes(fmt(tn.after[0])) && body.includes(fmt(tn.before[0])) && body.includes(fmt(tn.mhat[0])), 'the tables do not show the engine numbers of the selected weight');
+        const shows = (v) => body.includes(fmt(v)) || body.includes(fmtFlat(v)); // a small number is a cell with a raised exponent, or text with a Unicode one
+        ok(shows(tn.after[0]) && shows(tn.before[0]) && shows(tn.mhat[0]), 'the tables do not show the engine numbers of the selected weight');
         ok(body.includes(fmt(rec.normBefore, 4)) && body.includes(fmt(rec.normAfter, 4)), 'the norms in the page differ from the engine\'s');
         const li = Array.from(up.root().querySelectorAll('.ch11-worked li')).map((n) => n.textContent);
         ok(li.length === 8 && li[7].includes(fmt(tn.after[0])), 'the arithmetic should end with the weight after the step');

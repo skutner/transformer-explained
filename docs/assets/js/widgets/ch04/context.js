@@ -4,6 +4,8 @@
 import { getDemoModel } from '../../model/demo.js';
 import { attentionMaps } from '../../model/inspect.js';
 import { record, noGrad } from '../../engine/index.js';
+import { t } from '../../ui/i18n.js';
+import S from '../../i18n/ch04.js';
 import { measureHeads } from './measure.js';
 import { pieceLabel, fx, joinAnd, headName } from './format.js';
 import { BIG, EXAMPLE_TOKENS, BYTES_PER_NUMBER, attnParams, attnParamsPerLayer, kvPerToken, kvBytes, bytesText, int } from './counts.js';
@@ -53,8 +55,8 @@ const vec = (arr, n = 3, digits = 3) => `[${Array.from(arr).slice(0, n).map((v) 
 const shape = (a) => `[${a.join(', ')}]`;
 const pct = (v) => `${Math.round(v * 100)}%`;
 const pts = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v * 100).toFixed(1)}`;
-const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
-const word = (n) => WORDS[n] ?? String(n);
+const tr = (k, v) => t(S, k, v);
+const word = (n) => (n >= 0 && n <= 9 ? tr(`ch04-num-${n}`) : String(n));
 
 /** Values that need only the model's size. */
 export function sizeValues(model, tok, manifest) {
@@ -68,8 +70,8 @@ export function sizeValues(model, tok, manifest) {
   const big = { ...PAPERS.llama65 };
   const bigMHA = { ...big, kv: big.h }, bigGQA = { ...big, kv: PAPERS.llama2GqaKV }, bigMQA = { ...big, kv: 1 };
   const v = PAPERS.vaswani;
-  const bytes = (mm) => bytesText(kvBytes(mm, 1, BYTES_PER_NUMBER));
-  const bytesLong = (mm) => bytesText(kvBytes(mm, EXAMPLE_TOKENS, BYTES_PER_NUMBER));
+  const bytes = (mm) => bytesText(kvBytes(mm, 1, BYTES_PER_NUMBER), tr('ch04-unit-bytes'));
+  const bytesLong = (mm) => bytesText(kvBytes(mm, EXAMPLE_TOKENS, BYTES_PER_NUMBER), tr('ch04-unit-bytes'));
   const pieces = ex.ids.length;
   return {
     values: {
@@ -107,8 +109,6 @@ export function sizeValues(model, tok, manifest) {
       'ch04-big-d': int(big.d), 'ch04-big-h': String(big.h), 'ch04-big-L': String(big.L), 'ch04-big-dhead': String(big.d / big.h),
       'ch04-big-kv-gqa': String(PAPERS.llama2GqaKV), 'ch04-big-group': String(big.h / PAPERS.llama2GqaKV),
       'ch04-big-kv-mha': int(kvPerToken(bigMHA)), 'ch04-big-kv-gqa-n': int(kvPerToken(bigGQA)), 'ch04-big-kv-mqa': int(kvPerToken(bigMQA)),
-      'ch04-big-bytes-mha': bytes(bigMHA), 'ch04-big-bytes-gqa': bytes(bigGQA),
-      'ch04-big-long-mha': bytesLong(bigMHA), 'ch04-big-long-gqa': bytesLong(bigGQA),
       'ch04-big-long-n': int(EXAMPLE_TOKENS), 'ch04-bytes-per': String(BYTES_PER_NUMBER),
       'ch04-big-par-mha': int(attnParams(bigMHA)), 'ch04-big-par-gqa': int(attnParams(bigGQA)),
       'ch04-big-par-layer-mha': int(attnParamsPerLayer(bigMHA)), 'ch04-big-par-layer-gqa': int(attnParamsPerLayer(bigGQA)),
@@ -116,6 +116,11 @@ export function sizeValues(model, tok, manifest) {
       'ch04-big-kv-saving': pct(1 - kvPerToken(bigGQA) / kvPerToken(bigMHA)),
       'ch04-big-kv-ratio': String(kvPerToken(bigMHA) / kvPerToken(bigGQA)),
     },
+    // values that contain a word ("bytes"): built again when the language changes
+    words: () => ({
+      'ch04-big-bytes-mha': bytes(bigMHA), 'ch04-big-bytes-gqa': bytes(bigGQA),
+      'ch04-big-long-mha': bytesLong(bigMHA), 'ch04-big-long-gqa': bytesLong(bigGQA),
+    }),
     example: ex,
     demo: m,
   };
@@ -146,7 +151,7 @@ export function measuredValues(M) {
 
   // pairs of heads
   const shared = M.pairs.filter((p) => p.shareKV), other = M.pairs.filter((p) => !p.shareKV);
-  const range = (list) => `${fx(Math.min(...list.map((p) => p.distance)))} to ${fx(Math.max(...list.map((p) => p.distance)))}`;
+  const range = (list) => tr('ch04-m-range', { lo: fx(Math.min(...list.map((p) => p.distance))), hi: fx(Math.max(...list.map((p) => p.distance))) });
   const byLayer = (l) => M.pairs.filter((p) => p.layer === l);
   const allSharedCloser = Math.max(...shared.map((p) => p.distance)) < Math.min(...other.map((p) => p.distance));
 
@@ -156,35 +161,41 @@ export function measuredValues(M) {
   const l1Other = Math.min(...byLayer(1).filter((p) => !p.shareKV).map((p) => p.distance));
   const l0Shared = Math.max(...byLayer(0).filter((p) => p.shareKV).map((p) => p.distance));
   const nPrev = prevH.length, nSubj = subjH.length, nTwo = twoH.length, nVague = vague.length;
+  // Values with words in them are rebuilt on a language change (the lists, the number words, the ranges).
+  const words = () => ({
+    'ch04-m-sum-prev': tr(nPrev === 1 ? 'ch04-m-sum-prev-1' : 'ch04-m-sum-prev-n', { n: word(nPrev) }),
+    'ch04-m-sum-subj': tr('ch04-m-sum-subj', { n: word(nSubj) }),
+    'ch04-m-sum-two': tr('ch04-m-sum-two', { n: word(nTwo) }),
+    'ch04-m-sum-vague': tr(nVague === 1 ? 'ch04-m-sum-vague-1' : 'ch04-m-sum-vague-n', { n: word(nVague) }),
+    'ch04-m-n-habit': word(nPrev + nSubj + nTwo),
+    'ch04-m-pair-weak-names': tr('ch04-m-weak-names', { a: weak.a, b: weak.b }),
+    'ch04-m-prev-heads': names(prevH), 'ch04-m-prev-shares': shares(prevH, (x) => x.the.prev),
+    'ch04-m-subj-heads': names(subjH), 'ch04-m-subj-shares': shares(subjH, (x) => x.the.subj),
+    'ch04-m-subj-after': shares(subjH, (x) => x.after.subj), 'ch04-m-subj-pos1': shares(subjH, (x) => x.after.pos1),
+    'ch04-m-subj-ate': shares(subjH, (x) => x.ate.subj),
+    'ch04-m-subj-drank-verb': shares(subjH, (x) => x.drank.verb),
+    'ch04-m-two-heads': names(twoH), 'ch04-m-two-shares': shares(twoH, (x) => x.the.two),
+    'ch04-m-two-ate': shares(twoH, (x) => x.ate.subj),
+    'ch04-m-two-ate-verb': shares(twoH, (x) => x.ate.verb),
+    'ch04-m-two-drank': shares(twoH, (x) => x.drank.subj),
+    'ch04-m-vague-heads': names(vague),
+    'ch04-m-decoy-head': names(decoy), 'ch04-m-decoy-subj': shares(decoy, (x) => x.the.subj),
+    'ch04-m-decoy-after': shares(decoy, (x) => x.after.subj), 'ch04-m-decoy-pos1': shares(decoy, (x) => x.after.pos1),
+    'ch04-m-pair-shared': range(shared), 'ch04-m-pair-other': range(other),
+  });
   return {
+    words,
     values: {
-      'ch04-m-sum-prev': `${word(nPrev)} ${nPrev === 1 ? 'head looks' : 'heads look'} at the previous word`,
-      'ch04-m-sum-subj': `${word(nSubj)} at the subject`,
-      'ch04-m-sum-two': `${word(nTwo)} at the word two back`,
-      'ch04-m-sum-vague': `${word(nVague)} ${nVague === 1 ? 'has' : 'have'} no clear habit`,
-      'ch04-m-n-habit': word(nPrev + nSubj + nTwo),
+      ...words(),
       'ch04-m-rm-l0-abs': (Math.abs(lay[0].change) * 100).toFixed(1),
-      'ch04-m-pair-weak-names': `heads ${weak.a} and ${weak.b}`,
       'ch04-m-pair-weak': fx(weak.distance), 'ch04-m-pair-weak-other': fx(weakOther),
       'ch04-m-pair-n-all': String(M.pairs.length),
       'ch04-m-n-b': String(M.counts.typeB), 'ch04-m-n-all': String(M.counts.all),
-      'ch04-m-prev-heads': names(prevH), 'ch04-m-prev-shares': shares(prevH, (x) => x.the.prev),
-      'ch04-m-subj-heads': names(subjH), 'ch04-m-subj-shares': shares(subjH, (x) => x.the.subj),
-      'ch04-m-subj-after': shares(subjH, (x) => x.after.subj), 'ch04-m-subj-pos1': shares(subjH, (x) => x.after.pos1),
-      'ch04-m-subj-ate': shares(subjH, (x) => x.ate.subj),
-      'ch04-m-subj-drank-verb': shares(subjH, (x) => x.drank.verb),
-      'ch04-m-two-heads': names(twoH), 'ch04-m-two-shares': shares(twoH, (x) => x.the.two),
-      'ch04-m-two-ate': shares(twoH, (x) => x.ate.subj),
-      'ch04-m-two-ate-verb': shares(twoH, (x) => x.ate.verb),
-      'ch04-m-two-drank': shares(twoH, (x) => x.drank.subj),
-      'ch04-m-vague-heads': names(vague), 'ch04-m-vague-top': pct(vagueTop),
-      'ch04-m-decoy-head': names(decoy), 'ch04-m-decoy-subj': shares(decoy, (x) => x.the.subj),
-      'ch04-m-decoy-after': shares(decoy, (x) => x.after.subj), 'ch04-m-decoy-pos1': shares(decoy, (x) => x.after.pos1),
+      'ch04-m-vague-top': pct(vagueTop),
       'ch04-m-all-max': pct(best.v), 'ch04-m-all-max-head': best.head.name, 'ch04-m-all-base': pct(M.baselineAll),
       'ch04-m-acc-base': pct(M.accuracy.base), 'ch04-m-acc-tokens': int(M.accuracy.tokens), 'ch04-m-acc-sent': String(M.accuracy.sentences),
       'ch04-m-rm-max': (Math.abs(worst.change) * 100).toFixed(1), 'ch04-m-rm-max-head': headName(worst.layer, worst.head),
       'ch04-m-rm-l0': pts(lay[0].change), 'ch04-m-rm-l1': pts(lay[1].change),
-      'ch04-m-pair-shared': range(shared), 'ch04-m-pair-other': range(other),
       'ch04-m-pair-n-shared': String(shared.length), 'ch04-m-pair-n-other': String(other.length),
       'ch04-m-pair-23-l0': fx(byLayer(0).find((p) => p.a === 2 && p.b === 3).distance),
       'ch04-m-pair-23-l1': fx(byLayer(1).find((p) => p.a === 2 && p.b === 3).distance),
@@ -216,6 +227,12 @@ export async function buildContext() {
     outSum: [...model.blocks[0].attn.o.weight.data.subarray(0, 256)].reduce((a, v) => a + Math.abs(v), 0),
   };
   // the heavy measurement runs in small steps, each after an idle moment
+  // The values that contain words are built again here when the language changes.
+  ctx.refreshWords = () => {
+    Object.assign(ctx.values, size.words());
+    if (ctx.measuredValues) Object.assign(ctx.values, ctx.measuredValues.words());
+  };
+  ctx.refreshWords();
   ctx.measured = measureHeads(model, tok, { pause: idle }).then((M) => {
     ctx.measuredValues = measuredValues(M);
     Object.assign(ctx.values, ctx.measuredValues.values);

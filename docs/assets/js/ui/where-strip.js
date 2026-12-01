@@ -50,10 +50,25 @@ function render(strip) {
   strip.setAttribute('aria-label', title);
   applyLangToLinks(strip);
   // Show the current stage inside the strip without moving the page
-  requestAnimationFrame(() => {
-    const cur = list.querySelector('.is-current');
-    if (cur) scroller.scrollLeft = Math.max(0, cur.offsetLeft - (scroller.clientWidth - cur.offsetWidth) / 2);
-  });
+  // Centre the current chip inside the strip (the strip's own scroll only, never the page). Positions come from bounding
+  // rectangles, because offsetLeft is measured from the nearest positioned ancestor, not from the scroller. It runs again
+  // when the strip changes size (fonts loading, a resize, the sidebar appearing) until the reader scrolls it by hand.
+  const cur = list.querySelector('.is-current');
+  if (!cur) return;
+  let byHand = false;
+  let programmatic = 0;
+  const center = () => {
+    if (byHand) return;
+    const s = scroller.getBoundingClientRect(), c = cur.getBoundingClientRect();
+    const target = scroller.scrollLeft + (c.left - s.left) - (s.width - c.width) / 2;
+    programmatic = performance.now();
+    scroller.dataset.sxIgnore = '1'; // page.js: this scroll is not the reader's, so the sideways-scroll hint stays
+    scroller.scrollLeft = Math.max(0, target);
+    setTimeout(() => { delete scroller.dataset.sxIgnore; }, 150);
+  };
+  scroller.addEventListener('scroll', () => { if (performance.now() - programmatic > 120) byHand = true; }, { passive: true });
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(center).observe(scroller);
+  requestAnimationFrame(center);
 }
 
 /** Renders every .where-strip under root. Safe to call again (for example after a language change). */

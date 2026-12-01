@@ -66,7 +66,7 @@ describe('tools/check-pages.mjs', () => {
     'worker-nested-fetch.html': ['failed-requests'],
     'late-ro-desktop.html': ['exceptions'],
   };
-  const base = { base: 'local', root: FIXTURES, log: quiet, noProgress: true, jobs: 6 };
+  const base = { base: 'local', root: FIXTURES, log: quiet, noProgress: true, jobs: 6, noLangswitch: true }; // the lang-switch row has its own test file
 
   before(async () => {
     tmp = mkdtempSync(join(tmpdir(), 'tx-check-'));
@@ -252,7 +252,7 @@ describe('tools/check-pages.mjs', () => {
   });
 
   test('CLI exit codes: 0 for a good page, 1 for a bad one, 2 for no matching page', () => {
-    const run = (...args) => spawnSync(process.execPath, [CLI, 'local', '--root', FIXTURES, '--sizes', '440x956', '--lang', 'en', '--no-screens', '--no-resize', '--no-motion', '--theme', 'light', '--quiet', '0', '--screens', join(tmp, 'cli'), ...args], { encoding: 'utf8', timeout: 60000 });
+    const run = (...args) => spawnSync(process.execPath, [CLI, 'local', '--root', FIXTURES, '--sizes', '440x956', '--lang', 'en', '--no-screens', '--no-resize', '--no-motion', '--no-langswitch', '--theme', 'light', '--quiet', '0', '--screens', join(tmp, 'cli'), ...args], { encoding: 'utf8', timeout: 60000 });
     const ok = run('--pages', 'good.html');
     assert.equal(ok.status, 0, ok.stdout + ok.stderr);
     assert.match(ok.stdout, /PASS +good +en +light +440x956/);

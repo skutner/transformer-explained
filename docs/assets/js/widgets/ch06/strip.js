@@ -1,5 +1,5 @@
 // A heat strip for chapter 6: one vector drawn as a block of small squares, wrapped onto as few lines as fit.
-// It is the shared Heatmap with a tooltip that names the number ("number 5 of 171") instead of "row 2, column 5",
+// It is the shared Heatmap with a tooltip that names the number ("dimension 5", counting from 0) instead of "row 2, column 5",
 // because the lines are only a way to wrap a single list. Lines always hold the same count, so no cell is left empty.
 
 import { Heatmap } from '../../ui/heatmap.js';
@@ -12,6 +12,15 @@ export function fx(v, digits = 2) {
   return v < 0 && Number(s) !== 0 ? '−' + s : s;
 }
 
+/**
+ * The straight line "y = a·x + b" as prose and widget print it. One zero-aware rule for both: the sign of the shift is
+ * the sign of the shift as it is printed, so a shift of −2e-7 reads "+ 0.00", never "− 0.00".
+ */
+export function lineText(slope, shift, digits = 2) {
+  const printed = fx(shift, digits);
+  return `y = ${fx(slope, digits)}·x ${printed.startsWith('−') ? '−' : '+'} ${printed.replace('−', '')}`;
+}
+
 export class StripHeatmap extends Heatmap {
   constructor(container, opts) {
     super(container, opts);
@@ -22,7 +31,7 @@ export class StripHeatmap extends Heatmap {
     const k = r * this.opts.cols + c;
     return h('div', { class: 'tt' },
       h('div', { class: 'tt-value', text: fx(this.values[k], 3) }),
-      h('div', { class: 'tt-sub', text: this.tipLabel(k + 1) }));
+      h('div', { class: 'tt-sub', text: this.tipLabel(k) }));
   }
 }
 

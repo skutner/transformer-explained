@@ -1,6 +1,6 @@
 // Loss panel: training and validation loss against steps, and the numbers of the moment.
 
-import { h } from '../../ui/util.js';
+import { h, fmtInt } from '../../ui/util.js';
 import { LinePlot } from '../../ui/plot.js';
 import { t } from '../../ui/i18n.js';
 import strings from '../../i18n/gpt.js';
@@ -71,7 +71,7 @@ export class LossPanel {
 
   render({ step, total, speed }) {
     this.last.step = step;
-    this.stat.step.value.textContent = total ? `${step.toLocaleString('en-US')} / ${total.toLocaleString('en-US')}` : step.toLocaleString('en-US');
+    this.stat.step.value.textContent = total ? `${fmtInt(step)} / ${fmtInt(total)}` : fmtInt(step);
     this.stat.train.value.textContent = fmt(this.last.train);
     this.stat.val.value.textContent = fmt(this.last.val);
     this.stat.speed.value.textContent = speed ? (speed >= 100 ? speed.toFixed(0) : speed.toFixed(1)) : '–';

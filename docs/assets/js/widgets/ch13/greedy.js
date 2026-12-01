@@ -9,6 +9,7 @@ import { PROMPTS, view, logitsAfter, label } from './core.js';
 import { createBars, prob } from './bars.js';
 
 const tr = (k, v) => t(S, k, v);
+export const MAX_ADDED = 120;   // the text stops growing here (about four windows of the model); Start over clears it
 
 export function mountGreedy(host, ctx) {
   const { model, tok } = ctx;
@@ -27,6 +28,8 @@ export function mountGreedy(host, ctx) {
   }
 
   function add(n) {
+    n = Math.min(n, MAX_ADDED - state.added);
+    if (n <= 0) return;
     for (let i = 0; i < n; i++) state.ids.push(current().winner);
     state.added += n;
     refresh();
@@ -42,7 +45,13 @@ export function mountGreedy(host, ctx) {
     const top = v.rows[0], second = v.rows[1];
     els.status.textContent = tr('ch13-gr-status', {
       tok: label(tok.vocab[top.id]), p: prob(top.base), tok2: label(tok.vocab[second.id]), p2: prob(second.base),
-    }) + (state.ids.length >= T ? ` ${tr('ch13-gr-window', { n: T })}` : '');
+    }) + (state.ids.length >= T ? ` ${tr('ch13-gr-window', { n: T })}` : '')
+      + (state.added >= MAX_ADDED ? ` ${tr('ch13-gr-cap', { n: MAX_ADDED })}` : '');
+    const full = state.added >= MAX_ADDED;
+    for (const b of [els.add1, els.add10]) {
+      if (b.disabled !== full && full && document.activeElement === b) els.reset.focus();   // keep the keyboard focus
+      b.disabled = full;
+    }
     state.last = { winner, top: top.base };
   }
 

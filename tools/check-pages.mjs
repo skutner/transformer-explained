@@ -5,18 +5,18 @@
 //
 //   node tools/check-pages.mjs <base-url|local> [--sizes all|phone|tablet|desktop|WxH,...]
 //        [--lang en|ro|all] [--theme light|dark|all] [--only <id,...>] [--screens <dir>] [--no-screens]
-//        [--include-dev] [--root <dir>] [--pages a.html,b.html] [--no-resize] [--no-motion]
+//        [--include-dev] [--root <dir>] [--pages a.html,b.html] [--no-resize] [--no-motion] [--no-langswitch]
 //        [--quiet <ms>] [--playground-pages a.html,b.html] [--jobs N] [--report <file>]
 //
 // `local` starts tools/serve.mjs in-process on a free port and serves --root
 // (default docs/). With --pages the page list is given explicitly (used by
 // the tests); otherwise it comes from docs/assets/js/ui/chapters.js.
 
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CdpClient, launchChrome } from './lib/cdp.mjs';
-import { blurAndTop, elementCenter, hasCheck, layoutNow, openAllDetails, probe, regionState, restoreDetails, tabProbe } from './lib/page-probe.mjs';
+import { blurAndTop, elementCenter, hasCheck, layoutNow, compareValues, loadTables, openAllDetails, probe, proseProbe, regionState, restoreDetails, staleScan, staleStrings, tabProbe, valueProbe } from './lib/page-probe.mjs';
 import { DEFAULT_ROOT, startServer } from './serve.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -574,9 +574,20 @@ async function checkResize(client, ctx, page) {
     add('resize-start', l0.layout === 'desktop', `data-layout is ${JSON.stringify(l0.layout)} at 1440 wide`);
     await applySize(s, phone);
     const small = await waitUntil(async () => { const l = await s.call(layoutNow); return l.layout === 'phone' ? l : false; }, 2500, 100);
-    const ls = small || await s.call(layoutNow);
-    add('resize-to-phone', !!small, `data-layout is ${JSON.stringify(ls.layout)} after shrinking to 440 wide`);
-    add('resize-hscroll', ls.scrollWidth <= Math.min(ls.innerWidth, phone.w) + 1, `scrollWidth ${ls.scrollWidth} vs ${Math.min(ls.innerWidth, phone.w)}`);
+    add('resize-to-phone', !!small, `data-layout is ${JSON.stringify((small || await s.call(layoutNow)).layout)} after shrinking to 440 wide`);
+    // Widgets redraw for the new width in the next animation frame (ui/util.js onResize): judge the page once it has
+    // settled, allowing up to 1.5 s, not in the frame where the layout switched.
+    const fits = (l) => l.scrollWidth <= Math.min(l.innerWidth, phone.w) + 1;
+    // two fitting reads 300 ms apart, so a widget that redraws wider in a later frame is still caught
+    const settled = await waitUntil(async () => {
+      const l = await s.call(layoutNow);
+      if (!fits(l)) return false;
+      await sleep(300);
+      const l2 = await s.call(layoutNow);
+      return fits(l2) ? l2 : false;
+    }, 1800, 100);
+    const ls = settled || await s.call(layoutNow);
+    add('resize-hscroll', fits(ls), `scrollWidth ${ls.scrollWidth} vs ${Math.min(ls.innerWidth, phone.w)}${settled ? '' : ' (still after 1.5 s)'}`);
     await applySize(s, desktop);
     const back = await waitUntil(async () => { const l = await s.call(layoutNow); return l.layout === 'desktop' ? l : false; }, 2500, 100);
     const lb = back || await s.call(layoutNow);
@@ -606,6 +617,135 @@ async function checkReducedMotion(client, ctx, page) {
     add('reduced-motion-applied', on, 'prefers-reduced-motion: reduce is not in effect');
     await waitQuiet(c, ctx.shortQuiet);
     collectorAssertions(add, c, await s.evaluate("!!document.querySelector('link[rel~=icon]')"));
+  } catch (e) {
+    if (s.crashed) add('page-crashed', false, s.crashed.message);
+    else add('runner', false, errText(e));
+  } finally {
+    await s.close();
+  }
+  return finish(row, assertions, t0);
+}
+
+// Once per page: 1440x900 light, ?lang=en, then a live switch to Romanian and back by clicking the sidebar's
+// language control (no reload). After each switch: html[lang] and html[data-lang], no new errors, the prose
+// blocks of every data-i18n key that has a Romanian block, no visible leftover of the other language's JS
+// strings (tables in assets/js/i18n/), and no horizontal overflow.
+async function mouseClick(s, sel) {
+  const p = await s.call(elementCenter, sel);
+  if (!p) return false;
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y });
+  await s.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', buttons: 1, clickCount: 1 });
+  await s.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', buttons: 0, clickCount: 1 });
+  return true;
+}
+
+function errorsSince(c, mark, declaredIcon) {
+  const out = [
+    ...c.console.slice(mark.console).map((x) => `console: ${x}`),
+    ...c.exceptions.slice(mark.exceptions).map((x) => `exception: ${x}`),
+    ...c.failed.slice(mark.failed).filter((f) => declaredIcon || !/^HTTP 404 \S*\/favicon\.ico$/.test(f)).map((x) => `request: ${x}`),
+    ...c.netLog.slice(mark.netLog).filter((n) => !c.failed.some((f) => n.url && f.includes(n.url))).map((n) => `request: ${n.text} ${n.url}`),
+  ];
+  return [...new Set(out)];
+}
+
+const i18nFilesRequested = (c) => new Set([...c.reqs.values()].map((u) => (/\/assets\/js\/i18n\/([^/?#]+\.js)(?:[?#]|$)/.exec(u) || [])[1]).filter(Boolean));
+
+// `loaded` is the set of table files the page itself fetched: strings of tables it never loaded can neither
+// show up on the page nor excuse a string that does.
+async function switchLang(s, c, ctx, add, desktop, from, to, tables, loaded, st) {
+  const mark = { console: c.console.length, exceptions: c.exceptions.length, failed: c.failed.length, netLog: c.netLog.length };
+  if (!(await mouseClick(s, `.sb-lang [data-option="${to}"]`))) {
+    add(`lang-${to}-control`, false, `no language control .sb-lang [data-option="${to}"] on the page, so the language could not be switched`);
+    return false;
+  }
+  await sleep(300); // a minimal wait even with --quiet 0
+  const switched = await waitUntil(() => s.evaluate(`document.documentElement.dataset.lang === ${JSON.stringify(to)}`), 2500, 100);
+  const quiet = ctx.quietMs === 0 ? 0 : Math.min(ctx.quietMs, 1000);
+  await waitQuiet(c, quiet);
+  const m = await s.call(probe, { w: desktop.w });
+  const now = await s.evaluate('({ d: document.documentElement.dataset.lang, l: document.documentElement.getAttribute("lang"), icon: !!document.querySelector("link[rel~=icon]") })');
+  add(`lang-${to}-language`, switched && now.d === to && now.l === to,
+    `after clicking ${to.toUpperCase()}: html[data-lang] is ${JSON.stringify(now.d)} and html[lang] is ${JSON.stringify(now.l)}, expected "${to}"`);
+  const pr = await s.call(proseProbe, to);
+  add(`lang-${to}-prose`, pr.bad.length === 0, pr.bad.length ? `data-i18n blocks not in ${to} after the switch: ${list(pr.bad)}` : `${pr.keys} data-i18n keys with a Romanian block`);
+  const own = Object.fromEntries(Object.entries(tables).filter(([f]) => loaded.has(f)));
+  const strings = staleStrings(own, from, to);
+  const sc = strings.length ? await s.call(staleScan, strings) : { total: 0, hits: [] };
+  add(`lang-${to}-stale-strings`, sc.total === 0,
+    sc.total ? `${sc.total} visible ${from} string(s) after the switch to ${to}: ${list(sc.hits.map((h) => `${h.kind} ${JSON.stringify(h.text)} at ${h.path}`), 3)}` : `${strings.length} ${from} strings looked for in ${Object.keys(own).length} loaded tables`);
+  add(`lang-${to}-widgets`, m.widgets.bad.length === 0, `${m.widgets.bad.length} of ${m.widgets.total} widgets not mounted after the switch to ${to}: ${list(m.widgets.bad)}`);
+  const limit = Math.min(m.innerWidth, desktop.w);
+  add(`lang-${to}-hscroll`, m.scrollWidth <= limit + 1, `scrollWidth ${m.scrollWidth} vs viewport ${limit} in ${to}`);
+  st.values[to] = await settledValues(s);
+  // Errors that arrive after the reads above still belong to this switch.
+  await sleep(200);
+  await waitQuiet(c, quiet);
+  const errs = errorsSince(c, mark, now.icon);
+  add(`lang-${to}-errors`, errs.length === 0 && !s.crashed, `new errors since the switch to ${to}: ${list(errs)}${s.crashed ? ` ${s.crashed.message}` : ''}`);
+  return true;
+}
+
+// Computed prose values (span[data-value]) can hold language-dependent words or placeholders the string scan
+// cannot see: compare them with those of a fresh ?lang=ro load, skipping keys that differ between two fresh loads.
+// Computed values can be filled late, after a page's own work (a measurement, a worker run). Read them until two
+// reads 600 ms apart agree and none is still a placeholder ("", "…", "—"), for up to 30 s; then use the last read.
+const PENDING_VALUE = /^(|…|\.\.\.|—)$/; // "—" is fillValues' missing value; "–" is a real formatted value (formatNumber of NaN)
+async function settledValues(s, timeoutMs = 30000) {
+  const end = Date.now() + timeoutMs;
+  let prev = await s.call(valueProbe);
+  for (;;) {
+    await sleep(600);
+    const cur = await s.call(valueProbe);
+    const same = JSON.stringify(cur) === JSON.stringify(prev);
+    if ((same && !Object.values(cur).some((v) => PENDING_VALUE.test(v))) || Date.now() > end) return cur;
+    prev = cur;
+  }
+}
+
+async function valuesAssertion(client, ctx, page, desktop, add, st) {
+  const fresh = [];
+  const { s, c } = await openPage(client, desktop, { theme: 'light' });
+  try {
+    for (let i = 0; i < 2; i++) {
+      await navigate(s, pageUrl(ctx.base, page.file, 'ro'));
+      await waitQuiet(c, ctx.quietFor(desktop, 'light', true));
+      if (ctx.playgrounds.has(page.file)) await waitUntil(() => s.call(hasCheck), ctx.playgroundWaitMs, 250);
+      await s.call(openAllDetails);
+      await sleep(300);
+      fresh.push(await settledValues(s));
+    }
+  } finally { await s.close(); }
+  const skip = new Set([...new Set([...Object.keys(fresh[0]), ...Object.keys(fresh[1])])].filter((k) => fresh[0][k] !== fresh[1][k]));
+  const ro = compareValues(st.values.ro, fresh[0], skip);
+  const en = compareValues(st.values.en, st.values.en0, skip);
+  const bad = [...ro.bad.map((b) => `ro: ${b}`), ...en.bad.map((b) => `en: ${b}`)];
+  add('lang-values', bad.length === 0, bad.length ? `${bad.length} computed value(s) differ from a fresh load: ${list(bad, 3)}` : `${ro.compared} data-value keys compared with a fresh ?lang=ro load, ${en.compared} with the first en load, ${ro.skipped} skipped as unstable between two fresh loads`);
+}
+
+async function checkLangSwitch(client, ctx, page) {
+  const t0 = Date.now();
+  const assertions = [];
+  const add = makeAdd(assertions);
+  const desktop = SIZES.find((x) => sizeLabel(x) === '1440x900');
+  const row = { page: page.id, file: page.file, lang: 'en', theme: 'light', size: 'lang-switch 1440x900', group: 'langswitch', assertions };
+  const { s, c } = await openPage(client, desktop, { theme: 'light' });
+  try {
+    await navigate(s, pageUrl(ctx.base, page.file, 'en'));
+    await waitQuiet(c, ctx.quietFor(desktop, 'light', true));
+    if (ctx.playgrounds.has(page.file)) await waitUntil(() => s.call(hasCheck), ctx.playgroundWaitMs, 250);
+    // Widgets inside closed <details> must be seen too: they stay open for the whole row.
+    if (await s.call(openAllDetails)) await sleep(300);
+    const before = i18nFilesRequested(c);
+    const { tables, errors } = ctx.i18nFiles.length ? await s.call(loadTables, ctx.i18nFiles) : { tables: {}, errors: [] };
+    const mine = new Set([...i18nFilesRequested(c)].filter((f) => !before.has(f)));
+    const loaded = () => new Set([...i18nFilesRequested(c)].filter((f) => !mine.has(f)));
+    add('lang-tables', errors.length === 0, errors.length ? `i18n tables that did not import: ${list(errors)}` : `${ctx.i18nFiles.length} tables imported, ${before.size} of them loaded by the page`);
+    const st = { values: { en0: await settledValues(s) } };
+    if (await switchLang(s, c, ctx, add, desktop, 'en', 'ro', tables, loaded(), st)
+      && await switchLang(s, c, ctx, add, desktop, 'ro', 'en', tables, loaded(), st)) {
+      await valuesAssertion(client, ctx, page, desktop, add, st);
+    }
   } catch (e) {
     if (s.crashed) add('page-crashed', false, s.crashed.message);
     else add('runner', false, errText(e));
@@ -675,7 +815,8 @@ export async function runChecks(opts) {
     const detailLabels = sizes.map(sizeLabel).filter((l) => DETAIL_SIZES.includes(l));
     if (!detailLabels.length) detailLabels.push(sizeLabel(sizes[0]));
     const ctx = {
-      base, langs, screensDir, playgrounds, shortQuiet,
+      base, langs, screensDir, playgrounds, shortQuiet, quietMs,
+      i18nFiles: (() => { try { return readdirSync(join(root, 'assets', 'js', 'i18n')).filter((f) => f.endsWith('.js')).sort(); } catch { return []; } })(),
       playgroundWaitMs: opts.playgroundWaitMs ?? 20000,
       crashAfterLoad: !!opts._crashAfterLoad,
       pageCheckRow: (id, size, lang, theme) => sizeLabel(size) === sizeLabel(claimSize) && lang === langs[0] && theme === themes[0],
@@ -684,7 +825,7 @@ export async function runChecks(opts) {
     };
 
     const rows = [];
-    const total = pages.length * cells.length * langs.length + (opts.noResize ? 0 : pages.length) + (opts.noMotion ? 0 : pages.length);
+    const total = pages.length * cells.length * langs.length + (opts.noResize ? 0 : pages.length) + (opts.noMotion ? 0 : pages.length) + (opts.noLangswitch ? 0 : pages.length);
     const progress = process.stderr.isTTY && opts.quiet !== true && !opts.noProgress;
     const record = (row) => {
       rows.push(row);
@@ -697,11 +838,12 @@ export async function runChecks(opts) {
     }
     if (!opts.noResize) for (const page of pages) tasks.push(async () => record(await checkResize(client, ctx, page)));
     if (!opts.noMotion) for (const page of pages) tasks.push(async () => record(await checkReducedMotion(client, ctx, page)));
+    if (!opts.noLangswitch) for (const page of pages) tasks.push(async () => record(await checkLangSwitch(client, ctx, page)));
     const started = Date.now();
     await runPool(tasks, Math.max(1, Number(opts.jobs) || 4));
     if (progress) process.stderr.write('\r' + ' '.repeat(60) + '\r');
 
-    const orderSize = (r) => (r.group === 'resize' ? 99 : r.group === 'motion' ? 100 : sizes.findIndex((x) => sizeLabel(x) === r.size));
+    const orderSize = (r) => (r.group === 'resize' ? 99 : r.group === 'motion' ? 100 : r.group === 'langswitch' ? 101 : sizes.findIndex((x) => sizeLabel(x) === r.size));
     rows.sort((a, b) =>
       pages.findIndex((p) => p.id === a.page) - pages.findIndex((p) => p.id === b.page) ||
       langs.indexOf(a.lang) - langs.indexOf(b.lang) || themes.indexOf(a.theme) - themes.indexOf(b.theme) || orderSize(a) - orderSize(b));
@@ -751,6 +893,7 @@ const USAGE = `Usage: node tools/check-pages.mjs <base-url|local> [options]
   --pages a.html,b.html                        explicit page list instead of chapters.js
   --no-resize                                  skip the resize check
   --no-motion                                  skip the reduced-motion row
+  --no-langswitch                              skip the live language-switch row
   --quiet <ms>                                 quiet period after load before reading errors and measuring (default 2000; 0 = none)
   --playground-pages a.html,b.html             with --pages: files that must define window.__check
   --jobs N                                     parallel browser pages (default 4)
@@ -769,6 +912,7 @@ function parseCli(argv) {
       case '--theme': o.theme = val(); break;
       case '--dark-sizes': o.darkSizes = val(); break;
       case '--no-motion': o.noMotion = true; break;
+      case '--no-langswitch': o.noLangswitch = true; break;
       case '--quiet': {
         const v = val();
         if (!/^\d+$/.test(v)) throw new Error(`--quiet needs a non-negative integer (milliseconds), got "${v}"`);

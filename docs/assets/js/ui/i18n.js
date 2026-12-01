@@ -2,6 +2,8 @@
 //   Prose: every block has data-i18n="<key>" lang="en"; the Romanian block is a sibling with the same key and lang="ro".
 //   JS strings: tables in assets/js/i18n/*.js, each `export default { key: { en, ro } }`.
 
+import { joinList as wordsJoinList, bigNumber as wordsBigNumber } from './words.js';
+
 export const LANGS = ['en', 'ro'];
 const STORAGE_KEY = 'te:lang';
 const listeners = new Set();
@@ -46,6 +48,10 @@ export function t(table, key, vars) {
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
   return s;
 }
+
+/** joinList(items, word?) and bigNumber(n, unit) from words.js, in the current language. */
+export function joinList(items, word = 'and', lang = current) { return wordsJoinList(items, word, lang); }
+export function bigNumber(n, unit, lang = current) { return wordsBigNumber(n, unit, lang); }
 
 /** Subscribes to language changes. Returns an unsubscribe function. */
 export function onLangChange(fn) {

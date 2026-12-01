@@ -4,11 +4,12 @@
 
 import { probabilities } from '../../engine/index.js';
 import { generateCorpus } from '../../model/corpus.js';
-import { PROMPTS, MEASURE, view, label, keptCount, generateText, linePrefixProbabilities, summarise } from './core.js';
+import { joinList } from '../../ui/words.js';
+import { fmtInt } from '../../ui/util.js';
+import { PROMPTS, MEASURE, view, label, keptCount, generateText, linePrefixSteps, summarise } from './core.js';
 import { prob, bits } from './bars.js';
 
 const p3 = (x) => x.toFixed(3);
-const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 const commas = (items) => items.join(', ');
 const percent = (x) => `${(x * 100).toFixed(0)}%`;
 export const PENDING = '…';
@@ -23,7 +24,29 @@ export function buildContext(model, tok, { distribution, rankOrder }) {
   return { model, tok, V: model.config.vocabSize, dists, orders };
 }
 
-export function staticValues(ctx) {
+/**
+ * The values that contain a word ("a, b and c"): built again on every language change (the word is in the value).
+ * `lang` is 'en' or 'ro' (words.js); DOM-free callers pass it explicitly.
+ */
+export function languageValues(ctx, lang = 'en') {
+  const { tok, dists, orders } = ctx;
+  const piece = (id) => label(tok.vocab[id]);
+  const at = (id, s) => view(dists[id].logits, s, orders[id]);
+  const cat = at('cat', { temperature: 1 }), girl = at('girl', { temperature: 1 }), dog = at('dog', { temperature: 1 });
+  const list = (items) => joinList(items, 'and', lang);
+  const v = {};
+  const terms = cat.rows.slice(0, 3).map((r) => -r.base * Math.log2(r.base));
+  v['ch13-md-terms'] = list(terms.map(p3));
+  const dogKept = probabilities(dists.dog.logits, { temperature: 1, topP: 0.9 });
+  v['ch13-p9-dog-list'] = list(dog.order.filter((id) => dogKept[id] > 0).map(piece));
+  const k3 = probabilities(dists.girl.logits, { temperature: 1, topK: 3 });
+  const k3ids = girl.order.slice(0, 3);
+  v['ch13-md2-k3-list'] = list(k3ids.map(piece));
+  v['ch13-md2-k3-new'] = list(k3ids.map((id) => p3(k3[id])));
+  return v;
+}
+
+export function staticValues(ctx, lang = 'en') {
   const { model, tok, V, dists, orders } = ctx;
   const piece = (id) => label(tok.vocab[id]);
   const at = (id, s) => view(dists[id].logits, s, orders[id]);
@@ -65,7 +88,6 @@ export function staticValues(ctx) {
   v['ch13-md-r1'] = (T[1].base[a] / T[1].base[b]).toFixed(2);
   v['ch13-md-r2'] = (T[2].base[a] / T[2].base[b]).toFixed(2);
   const terms = cat.rows.slice(0, 3).map((r) => -r.base * Math.log2(r.base));
-  v['ch13-md-terms'] = list(terms.map(p3));
   v['ch13-md-rest-n'] = String(V - 3);
   v['ch13-md-rest'] = p3(cat.entropyBase - terms.reduce((s, x) => s + x, 0));
 
@@ -86,9 +108,7 @@ export function staticValues(ctx) {
   const count = (id, topP) => String(keptCount(dists[id].logits, { temperature: 1, topP }));
   v['ch13-p5-cat'] = count('cat', 0.5); v['ch13-p5-girl'] = count('girl', 0.5);
   v['ch13-p9-cat'] = count('cat', 0.9); v['ch13-p9-girl'] = count('girl', 0.9); v['ch13-p9-dog'] = count('dog', 0.9);
-  const dogKept = probabilities(dists.dog.logits, { temperature: 1, topP: 0.9 });
   v['ch13-p9-cat-more'] = String(Number(v['ch13-p9-cat']) - 1);
-  v['ch13-p9-dog-list'] = list(dog.order.filter((id) => dogKept[id] > 0).map(piece));
 
   // Top-k and top-p, math details ("The girl", T = 1)
   const n = Number(v['ch13-p9-girl']);
@@ -99,14 +119,14 @@ export function staticValues(ctx) {
   v['ch13-md2-cum'] = commas(cum.map(p3));
   const k3 = probabilities(dists.girl.logits, { temperature: 1, topK: 3 });
   const k3ids = girl.order.slice(0, 3);
-  v['ch13-md2-k3-list'] = list(k3ids.map(piece));
   v['ch13-md2-k3-mass'] = p3(cum[2]);
-  v['ch13-md2-k3-new'] = list(k3ids.map((id) => p3(k3[id])));
   v['ch13-md2-k3-sum'] = p3(k3ids.reduce((s, id) => s + k3[id], 0));
   v['ch13-md2-nm1'] = String(n - 1);
   v['ch13-md2-cum-prev'] = p3(cum[n - 2]); v['ch13-md2-cum-n'] = p3(cum[n - 1]);
   const p9 = probabilities(dists.girl.logits, { temperature: 1, topP: 0.9 });
   v['ch13-md2-p9-new'] = commas(girl.order.slice(0, n).map((id) => p3(p9[id])));
+
+  Object.assign(v, languageValues(ctx, lang));
 
   // The measurement table (static facts about its setup) and placeholders for what is measured later
   v['ch13-rp-prompts'] = String(MEASURE.prompts.length);
@@ -144,22 +164,29 @@ export function measureValues(results) {
   return v;
 }
 
-/** Probability of each complete line of the greedy text from the first prompt (the loop's sentence). */
-export function lineValues(model, tok, corpusSettings) {
+/**
+ * Probability of each complete line of the greedy text from the first prompt (the loop's sentence). Async: it gives the
+ * page back to the browser (`tick`) after the greedy text, after each line and before the corpus count, so no step
+ * blocks for long.
+ */
+export async function lineValues(model, tok, corpusSettings, tick = async () => {}) {
   const g = generateText(model, tok, PROMPTS[0].text, { greedy: true }, 1);
   const newline = tok.encode('\n')[0];
-  const lines = linePrefixProbabilities(model, g.ids, newline);
+  await tick();
+  const lines = [];
+  for (const step of linePrefixSteps(model, g.ids, newline)) { lines.push(step()); await tick(); }
   const f4 = (x) => x.toFixed(4);
   const v = {
     'ch13-ln-p1': f4(lines[0].p), 'ch13-ln-p2': f4(lines[1].p), 'ch13-ln-p3': f4(lines[2].p),
-    'ch13-ln-once-in': String(Math.round(1 / lines[0].p)),
+    'ch13-ln-once-in': fmtInt(1 / lines[0].p),
   };
   // how often the loop's sentence occurs in the text the model was trained on (the settings come from the model file)
   const sentence = tok.decode(g.ids.slice(lines[0].start, lines[0].end)).replace(/\n$/, '');
+  await tick();
   const corpus = generateCorpus(corpusSettings).split('\n').filter(Boolean);
   const n = corpus.filter((l) => l === sentence).length;
-  v['ch13-corpus-n'] = n.toLocaleString('en-US');
-  v['ch13-corpus-total'] = corpus.length.toLocaleString('en-US');
+  v['ch13-corpus-n'] = fmtInt(n);
+  v['ch13-corpus-total'] = fmtInt(corpus.length);
   v['ch13-corpus-share'] = `${(100 * n / corpus.length).toFixed(1)}%`;
   return { values: v, lines, ids: g.ids, text: g.prompt + g.text, corpus: { sentence, n, total: corpus.length } };
 }

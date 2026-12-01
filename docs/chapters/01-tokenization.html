@@ -45,7 +45,7 @@
       </div>
       <div class="widget" data-widget="ch01-bytes"></div>
       <div data-i18n="ch01-bytes2" lang="en">
-        <p>Here is the trick that makes a tokenizer safe. If the starting symbols are the 256 possible byte values, then any text in any language can be written with them, and nothing is ever unknown. This is called <strong>byte-level</strong> BPE, and GPT-2 used it (Radford et al. 2019). The GPT-2 report points out that starting from Unicode characters instead would need a base vocabulary of over 130,000 symbols, while bytes need only 256. The demo tokenizer on this page also starts from the 256 bytes.</p>
+        <p>Here is the trick that makes a tokenizer safe. If the starting symbols are the 256 possible byte values, then any text in any language can be written with them, and nothing is ever unknown. This is called <strong>byte-level</strong> BPE, and GPT-2 used it (Radford et al. 2019). The GPT-2 report points out that starting from Unicode characters instead would need a base vocabulary of over 130&#8239;000 symbols, while bytes need only 256. The demo tokenizer on this page also starts from the 256 bytes.</p>
       </div>
 
       <h2 data-i18n="ch01-h-bpe" lang="en">Byte Pair Encoding step by step</h2>
@@ -120,7 +120,7 @@
       <h2 data-i18n="ch01-h-size" lang="en">How big should the vocabulary be?</h2>
       <div data-i18n="ch01-size" lang="en">
         <p>Choosing how many merges to learn is choosing the vocabulary size. A bigger vocabulary gives shorter lists of tokens. That means less work for attention, and more text fits in the model’s <strong>context</strong>, the most tokens it can read at once. But every token needs its own row in the embedding table (<a data-chapter="ch02">Chapter 2</a>) and its own score in the output layer (<a data-chapter="ch08">Chapter 8</a>). A rare token is also seen so seldom in training that the model learns it badly. A smaller vocabulary has the opposite trade: every token is well trained, but the lists are longer.</p>
-        <p>Real models land in a wide range, from tens of thousands to a few hundred thousand tokens. GPT-2 has 50,257 tokens (Radford et al. 2019), and Llama 2 has about 32,000, which its report writes as “32k” (Touvron et al. 2023, Llama 2). For the demo model the table has <span data-value="ch01-v"></span> rows of <span data-value="ch01-dmodel"></span> numbers, which is <span data-value="ch01-embed-params"></span> numbers in all.</p>
+        <p>Real models land in a wide range, from tens of thousands to a few hundred thousand tokens. GPT-2 has 50&#8239;257 tokens (Radford et al. 2019), and Llama 2 has about 32&#8239;000, which its report writes as “32k” (Touvron et al. 2023, Llama 2). For the demo model the table has <span data-value="ch01-v"></span> rows of <span data-value="ch01-dmodel"></span> numbers, which is <span data-value="ch01-embed-params"></span> numbers in all.</p>
       </div>
 
       <h2 data-i18n="ch01-h-notwords" lang="en">Tokens are not words</h2>
@@ -149,7 +149,7 @@
       <div data-i18n="ch01-sources" lang="en">
         <ol class="sources">
           <li><a href="https://arxiv.org/abs/1508.07909">Sennrich, Haddow &amp; Birch (2016). Neural Machine Translation of Rare Words with Subword Units. ACL. arXiv:1508.07909.</a> Adapts byte pair encoding to split words into subword units.</li>
-          <li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford, Wu, Child et al. (2019). Language Models are Unsupervised Multitask Learners. OpenAI report (GPT-2).</a> Byte-level BPE, a base vocabulary of 256 and 50,257 tokens.</li>
+          <li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford, Wu, Child et al. (2019). Language Models are Unsupervised Multitask Learners. OpenAI report (GPT-2).</a> Byte-level BPE, a base vocabulary of 256 and 50&#8239;257 tokens.</li>
           <li><a href="https://arxiv.org/abs/1808.06226">Kudo &amp; Richardson (2018). SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing. EMNLP (System Demonstrations). arXiv:1808.06226.</a> A tokenizer that works on raw text.</li>
           <li><a href="https://arxiv.org/abs/2307.09288">Touvron, Martin, Stone et al. (2023, Llama 2). Llama 2: Open Foundation and Fine-Tuned Chat Models. arXiv:2307.09288.</a> The tokenizer section gives the vocabulary size of 32k and the digit splitting.</li>
           <li>Gage (1994). A New Algorithm for Data Compression. The C Users Journal 12(2), 23–38. The data-compression method that BPE comes from.</li>

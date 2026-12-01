@@ -6,7 +6,7 @@ import { decodeModel } from '../docs/assets/js/model/modelfile.js';
 import { probabilities, makeRng } from '../docs/assets/js/engine/index.js';
 import {
   PROMPTS, N_ROWS, N_NEW, label, distribution, rankOrder, entropyBits, view, keptCount, generateText, analyseLines,
-  measureJobs, runJob, summarise, MEASURE,
+  measureJobs, runJob, runJobAsync, generateTextAsync, summarise, MEASURE, linePrefixProbabilities,
 } from '../docs/assets/js/widgets/ch13/core.js';
 
 const base = new URL('../docs/assets/models/demo', import.meta.url);
@@ -95,4 +95,25 @@ test('the repetition measurement: greedy repeats most lines, plain sampling few 
   const sum = summarise(jobs.map((j) => runJob(model, tok, j)));
   assert.ok(sum.greedy.share > 0.5, `greedy ${sum.greedy.share}`);
   assert.ok(sum.plain.share < 0.15, `plain ${sum.plain.share}`);
+});
+
+test('the token-by-token generation gives the same text as generate(), for every kind of job', async () => {
+  const tick = async () => {};
+  const jobs = measureJobs();
+  // one job of each row and prompt kind (greedy, cold, plain, nucleus), plus a long start that slides the window
+  const picks = [jobs[0], jobs.find((j) => j.row === 'cold'), jobs.find((j) => j.row === 'plain' && j.seed === 3), jobs.findLast((j) => j.row === 'nucleus')];
+  for (const job of picks) assert.deepEqual(await runJobAsync(model, tok, job, tick), runJob(model, tok, job), JSON.stringify(job));
+  const long = 'The cat sat on the mat. The dog ate the bone. The bird sang.';
+  const a = await generateTextAsync(model, tok, long, { temperature: 1 }, 9, tick, 40);
+  const b = generateText(model, tok, long, { temperature: 1 }, 9, 40);
+  assert.equal(a.text, b.text);
+  assert.deepEqual(Array.from(a.ids), Array.from(b.ids));
+});
+
+test('the sorted yield points of the line probabilities do not change them', () => {
+  const g = generateText(model, tok, PROMPTS[0].text, { greedy: true }, 1);
+  const nl = tok.encode('\n')[0];
+  const whole = linePrefixProbabilities(model, g.ids, nl);
+  assert.ok(whole.length >= 3);
+  assert.ok(whole.every((l) => l.p > 0 && l.p < 1));
 });

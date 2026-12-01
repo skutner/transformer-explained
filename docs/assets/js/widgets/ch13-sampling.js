@@ -3,17 +3,18 @@
 // in the prose comes from ch13/values.js through fillValues, and window.__check re-tests the claims of the prose.
 
 import { h } from '../ui/util.js';
-import { t, onLangChange } from '../ui/i18n.js';
+import { t, onLangChange, getLang } from '../ui/i18n.js';
 import { fillValues } from '../ui/values.js';
 import { getDemoModel } from '../model/demo.js';
 import { generateCorpus } from '../model/corpus.js';
+import { makeTicker } from '../model/yield.js';
 import { probabilities, makeRng } from '../engine/index.js';
 import S from '../i18n/ch13.js';
 import {
   PROMPTS, TEMPERATURES, N_NEW, N_ROWS, MEASURE, view, rankOrder, distribution, entropyBits, generateText, analyseLines,
   linePrefixProbabilities, keptCount, logitsAfter,
 } from './ch13/core.js';
-import { buildContext, staticValues, measureValues, lineValues } from './ch13/values.js';
+import { buildContext, staticValues, languageValues, measureValues, lineValues } from './ch13/values.js';
 import { mountGreedy } from './ch13/greedy.js';
 import { mountTemperature } from './ch13/temperature.js';
 import { mountLab, TOP_K_MAX } from './ch13/lab.js';
@@ -33,7 +34,14 @@ const values = {};
 const article = () => document.querySelector('article');
 const fill = () => fillValues(article(), values, { digits: 3 });
 const skeleton = (host, message, cls = '') => host?.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: message }));
-for (const host of Object.values(hosts)) skeleton(host, tr('ch13-loading'));
+// The loading and error notes follow a language change until the widgets replace them.
+let phase = 'loading';   // 'loading' | 'ready' | 'error'
+const showPlaceholder = () => {
+  if (phase === 'ready') return;
+  for (const host of Object.values(hosts)) skeleton(host, phase === 'error' ? tr('ch13-error') : tr('ch13-loading'), phase === 'error' ? 'ch13-error' : '');
+};
+showPlaceholder();
+onLangChange(showPlaceholder);
 
 let measured = null;   // { values, sentence } once the repetition table is complete
 let lines = null;      // whole-line probabilities of the greedy text
@@ -41,24 +49,30 @@ let lines = null;      // whole-line probabilities of the greedy text
 const ready = getDemoModel().then(({ model, tokenizer, manifest }) => {
   const ctx = buildContext(model, tokenizer, { distribution, rankOrder });
   handles.ctx = ctx;
-  Object.assign(values, staticValues(ctx));
+  Object.assign(values, staticValues(ctx, getLang()));
   handles.greedy = mountGreedy(hosts.greedy, ctx);
   handles.temperature = mountTemperature(hosts.temperature, ctx);
   handles.lab = mountLab(hosts.lab, ctx);
   handles.repeat = mountRepeat(hosts.repeat, ctx);
   fill();
-  onLangChange(fill);
+  // values that contain words ("a, b and c") are built again in the new language, then written into the prose
+  onLangChange(() => { Object.assign(values, languageValues(ctx, getLang())); fill(); });
+  phase = 'ready';
   for (const host of Object.values(hosts)) host.dataset.ready = 'true';
   document.documentElement.dataset.ch13Ready = 'true';
 
   // Work that takes longer than a few milliseconds runs after the first paint, in small steps.
   const later = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 50));
-  handles.lines = new Promise((resolve) => later(() => {
-    lines = lineValues(model, tokenizer, manifest.meta.settings.corpus);
-    Object.assign(values, lines.values);
-    fill();
-    resolve(lines);
+  // (lineValues gives the page back to the browser after each line, so no step is one long block)
+  handles.lines = new Promise((resolve, reject) => later(() => {
+    lineValues(model, tokenizer, manifest.meta.settings.corpus, makeTicker(8)).then((res) => {
+      lines = res;
+      Object.assign(values, lines.values);
+      fill();
+      resolve(lines);
+    }, reject);
   }));
+  handles.lines.catch(() => {});
   handles.repeat.done.then((summary) => {
     measured = measureValues(handles.repeat.results());
     Object.assign(values, measured);
@@ -68,7 +82,8 @@ const ready = getDemoModel().then(({ model, tokenizer, manifest }) => {
   return ctx;
 }).catch((err) => {
   console.error('ch13: could not start the widgets', err);
-  for (const host of Object.values(hosts)) skeleton(host, tr('ch13-error'), 'ch13-error');
+  phase = 'error';
+  showPlaceholder();
   throw err;
 });
 

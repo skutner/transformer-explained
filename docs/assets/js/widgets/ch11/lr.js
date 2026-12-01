@@ -72,7 +72,7 @@ export function mountLr(host) {
     for (const { c, view, info } of panels) {
       const n = state.n;
       view.setStart(SURFACES.valley.start);
-      view.setPaths([{ id: 'sgd', points: c.path.slice(0, n + 1) }]);
+      view.setPaths([{ id: 'sgd', points: c.path.slice(0, n + 1), look: { ...LINES[c.id], shape: 'circle' } }]); // the colour of the swatch and of the loss line
       const loss = c.loss[n];
       info.textContent = tr('ch11-lr-loss-after', { n, loss: f3(loss) });
     }

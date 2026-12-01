@@ -362,3 +362,163 @@ export function restoreDetails() {
 export function hasCheck() {
   return !!(window.__check && typeof window.__check.run === 'function');
 }
+
+// ---------------------------------------------------------------------------
+// Live language switch (the "lang-switch" row of tools/check-pages.mjs)
+
+/**
+ * Node side (not serialised): the English strings that should have changed after a switch from `from` to `to`.
+ * `tables` is { file: { key: { en, ro } } }. A string qualifies when its text differs between the two languages
+ * (a missing translation falls back to English, so it never differs) and neither side has a {placeholder}
+ * (those are filled at run time and never appear verbatim). A string that is also the legitimate text of some
+ * other entry in the target language (same words, other key; or an untranslated entry shown in English) is
+ * dropped, because seeing it after the switch is not proof of a stale widget.
+ */
+export function staleStrings(tables, from, to) {
+  const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
+  const eff = (entry, lang) => (typeof entry?.[lang] === 'string' ? entry[lang] : typeof entry?.en === 'string' ? entry.en : null);
+  const entries = [];
+  for (const table of Object.values(tables || {})) {
+    if (!table || typeof table !== 'object') continue;
+    for (const entry of Object.values(table)) if (entry && typeof entry === 'object') entries.push(entry);
+  }
+  const legit = new Set();
+  for (const e of entries) { const v = eff(e, to); if (v !== null) legit.add(norm(v)); }
+  const stale = new Set();
+  for (const e of entries) {
+    const a = eff(e, from);
+    const b = eff(e, to);
+    if (a === null || b === null || /\{\w+\}/.test(a) || /\{\w+\}/.test(b)) continue;
+    const na = norm(a);
+    if (!na || na === norm(b) || legit.has(na)) continue;
+    stale.add(na);
+  }
+  return [...stale].sort();
+}
+
+/** In the page: import every i18n table (URLs relative to the folder of the shell's own i18n tables). */
+export async function loadTables(files) {
+  const page = [...document.querySelectorAll('script[src]')].map((s) => s.src).find((u) => /\/assets\/js\/ui\/page\.js(\?|$)/.test(u));
+  const base = new URL(page ? '../i18n/' : 'assets/js/i18n/', page || document.baseURI);
+  const tables = {};
+  const errors = [];
+  for (const f of files) {
+    try {
+      const mod = await import(new URL(f, base).href);
+      tables[f] = JSON.parse(JSON.stringify(mod.default || {}));
+    } catch (e) { errors.push(`${f}: ${e && e.message ? e.message : e}`); }
+  }
+  return { tables, errors };
+}
+
+/** In the page: for each data-i18n key that has a lang="ro" element, is the element of language `lang` the visible one? */
+export function proseProbe(lang) {
+  const groups = new Map();
+  for (const el of document.querySelectorAll('[data-i18n]')) {
+    const k = el.dataset.i18n;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(el);
+  }
+  const shown = (el) => !el.hidden && getComputedStyle(el).display !== 'none';
+  const langOf = (el) => (el.getAttribute('lang') || 'en').toLowerCase();
+  const bad = [];
+  let keys = 0;
+  for (const [k, els] of groups) {
+    if (!els.some((el) => langOf(el) === 'ro')) continue;
+    keys++;
+    const want = els.find((el) => langOf(el) === lang);
+    const shownNow = els.filter(shown).map(langOf);
+    if (!want || !shown(want)) bad.push(`${k}: the ${lang} block is not shown`);
+    else if (els.some((el) => el !== want && shown(el))) bad.push(`${k}: other-language block still shown (${shownNow.join(',')})`);
+  }
+  return { keys, bad };
+}
+
+/**
+ * In the page: visible text nodes and aria-label / title / placeholder attributes that equal one of `strings`
+ * (trimmed, whitespace collapsed, exact). Returns the first 50 as { kind, text, path }.
+ */
+export function staleScan(strings) {
+  const set = new Set(strings);
+  const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
+  const roots = [];
+  (function gather(node) {
+    roots.push(node);
+    for (const el of node.querySelectorAll('*')) if (el.shadowRoot) gather(el.shadowRoot);
+  })(document);
+  const shown = (el) => {
+    const host = el.closest('option, optgroup') ? el.closest('select') || el : el;
+    if (!host.isConnected) return false;
+    if (typeof host.checkVisibility === 'function' && !host.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+    const r = host.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const path = (el) => {
+    const parts = [];
+    for (let e = el; e && e.nodeType === 1 && parts.length < 5; e = e.parentElement || (e.getRootNode().host || null)) {
+      let s = e.localName;
+      if (e.id) s += `#${e.id}`;
+      else if (typeof e.className === 'string' && e.className.trim()) s += `.${e.className.trim().split(/\s+/)[0]}`;
+      parts.unshift(s);
+    }
+    return parts.join(' > ');
+  };
+  // The text of visible prose blocks is legitimate whatever its language (a missing Romanian block shows the
+  // English one), and so is text that mirrors it, such as an outline entry copying a heading.
+  const prose = new Set();
+  for (const r of roots) {
+    for (const el of r.querySelectorAll('[data-i18n]')) if (shown(el)) prose.add(norm(el.textContent));
+  }
+  const hits = [];
+  let total = 0;
+  // Only text nodes may mirror visible prose (an outline entry copying an untranslated heading); a stale aria-label,
+  // title or placeholder is never excused by prose that happens to read the same.
+  const hit = (kind, text, el) => { if (kind === 'text' && prose.has(text)) return; total++; if (hits.length < 50) hits.push({ kind, text, path: path(el) }); };
+  for (const r of roots) {
+    const walker = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const v = norm(n.nodeValue);
+      if (!v || !set.has(v)) continue;
+      const el = n.parentElement || (n.parentNode && n.parentNode.host);
+      // Prose blocks ([data-i18n]) are judged by proseProbe; their English text is a legitimate fallback.
+      if (!el || el.closest('script, style, noscript, template, head, title, [data-i18n]') || !shown(el)) continue;
+      hit('text', v, el);
+    }
+    for (const el of r.querySelectorAll('[aria-label], [title], [placeholder]')) {
+      for (const a of ['aria-label', 'title', 'placeholder']) {
+        const v = el.hasAttribute(a) ? norm(el.getAttribute(a)) : '';
+        if (v && set.has(v) && shown(el)) hit(a, v, el);
+      }
+    }
+  }
+  return { total, hits };
+}
+
+/** In the page: the text of every span[data-value] (computed prose values), keyed "key#n" by position among equal keys. */
+export function valueProbe() {
+  const seen = {};
+  const out = {};
+  for (const el of document.querySelectorAll('span[data-value]')) {
+    if (el.closest('[hidden]')) continue;
+    const k = el.dataset.value;
+    seen[k] = (seen[k] || 0) + 1;
+    out[`${k}#${seen[k]}`] = el.textContent.replace(/\s+/g, ' ').trim();
+  }
+  return out;
+}
+
+/**
+ * Node side: compare computed values after a live switch with a fresh load. `skip` holds keys that were not
+ * stable between two fresh loads. Returns { compared, skipped, bad: ['key: "live" vs "fresh"'] }.
+ */
+export function compareValues(live, fresh, skip = new Set()) {
+  const bad = [];
+  let compared = 0;
+  let skipped = 0;
+  for (const k of new Set([...Object.keys(live), ...Object.keys(fresh)])) {
+    if (skip.has(k)) { skipped++; continue; }
+    compared++;
+    if (live[k] !== fresh[k]) bad.push(`${k}: ${JSON.stringify(live[k] ?? null)} after the switch vs ${JSON.stringify(fresh[k] ?? null)} on a fresh load`);
+  }
+  return { compared, skipped, bad };
+}

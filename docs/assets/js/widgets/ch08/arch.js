@@ -95,10 +95,13 @@ export function mountArchitecture(host, ctx, { onStep } = {}) {
     );
     applyLangToLinks(ui.body);
     ui.shape.textContent = step.shape ? tr('ch08-ar-shape', { shape: step.shape }) : '';
+    // a button that is disabled or hidden loses the keyboard: hand it to the one that takes its place
+    const had = [ui.back, ui.next, ui.restart].find((b) => b === document.activeElement);
     ui.back.disabled = index === 0;
     ui.next.disabled = index === steps.length - 1;
     ui.restart.hidden = index !== steps.length - 1;
     ui.next.hidden = index === steps.length - 1;
+    if (had && (had.disabled || had.hidden)) (index === steps.length - 1 ? ui.restart : index === 0 ? ui.next : had === ui.back ? ui.next : ui.back).focus({ preventScroll: true });
     ui.root.dataset.step = String(index);
     ui.root.dataset.kind = step.kind;
   }
@@ -183,7 +186,7 @@ export function mountArchitecture(host, ctx, { onStep } = {}) {
   }
 
   build();
-  onLangChange(() => { const i = index; build(); show_(i); });
+  onLangChange(() => { const i = index, wasPlaying = !!timer; build(); show_(i); if (wasPlaying) startPlay(); }); // the walk goes on where it was
 
   return {
     get gv() { return gv; },

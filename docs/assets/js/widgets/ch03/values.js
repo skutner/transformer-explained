@@ -2,9 +2,18 @@
 // All values are strings (already rounded), so that fillValues never has to guess the number of digits.
 
 import { attendRow, dotTerms, fx, pieceLabel } from './data.js';
+import { fmtInt } from '../../ui/util.js';
+import { t } from '../../ui/i18n.js';
+import S from '../../i18n/ch03.js';
 
 const vec = (a, digits = 2) => `[${a.map((v) => fx(v, digits)).join(', ')}]`;
 const terms = (a, b, digits = 2) => a.map((v, k) => `(${fx(v, digits)} × ${fx(b[k], digits)})`).join(' + ');
+
+/** The values that contain a word ("yes"): built again when the language changes. */
+export function wordValues(ex) {
+  const row = attendRow(ex, 2, 1);
+  return { 'ch03-w-sat-cat-top': t(S, row.weights.indexOf(row.max) === 1 ? 'ch03-yes' : 'ch03-no') };
+}
 
 /** Values that come from the small example (the worked example uses the query ␣sat and its keys The, ␣cat, ␣sat). */
 export function exampleValues(ex) {
@@ -37,7 +46,7 @@ export function exampleValues(ex) {
   v['ch03-exp-sum'] = fx([0, 1, 2].reduce((s, j) => s + Math.exp(row.scaled[j]), 0), 3);
   v['ch03-out-sat'] = vec(row.out, 3);
   v['ch03-w-sum'] = fx(row.weights.reduce((s, w) => s + w, 0), 3);
-  v['ch03-w-sat-cat-top'] = row.weights.indexOf(row.max) === 1 ? 'yes' : 'no';
+  Object.assign(v, wordValues(ex));
   // one entry of the output, term by term
   v['ch03-out1-terms'] = [0, 1, 2].map((j) => `${fx(row.weights[j], 3)} × ${fx(ex.V[j][0], 2)}`).join(' + ');
   v['ch03-out1'] = fx(row.out[0], 3);
@@ -62,7 +71,7 @@ export function scaleValues(study) {
     v[`ch03-maxraw-${r.dk}`] = fx(r.maxRaw, 2);
     v[`ch03-maxsc-${r.dk}`] = fx(r.maxScaled, 2);
   }
-  v['ch03-sc-n'] = Number(study[0].n).toLocaleString('en-US');
+  v['ch03-sc-n'] = fmtInt(Number(study[0].n));
   v['ch03-sc-keys'] = String(study[0].keys);
   return v;
 }

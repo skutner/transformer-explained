@@ -3,13 +3,14 @@
 
 import { h, trapFocus, uid, clamp } from './util.js';
 import { icon } from './icons.js';
-import { t } from './i18n.js';
+import { t, onLangChange } from './i18n.js';
 import ui from '../i18n/components.js';
 
 let active = null;
 
 /**
  * openDetail({ title, content: Node, onClose, opener }) -> { close(), el, body }. Only one panel is open at a time.
+ * `title` may be a function returning the text; it is called again on a language change (the close button follows the language too).
  * Focus returns to `opener` (pass the button that was pressed: Safari does not focus buttons on click) or, if omitted,
  * to the element that had focus when the panel opened.
  */
@@ -21,7 +22,7 @@ export function openDetail({ title, content, onClose, opener: openerEl } = {}) {
   const closeBtn = h('button', { type: 'button', class: 'btn btn-icon dp-close', 'aria-label': t(ui, 'ui-close') }, icon('close'));
   const grab = h('div', { class: 'dp-grab', 'aria-hidden': 'true' }, h('span', { class: 'dp-grab-bar' }));
   const header = h('div', { class: 'dp-header' }, grab, h('div', { class: 'dp-title-row' },
-    h('h2', { class: 'dp-title', id: titleId, text: title ?? '' }), closeBtn));
+    h('h2', { class: 'dp-title', id: titleId, text: (typeof title === 'function' ? title() : title) ?? '' }), closeBtn));
   const body = h('div', { class: 'dp-body' });
   if (content) body.append(content);
   const panel = h('div', {
@@ -39,10 +40,15 @@ export function openDetail({ title, content, onClose, opener: openerEl } = {}) {
   for (const n of behind) n.inert = true;
   const release = trapFocus(root);
 
+  const stopLang = onLangChange(() => {
+    closeBtn.setAttribute('aria-label', t(ui, 'ui-close'));
+    if (typeof title === 'function') panel.querySelector('.dp-title').textContent = title() ?? '';
+  });
   let closed = false;
   function close() {
     if (closed) return;
     closed = true;
+    stopLang();
     active = null;
     release();
     document.removeEventListener('keydown', onKey, true);

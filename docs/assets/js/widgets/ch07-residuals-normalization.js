@@ -2,8 +2,8 @@
 // run. The stream widget needs the demo model; the other two do not, so they appear at once and the stream widget
 // replaces its placeholder when the model has loaded. Every number in the prose comes from here through fillValues.
 
-import { h } from '../ui/util.js';
-import { t, onLangChange } from '../ui/i18n.js';
+import { h, fmtInt } from '../ui/util.js';
+import { t, joinList, onLangChange } from '../ui/i18n.js';
 import { fillValues } from '../ui/values.js';
 import { getDemoModel } from '../model/demo.js';
 import { GPT, RMSNorm, LayerNorm } from '../engine/index.js';
@@ -76,7 +76,7 @@ function staticValues() {
     'ch07-pp-warm': Math.max(...CHOICES.warmup),
     'ch07-pp-cells': CHOICES.layers.length * CHOICES.lr.length * CHOICES.warmup.length,
     'ch07-pp-steps': SETUP.steps,
-    'ch07-pp-chars': pp.characters.toLocaleString('en-US'),
+    'ch07-pp-chars': fmtInt(pp.characters),
     'ch07-pp-vocab': pp.vocabSize,
     'ch07-pp-unigram': f(pp.unigramEntropy),
     'ch07-pp-ln-vocab': f(Math.log(pp.vocabSize)),
@@ -86,7 +86,7 @@ function staticValues() {
 /** Numbers from the demo model and the stream decomposition. */
 function modelValues(model, tok, data) {
   const c = model.config;
-  const cat = data.tokens.find((tk) => tk.piece === ' cat') || data.tokens[1];
+  const cat = cat0(data);
   const ex = cat.stages[2]; // the MLP of block 0 (the third stage: embedding, attention, MLP)
   const before = cat.stages[1].streamLength;
   const emb = data.tokens.map((tk) => tk.stages[0].streamLength);
@@ -111,33 +111,49 @@ function modelValues(model, tok, data) {
     'ch07-nnorm-pre': nPre, 'ch07-nnorm-post': countNorms(post), 'ch07-norm-params': nPre * c.dModel,
   };
   v['ch07-cat-s0'] = f(cat.stages[0].streamLength);
-  const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
-  const part = (st) => `${f(st.addedLength)} (${st.kind === 'attn' ? 'attention' : 'MLP'}, block ${st.layer})`;
-  v['ch07-cat-adds'] = list(cat.stages.slice(1).map(part));
-  v['ch07-cat-streams'] = list(cat.stages.slice(1).map((st) => f(st.streamLength)));
+  Object.assign(v, wordValues(cat));
   return v;
+}
+
+const cat0 = (data) => data.tokens.find((tk) => tk.piece === ' cat') || data.tokens[1];
+
+/** The prose values that contain words ("a, b and c", "attention", "block"): built again when the language changes. */
+function wordValues(cat) {
+  const part = (st) => tr('ch07-v-part', { v: f(st.addedLength), kind: tr(st.kind === 'attn' ? 'ch07-v-attn' : 'ch07-v-mlp'), n: st.layer });
+  return {
+    'ch07-cat-adds': joinList(cat.stages.slice(1).map(part)),
+    'ch07-cat-streams': joinList(cat.stages.slice(1).map((st) => f(st.streamLength))),
+  };
 }
 
 Object.assign(values, staticValues()); // the prose numbers that need no model; the page is filled once the model has loaded
 
 // ---- the stream widget: needs the demo model ----
-const streamSkeleton = (message, cls = '') => hosts.stream?.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: message }));
-streamSkeleton(tr('ch07-loading'));
+let skeleton = 'loading'; // 'loading', 'error' or null once the stream widget is mounted
+const streamSkeleton = () => {
+  if (!skeleton) return;
+  const error = skeleton === 'error';
+  hosts.stream?.replaceChildren(h('p', { class: ['widget-caption', error ? 'ch07-error' : ''], role: error ? 'alert' : null, text: tr(error ? 'ch07-error' : 'ch07-loading') }));
+};
+streamSkeleton();
+onLangChange(streamSkeleton);
 
 const ready = getDemoModel().then(({ model, tokenizer }) => {
   const data = decompose(model, tokenizer);
   handles.data = data;
   handles.model = model;
   Object.assign(values, modelValues(model, tokenizer, data));
+  skeleton = null;
   handles.stream = mountStream(hosts.stream, data, { initial: Math.max(0, data.tokens.findIndex((tk) => tk.piece === ' cat')) });
   fill();
-  onLangChange(fill);
+  onLangChange(() => { Object.assign(values, wordValues(cat0(data))); fill(); });
   for (const host of Object.values(hosts)) host.dataset.ready = 'true';
   document.documentElement.dataset.ch07Ready = 'true';
   return data;
 }).catch((err) => {
   console.error('ch07: could not start the stream widget', err);
-  streamSkeleton(tr('ch07-error'), 'ch07-error');
+  skeleton = 'error';
+  streamSkeleton();
   fill();
   throw err;
 });

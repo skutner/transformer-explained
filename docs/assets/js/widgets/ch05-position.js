@@ -3,6 +3,7 @@
 // demo model's description has arrived (the page says what the demo model uses).
 
 import { onLangChange } from '../ui/i18n.js';
+import { fmtInt } from '../ui/util.js';
 import { fillValues } from '../ui/values.js';
 import { getDemoModel } from '../model/demo.js';
 import {
@@ -38,7 +39,7 @@ const demoFacts = getDemoModel().then(({ manifest }) => {
     'ch05-demo-hd': hd, 'ch05-demo-pairs': hd / 2, 'ch05-demo-base': c.ropeBase, 'ch05-demo-ctx': c.contextLength,
     'ch05-demo-heads': c.nHeads, 'ch05-demo-positions': c.positions,
     'ch05-demo-theta-last': theta(hd / 2 - 1, hd, c.ropeBase).toFixed(8).replace(/0+$/, ''),
-    'ch05-demo-turn-last': Math.round((2 * Math.PI) / theta(hd / 2 - 1, hd, c.ropeBase)).toLocaleString('en-US'),
+    'ch05-demo-turn-last': fmtInt(Math.round((2 * Math.PI) / theta(hd / 2 - 1, hd, c.ropeBase))),
   });
   return c;
 }).catch((err) => {

@@ -1,5 +1,7 @@
 // Strings of the chapter 3 widgets (Attention). English first; `ro` is added in milestone 7.
 export default {
+  'ch03-yes': { en: 'yes' },
+  'ch03-no': { en: 'no' },
   'ch03-loading': { en: 'Loading the demo model…' },
   'ch03-error': { en: 'The demo model could not be loaded, so this picture is not available. Reload the page to try again.' },
 
@@ -37,8 +39,10 @@ export default {
   'ch03-sum-token': { en: 'Token' },
   'ch03-sum-w': { en: 'Weight' },
   'ch03-sum-col': { en: '#{k}' },
+  'ch03-live': { en: 'Step {n}, {name}. The query is {query}.' },
+  'ch03-live-4': { en: 'Step {n}, {name}. The query is {query}; the biggest weight, {max}, is on {top}.' },
   'ch03-sum-total': { en: 'Sum' },
-  'ch03-sum-note': { en: 'Each row is the weight times the value vector of that token; the columns #1 to #{dk} are the {dk} numbers of the vector. The last row adds the rows. It is the new vector of {query}: [{out}].' },
+  'ch03-sum-note': { en: 'Each row is the weight times the value vector of that token; the columns #0 to #{last} are the {dk} numbers of the vector. The last row adds the rows. It is the new vector of {query}: [{out}].' },
   'ch03-st-caption': { en: 'This is a small example, not the demo model: {dk} numbers per vector, with the three matrices W_Q, W_K and W_V drawn at random from a fixed seed ({seed}) and rounded to one decimal. They are not trained, so which token looks at which token means nothing yet; the arithmetic is the real thing. It also leaves out word order, which Chapter 5 adds. Tap a token to make it the query.' },
   'ch03-numbers-sum': { en: 'All the numbers of this example' },
   'ch03-numbers-intro': { en: 'X has one made-up vector of {d} numbers for each of the {T} tokens (random, seed {seed}, rounded to one decimal; ␣ marks the space). W_Q, W_K and W_V are the three matrices. Q, K and V are the products X W_Q, X W_K and X W_V, computed by the engine; they are exact to two decimals. The row of the chosen query is shaded.' },

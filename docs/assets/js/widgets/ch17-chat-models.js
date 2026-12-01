@@ -2,7 +2,7 @@
 // fine-tune (in a worker) and the DPO numbers. The diagrams need only the width they are given; the others need
 // the demo model, so they show a loading message until it has arrived.
 
-import { h } from '../ui/util.js';
+import { h, fmtInt } from '../ui/util.js';
 import { t, onLangChange } from '../ui/i18n.js';
 import { fillValues } from '../ui/values.js';
 import { getDemoModel } from '../model/demo.js';
@@ -16,7 +16,7 @@ import { mountDpo } from './ch17/dpo.js';
 import { createLoraClient } from './ch17/lora-client.js';
 import { fetchModelFiles } from './ch17/lora-run.js';
 import { bus } from './ch17/lora-bus.js';
-import { templateFacts, arithmeticFacts, loraFacts } from './ch17/facts.js';
+import { templateFacts, arithmeticFacts, loraFacts, continuesWord } from './ch17/facts.js';
 import { EXAMPLES, chatTokens, maskedLoss, gradientShares, counted } from './ch17/template-core.js';
 import { LoraSession, TARGET_SETS, DEFAULTS, adapterCount, sequenceLogProb, DPO_PAIRS, PROBES } from './ch17/lora-core.js';
 import { dpoTerms, sigmoid } from './ch17/dpo-core.js';
@@ -31,6 +31,15 @@ const MODEL_URL = new URL('../../models/demo', import.meta.url).href;
 
 const skeleton = (host, message, cls = '') => host?.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: message }));
 const handles = {};
+// The loading and error notes follow a language change until each widget replaces its note.
+const phases = { template: 'loading', lora: 'loading', dpo: 'loading' };   // 'loading' | 'ready' | 'error'
+const showNotes = () => {
+  for (const k of Object.keys(phases)) {
+    if (phases[k] === 'ready' || hosts[k]?.dataset.ready) continue;
+    skeleton(hosts[k], phases[k] === 'error' ? tr('ch17-error') : tr('ch17-loading'), phases[k] === 'error' ? 'ch17-error' : '');
+  }
+};
+onLangChange(showNotes);
 
 // The diagrams need nothing but the width they are given.
 handles.diagrams = mountDiagrams(hosts.rlhf, hosts.dpoDiagram);
@@ -38,10 +47,12 @@ for (const k of ['template', 'lora', 'dpo']) skeleton(hosts[k], tr('ch17-loading
 
 let values = {};
 let filledLora = false;
+// words inside values ("writes" / "never writes") are said again in the new language
+const languageValues = () => ({ 'ch17-continues': continuesWord(values['ch17-continues-flag'] === '1', (k) => tr(`ch17-v-${k}`)) });
 // Until the first fine-tune has finished, the numbers that depend on it show an ellipsis (no warning, no "missing" mark).
 const fill = () => {
   const root = document.querySelector('article');
-  const shown = { ...values };
+  const shown = { ...values, ...(values['ch17-continues-flag'] ? languageValues() : {}) };
   if (!filledLora) for (const el of root.querySelectorAll('span[data-value]')) if (shown[el.dataset.value] === undefined) shown[el.dataset.value] = '…';
   fillValues(root, shown, { digits: 3 });
 };
@@ -49,7 +60,7 @@ const fill = () => {
 const ready = getDemoModel().then(({ model, tokenizer }) => {
   const ctx = { model, tok: tokenizer };
   handles.ctx = ctx;
-  values = { ...values, ...templateFacts(model, tokenizer), ...arithmeticFacts(model) };
+  values = { ...values, ...templateFacts(model, tokenizer, (k) => tr(`ch17-v-${k}`)), ...arithmeticFacts(model) };
   handles.template = hosts.template ? mountTemplate(hosts.template, ctx) : null;
 
   const client = createLoraClient();
@@ -74,14 +85,18 @@ const ready = getDemoModel().then(({ model, tokenizer }) => {
   client.send({ type: 'init', url: MODEL_URL });
   fill();
   onLangChange(fill);
-  for (const host of Object.values(hosts)) if (host) host.dataset.ready = 'true';
+  for (const k of Object.keys(phases)) phases[k] = 'ready';
+  // The widgets are "ready" once the page's own first fine-tune is done: until then the numbers that depend on it show "…".
+  const markReady = () => { for (const host of Object.values(hosts)) if (host) host.dataset.ready = 'true'; };
+  firstRun.then(markReady, markReady);
   return firstRun.then(() => {
     document.documentElement.dataset.ch17Ready = 'true';
     return ctx;
   });
 }).catch((err) => {
   console.error('ch17: could not start the widgets', err);
-  for (const k of ['template', 'lora', 'dpo']) if (!hosts[k]?.dataset.ready) skeleton(hosts[k], tr('ch17-error'), 'ch17-error');
+  for (const k of Object.keys(phases)) if (!hosts[k]?.dataset.ready) phases[k] = 'error';
+  showNotes();
   throw err;
 });
 
@@ -198,10 +213,10 @@ window.__check = {
     ok(near(workerResult.probes[0].focusAfter, res.probes[0].focusAfter, 1e-4), `worker and page disagree: ${workerResult.probes[0].focusAfter} and ${res.probes[0].focusAfter}`);
     ok(near(workerResult.losses.at(-1), res.losses.at(-1), 1e-4), 'worker and page disagree on the final loss');
     const cell = (stat) => hosts.lora.querySelector(`[data-stat=${stat}]`)?.textContent;
-    ok(cell('trainable') === res.trainable.toLocaleString('en-US'), `the widget shows ${cell('trainable')} trainable numbers`);
+    ok(cell('trainable') === fmtInt(res.trainable), `the widget shows ${cell('trainable')} trainable numbers`);
     lw.set({ rank: 2, targets: 'attn', data: 'mixed' });
     const formula2 = adapterCount(model.config, TARGET_SETS.attn, 2);
-    ok(cell('trainable') === formula2.toLocaleString('en-US'), `before a run the widget should show the formula count ${formula2}, not ${cell('trainable')}`);
+    ok(cell('trainable') === fmtInt(formula2), `before a run the widget should show the formula count ${formula2}, not ${cell('trainable')}`);
     lw.start();
     await lw.waitFor('trained');
     main.begin({ ...DEFAULTS, rank: 2, targets: 'attn', data: 'mixed' });

@@ -81,3 +81,7 @@
 .ch13-run-foot { margin: var(--space-1) 0 0; font-size: var(--step--1); color: var(--ink-2); }
 
 .ch13-controls .ctl-slider:has(input:disabled) { opacity: 0.55; }
+
+/* choice buttons: equal-width cells, so wrapped rows line up instead of ending in uneven rows */
+.ch13-widget .ctl-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); width: 100%; }
+.ch13-widget .ctl-seg-btn { white-space: normal; text-align: center; padding-block: 0.3rem; }

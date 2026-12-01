@@ -13,6 +13,8 @@
 //   output layer      Tq * d * V
 // Norms, RoPE, softmax and additions are not matrix products and are not counted.
 
+import { fmtInt, fmtFixed } from '../../ui/util.js';
+
 /** Numbers kept by the cache for one token. */
 export const kvPerToken = ({ L, kv, dh }) => 2 * L * kv * dh;
 
@@ -70,16 +72,20 @@ export function closedForm(s, N) {
   return { cache: c * N + (a * N * (N + 1)) / 2, noCache: (c * N * (N + 1)) / 2 + (a * N * (N + 1) * (2 * N + 1)) / 6 };
 }
 
-/** Plain-language size with decimal units: 2,621,440 -> "2.62 MB" (1 KB = 1,000 bytes), the same rule as chapter 4. */
-export function bytesText(n) {
-  const units = ['bytes', 'KB', 'MB', 'GB', 'TB', 'PB'];
+/**
+ * Plain-language size with decimal units: 2621440 -> "2.62 MB" (1 KB = 1000 bytes), the same rule as chapter 4.
+ * `bytesWord` is the word for the unit "bytes" in the page language (KB, MB and so on are symbols); the caller passes
+ * it, and builds the text again when the language changes.
+ */
+export function bytesText(n, bytesWord = 'bytes') {
+  const units = [bytesWord, 'KB', 'MB', 'GB', 'TB', 'PB'];
   let v = n, i = 0;
   while (v >= 1000 && i < units.length - 1) { v /= 1000; i++; }
   const digits = i === 0 ? (Number.isInteger(v) ? 0 : 1) : v >= 100 ? 0 : v >= 10 ? 1 : 2;
-  return `${v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${units[i]}`;
+  return `${fmtFixed(v, digits)} ${units[i]}`;
 }
 
-export const int = (n) => Math.round(n).toLocaleString('en-US');
+export const int = fmtInt;
 
 /** A token piece for display: the space that belongs to a token is shown as "␣" (DEVELOPMENT.md section 8). */
 export function pieceLabel(piece) {

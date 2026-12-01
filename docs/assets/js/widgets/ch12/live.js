@@ -4,7 +4,7 @@
 // sends it messages (init, start, pause, settings, sample) and draws what it reports (ready, progress, samples,
 // paused, error). All numbers about the run (tokens, steps, passes) come from the worker's "ready" message.
 
-import { h, formatNumber } from '../../ui/util.js';
+import { h, formatNumber, fmtInt } from '../../ui/util.js';
 import { segmented, button } from '../../ui/controls.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import { LinePlot } from '../../ui/plot.js';
@@ -26,7 +26,7 @@ export const LIVE = Object.freeze({
   temperature: 0.8,
 });
 
-const int = (v) => Math.round(v).toLocaleString('en-US');
+const int = fmtInt;
 const f2 = (v) => v.toFixed(2);
 const f1 = (v) => v.toFixed(1);
 
@@ -90,7 +90,7 @@ export function mountLive(host) {
         break;
       case 'paused':
         if (msg.reason === 'done' || msg.step >= state.total) state.phase = 'done';
-        else if (msg.reason === 'diverged' || msg.reason === 'error') state.phase = 'paused';
+        else if (msg.reason === 'error' && state.error && state.error !== 'diverged') state.phase = 'error'; // the error message came first and ended the run
         else state.phase = 'paused';
         if (state.started) state.runMs += performance.now() - state.started;
         state.started = 0;
@@ -100,7 +100,10 @@ export function mountLive(host) {
         if (msg.code === 'terminated') break;
         console.error('ch12: the training worker reported', msg);
         state.error = msg.code || 'internal';
-        if (msg.code === 'diverged') state.phase = 'paused';
+        // 'diverged' leaves the run paused (it can be reset); every other error ends it, so the page does not say "running" for ever
+        state.phase = msg.code === 'diverged' ? 'paused' : 'error';
+        if (state.started) state.runMs += performance.now() - state.started;
+        state.started = 0;
         paintAll();
         break;
       default:
@@ -293,9 +296,9 @@ export function mountLive(host) {
       return new Promise((resolve, reject) => {
         const t0 = performance.now();
         const poll = () => {
-          if (state.phase === 'error') { reject(new Error(`the live training failed (${state.error})`)); return; }
-          if (cond(state)) { waiters.delete(poll); resolve(state); return; }
-          if (performance.now() - t0 > timeoutMs) { waiters.delete(poll); reject(new Error('the live training did not get there in time')); }
+          if (state.phase === 'error') { waiters.delete(poll); clearInterval(timer); reject(new Error(`the live training failed (${state.error})`)); return; }
+          if (cond(state)) { waiters.delete(poll); clearInterval(timer); resolve(state); return; }
+          if (performance.now() - t0 > timeoutMs) { waiters.delete(poll); clearInterval(timer); reject(new Error('the live training did not get there in time')); }
         };
         waiters.add(poll);
         const timer = setInterval(() => { poll(); if (!waiters.has(poll)) clearInterval(timer); }, 100);

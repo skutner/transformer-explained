@@ -4,7 +4,7 @@
 // with a slider for the loss scale. Both are cheap, so they run on the main thread. Every number shown is computed
 // here by the engine; the prose around them gives only the facts of the formats and the sources.
 
-import { h } from '../../ui/util.js';
+import { h, fmtInt, groupDigits } from '../../ui/util.js';
 import { slider, button } from '../../ui/controls.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch12.js';
@@ -24,7 +24,7 @@ export function fmt(v, digits = 9) {
   if (v === -Infinity) return '−∞';
   if (v === 0) return Object.is(v, -0) ? '−0' : '0';
   const a = Math.abs(v);
-  if (a >= 1e-3 && a < 1e6) return Number(v.toPrecision(digits)).toString().replace('-', '−');
+  if (a >= 1e-3 && a < 1e6) return groupDigits(Number(v.toPrecision(digits)).toString()).replace('-', '−');
   const [m, e] = v.toExponential(digits - 1).split('e');
   const mant = m.includes('.') ? m.replace(/\.?0+$/, '') : m;
   return `${mant}×10${sup(Number(e))}`.replace('-', '−');
@@ -34,7 +34,7 @@ export function fmt(v, digits = 9) {
 export function fmtMono(v, digits = 9) {
   if (!Number.isFinite(v) || v === 0) return fmt(v, digits);
   const a = Math.abs(v);
-  if (a >= 1e-3 && a < 1e6) return Number(v.toPrecision(digits)).toString().replace('-', '−');
+  if (a >= 1e-3 && a < 1e6) return groupDigits(Number(v.toPrecision(digits)).toString()).replace('-', '−');
   const [m, e] = v.toExponential(digits - 1).split('e');
   const mant = m.includes('.') ? m.replace(/\.?0+$/, '') : m;
   return `${mant}e${e.replace('+', '').replace('-', '−')}`.replace(/^-/, '−');
@@ -43,7 +43,7 @@ export function fmtMono(v, digits = 9) {
 /** A number with `digits` significant digits and thousands separators when it is at least 1000 (for counts and scaled sizes). */
 export function fmtGroup(v, digits = 4) {
   if (!Number.isFinite(v) || Math.abs(v) < 1000 || Math.abs(v) >= 1e7) return fmt(v, digits);
-  return Number(v.toPrecision(digits)).toLocaleString('en-US');
+  return groupDigits(String(Number(v.toPrecision(digits))).replace('-', '−'));
 }
 
 /** A share (0 to 1) as a percentage with two significant digits. */
@@ -55,7 +55,10 @@ export function pct(v) {
   if (p >= 1e-4) return `${p.toPrecision(2)}%`;
   return `${fmt(p, 2)}%`;
 }
-const int = (v) => Math.round(v).toLocaleString('en-US');
+const int = fmtInt;
+
+/** A power as an element, 10 with a raised exponent, so the exponent is real text of its own size (not a tiny Unicode superscript). */
+const powEl = (base, e) => h('span', {}, String(base), h('sup', { class: 'ch12-sup', text: String(e).replace('-', '−') }));
 
 const CHIPS = [
   { value: '0.1', key: 'ch12-pr-chip-tenth' },
@@ -133,7 +136,7 @@ export function mountPrecision(host) {
     const a = Math.abs(x);
     const shown = a > 0 && Number.isFinite(a);
     const marker = shown ? h('span', { class: 'ch12-marker', style: { left: pos(Math.log10(a)) }, 'aria-hidden': 'true' }, h('span', { class: 'ch12-marker-label', text: tr('ch12-pr-marker') })) : null;
-    const ticks = [-40, -30, -20, -10, 0, 10, 20, 30, 38].map((e) => h('span', { class: 'ch12-axis-tick', style: { left: pos(e) } }, `10${sup(e)}`));
+    const ticks = [-40, -20, 0, 20, 38].map((e) => h('span', { class: 'ch12-axis-tick', style: { left: pos(e) } }, powEl(10, e)));
     return h('div', { class: 'ch12-picture', role: 'img', 'aria-label': tr('ch12-pr-picture-label', { text: shown ? fmt(a, 4) : '0' }) },
       h('div', { class: 'ch12-tracks' }, ...tracks, h('span', { class: 'ch12-overlay', 'aria-hidden': 'true' }, marker)),
       h('div', { class: 'ch12-axis' }, ...ticks),
@@ -183,7 +186,7 @@ export function mountPrecision(host) {
 
   function render() {
     ui = {
-      input: h('input', { type: 'text', class: 'ch12-input', id: 'ch12-pr-input', inputmode: 'decimal', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-describedby': 'ch12-pr-hint' }),
+      input: h('input', { type: 'text', class: 'ch12-input', id: 'ch12-pr-input', inputmode: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-describedby': 'ch12-pr-hint' }),
       error: h('p', { class: 'ch12-input-error', role: 'alert' }),
       source: h('p', { class: 'ch12-source' }),
       chips: h('div', { class: 'ch12-chips', role: 'group', 'aria-label': tr('ch12-pr-chips') },
@@ -235,7 +238,7 @@ export function mountPrecision(host) {
 // ---------------------------------------------------------------------------------------------- loss scaling
 
 export function mountLossScale(host) {
-  const state = { k: 0, numbers: null, error: false };
+  const state = { k: 0, numbers: null, error: false, tableOpen: false };
   let ui = {};
   let sl = null;
 
@@ -248,9 +251,13 @@ export function mountLossScale(host) {
     const bins = histogram(N, state.k);
     const maxCount = Math.max(1, ...bins.map((b) => b.count));
     ui.bars.replaceChildren(...bins.map((b) => h('span', {
-      class: `ch12-hbar ch12-h-${b.kind}`, title: `${pow2(b.e)}: ${b.count}`,
+      class: `ch12-hbar ch12-h-${b.kind}`,
       style: { height: b.count ? `${Math.max(2, (b.count / maxCount) * 100)}%` : '0' },
     })));
+    // the numbers behind the bars, as text anyone can open (a tooltip cannot be reached from a keyboard or a touch screen)
+    ui.table.replaceChildren(
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: tr('ch12-ls-col-pow') }), h('th', { scope: 'col', text: tr('ch12-ls-col-count') }), h('th', { scope: 'col', text: tr('ch12-ls-col-kind') }))),
+      h('tbody', {}, bins.filter((b) => b.count > 0).map((b) => h('tr', {}, h('th', { scope: 'row' }, powEl(2, b.e)), h('td', { text: int(b.count) }), h('td', { text: tr(`ch12-ls-leg-${b.kind}`) })))));
     ui.stats.replaceChildren(
       h('p', { text: tr('ch12-ls-stats-fp16', { scale: int(s.scale), lost: int(s.fp16.lost), lostp: pct(s.fp16.lost / s.n), over: int(s.fp16.over), overp: pct(s.fp16.over / s.n), n: int(s.n), max: fmtGroup(s.max, 4) }) }),
       h('p', { text: tr('ch12-ls-stats-bf16', { lost: int(s.bf16.lost), over: int(s.bf16.over) }) }));
@@ -260,10 +267,11 @@ export function mountLossScale(host) {
 
   function render() {
     const ticks = [];
-    for (let e = -40; e <= 20; e += 10) ticks.push(h('span', { class: 'ch12-axis-tick', style: { left: `${(e - EXP_LO + 0.5) / (EXP_HI - EXP_LO + 1) * 100}%` } }, pow2(e)));
+    for (let e = -40; e <= 20; e += 10) ticks.push(h('span', { class: 'ch12-axis-tick', style: { left: `${(e - EXP_LO + 0.5) / (EXP_HI - EXP_LO + 1) * 100}%` } }, powEl(2, e)));
     ui = {
       bars: h('div', { class: 'ch12-hist-bars', 'aria-hidden': 'true' }),
       stats: h('div', { class: 'ch12-ls-stats', 'aria-live': 'polite' }),
+      table: h('table', { class: 'data-table ch12-hist-table' }),
     };
     sl = slider({
       label: tr('ch12-ls-slider'), min: 0, max: 24, step: 1, value: state.k,
@@ -278,10 +286,12 @@ export function mountLossScale(host) {
         ui.bars,
         h('div', { class: 'ch12-axis' }, ...ticks),
         h('p', { class: 'ch12-axis-title', text: tr('ch12-ls-axis') })),
+      ui.details = h('details', { class: 'ch12-hist-details', open: state.tableOpen }, h('summary', { text: tr('ch12-ls-table-summary') }), h('div', { class: 'scroll-x ch12-hist-scroll' }, ui.table)),
       h('ul', { class: 'ch12-legend', 'aria-hidden': 'true' },
         ['lost', 'subnormal', 'normal', 'overflow'].map((k) => h('li', {}, h('span', { class: `ch12-key ch12-h-${k}` }), tr(`ch12-ls-leg-${k}`)))),
       ui.stats,
       h('p', { class: 'widget-caption', text: tr('ch12-ls-caption') }));
+    ui.details.addEventListener('toggle', () => { state.tableOpen = ui.details.open; }); // kept over a language change
     paint();
   }
 

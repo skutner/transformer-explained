@@ -12,6 +12,7 @@ import { t, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch03.js';
 import { rich, setRich } from './rich.js';
 import { attendRow, dotTerms, fx, DEFAULT_QUERY } from './data.js';
+import { keepFocus, liveRegion } from '../ch01/a11y.js';
 
 const tr = (k, v) => t(S, k, v);
 const STAGES = ['scores', 'scale', 'mask', 'softmax', 'sum'];
@@ -61,12 +62,14 @@ export function mountSteps(host, ctx, prev) {
   });
   const multWrap = h('div', { class: 'ch03-mult' }, multSlider.el, h('p', { class: 'widget-caption ch03-mult-note' }));
 
-  const status = h('p', { class: 'ch03-status', 'aria-live': 'polite' });
+  const status = h('p', { class: 'ch03-status' });
+  const live = liveRegion(); // one short announcement per change, not the whole explanation and the arithmetic
   const arcHost = h('div', { class: 'ch03-arcs' });
   const bandsHost = h('div', { class: 'ch03-bands' });
-  const workHost = h('p', { class: 'ch03-work', 'aria-live': 'polite' });
+  const workHost = h('p', { class: 'ch03-work' });
   const sumHost = h('div', { class: 'ch03-sumhost' });
   const numbers = h('details', { class: 'ch03-numbers' });
+  numbers.open = !!prev?.numbersOpen;
 
   // ----- the lines between the tokens -----
   function buildArcs(width) {
@@ -89,18 +92,28 @@ export function mountSteps(host, ctx, prev) {
     }
     // the thickest lines go first, so that thin ones stay visible on top
     keep.sort((a, b) => (weighted ? row.weights[a] - row.weights[b] : b - a));
+    // The arrow heads end side by side above the query: the earlier tokens on its left, the later (faint) ones on its right,
+    // each with its own place, and the self-loop in the middle.
+    const endAt = new Map();
+    for (const side of [-1, 1]) {
+      const js = keep.filter((j) => (side < 0 ? j < q : j > q)).sort((a, b) => a - b);
+      js.forEach((j, i) => {
+        const frac = js.length > 1 ? i / (js.length - 1) : 0;
+        endAt.set(j, x(q) + side * slot * (side < 0 ? 0.46 - 0.2 * frac : 0.26 + 0.2 * frac)); // far tokens end furthest out
+      });
+    }
     for (const j of keep) {
       const width1 = weighted ? 1.5 + 9 * Math.sqrt(row.weights[j]) : faint ? 1.5 : 3;
       const cls = ['ch03-arc', faint && j > q ? 'is-future' : '', weighted ? 'is-weighted' : ''].filter(Boolean).join(' ');
       if (j === q) {
-        const r = Math.min(slot * 0.32, 15);
+        const r = Math.min(slot * 0.2, 12);
         const loop = path(`M${x(q) - r} ${yb} C${x(q) - r * 1.8} ${yb - r * 3.2} ${x(q) + r * 1.8} ${yb - r * 3.2} ${x(q) + r - 3} ${yb - 3}`, { class: 'dline', 'stroke-width': width1 });
         root.append(g({ class: `darrow k-attn ${cls}` }, loop));
         continue;
       }
       const dx = Math.abs(x(j) - x(q));
       const peak = Math.min(0.17 * dx + 14, Hs - 16);
-      const endX = x(q) + clamp((j - q) * 2.5, -slot * 0.25, slot * 0.25);
+      const endX = endAt.get(j);
       root.append(curve(x(j), yb, (x(j) + endX) / 2, yb - peak * 2, endX, yb - 2, { kind: 'attn', width: width1, head: Math.max(8, 4 + width1 * 1.4), cls }));
     }
     return root;
@@ -138,7 +151,10 @@ export function mountSteps(host, ctx, prev) {
         return c;
       }), { extra: 'ch03-band-w' }));
     }
+    // A score cell is a button: when the reader picks one, the bands are rebuilt and focus goes to the same cell.
+    const focusedAt = bandsHost.contains(document.activeElement) ? Array.from(bandsHost.querySelectorAll('button')).indexOf(document.activeElement) : -1;
     bandsHost.replaceChildren(...out);
+    if (focusedAt >= 0) bandsHost.querySelectorAll('button')[focusedAt]?.focus({ preventScroll: true });
   }
 
   function workings() {
@@ -158,7 +174,7 @@ export function mountSteps(host, ctx, prev) {
     sumHost.hidden = false;
     const q = state.q;
     const head = h('tr', {}, h('th', { scope: 'col', text: tr('ch03-sum-token') }), h('th', { scope: 'col', text: tr('ch03-sum-w') }),
-      ...Array.from({ length: ex.dk }, (_, k) => h('th', { scope: 'col', text: tr('ch03-sum-col', { k: k + 1 }) })));
+      ...Array.from({ length: ex.dk }, (_, k) => h('th', { scope: 'col', text: tr('ch03-sum-col', { k }) })));
     const rows = [];
     for (let j = 0; j <= q; j++) {
       rows.push(h('tr', {}, h('th', { scope: 'row', text: label(j) }), h('td', { text: fx(row.weights[j], 3) }),
@@ -169,14 +185,14 @@ export function mountSteps(host, ctx, prev) {
     sumHost.replaceChildren(
       h('div', { class: 'ch03-band-label', text: tr('ch03-band-sum', { query: label(q) }) }),
       h('div', { class: 'scroll-x' }, h('table', { class: 'ch03-sum-table' }, h('thead', {}, head), h('tbody', {}, rows))),
-      h('p', { class: 'widget-caption ch03-sum-note', text: tr('ch03-sum-note', { dk: ex.dk, query: label(q), out: row.out.map((v) => fx(v, 3)).join(', ') }) }));
+      h('p', { class: 'widget-caption ch03-sum-note', text: tr('ch03-sum-note', { dk: ex.dk, last: ex.dk - 1, query: label(q), out: row.out.map((v) => fx(v, 3)).join(', ') }) }));
   }
 
   function buildNumbers() {
     const open = numbers.open;
     const ql = ex.labels;
-    const ks = Array.from({ length: ex.dk }, (_, k) => String(k + 1));
-    const ds = Array.from({ length: ex.d }, (_, k) => String(k + 1));
+    const ks = Array.from({ length: ex.dk }, (_, k) => String(k)); // dimensions count from 0
+    const ds = Array.from({ length: ex.d }, (_, k) => String(k));
     numbers.replaceChildren(
       h('summary', { text: tr('ch03-numbers-sum') }),
       h('p', { class: 'widget-caption' }, ...rich(tr('ch03-numbers-intro', { T, d: ex.d, dk: ex.dk, seed: ex.seed }))),
@@ -225,6 +241,7 @@ export function mountSteps(host, ctx, prev) {
     multSlider.set(MULTS.indexOf(state.mult), { silent: true });
     setRich(multWrap.querySelector('.ch03-mult-note'), tr('ch03-mult-note', { m: fmtMult(state.mult), sqrt: fx(ex.sqrtDk, 2), nodiv: String(Number(ex.sqrtDk.toFixed(2))), dk: ex.dk, max: fx(row.max) }));
     setRich(status, statusText());
+    live.say(tr(state.stage === 4 ? 'ch03-live-4' : 'ch03-live', { n: state.stage, name: tr(`ch03-stage-${STAGES[state.stage - 1]}`), query: label(state.q), max: fx(row.max), top: label(row.weights.indexOf(row.max)) }));
     buildBands();
     workings();
     buildSum();
@@ -237,7 +254,7 @@ export function mountSteps(host, ctx, prev) {
     h('p', { class: 'ch03-pick-label ctl-label', text: tr('ch03-st-pick') }),
     arcHost, pickGroup,
     h('div', { class: 'ch03-controls' }, stageRow, next),
-    status, bandsHost, workHost, multWrap, sumHost,
+    status, live.el, bandsHost, workHost, multWrap, sumHost,
     h('p', { class: 'widget-caption' }, ...rich(tr('ch03-st-caption', { dk: ex.dk, seed: ex.seed }))),
     numbers);
   host.style.setProperty('--cols', String(T));
@@ -246,7 +263,7 @@ export function mountSteps(host, ctx, prev) {
   diagram = mountDiagram(arcHost, (w) => buildArcs(w));
   refresh();
 
-  const off = onLangChange(() => { off(); diagram.stop(); mountSteps(host, ctx, { state }); });
+  const off = onLangChange(() => { off(); diagram.stop(); keepFocus(host, () => mountSteps(host, ctx, { state, numbersOpen: numbers.open })); });
   return {
     state,
     get row() { return row; },

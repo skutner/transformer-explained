@@ -1,5 +1,6 @@
 // Everything the chapter's widgets and its prose numbers need, computed once from the demo model and the engine.
 
+import { fmtInt } from '../../ui/util.js';
 import { getDemoModel } from '../../model/demo.js';
 import { GPT, crossEntropy, Tensor, noGrad } from '../../engine/index.js';
 import { DEFAULTS } from '../../worker/trainer.js';
@@ -118,8 +119,8 @@ function proseValues(ctx) {
   const scrambled = analyse(model, tok, EXAMPLES.find((e) => e.id === 'scrambled').text);
   Object.assign(V, {
     'ch09-the-n': String(facts.theWords), 'ch09-the-top': facts.topWord, 'ch09-the-share': `${(100 * facts.topShare).toFixed(1)}%`,
-    'ch09-val-sentences': facts.valSentences.toLocaleString('en-US'), 'ch09-val-seen': facts.valSeen.toLocaleString('en-US'),
-    'ch09-ppl-scrambled': Math.round(scrambled.perplexity).toLocaleString('en-US'),
+    'ch09-val-sentences': fmtInt(facts.valSentences), 'ch09-val-seen': fmtInt(facts.valSeen),
+    'ch09-ppl-scrambled': fmtInt(scrambled.perplexity),
   });
 
   // what a good loss looks like

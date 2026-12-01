@@ -11,6 +11,7 @@ import S from '../../i18n/ch02.js';
 import { KINDS, neighbours, pieceLabel } from './data.js';
 import { GROUPS } from './context.js';
 import { fx } from './strip.js';
+import { keepFocus } from '../ch01/a11y.js';
 
 const tr = (k, v) => t(S, k, v);
 const NS = 'http://www.w3.org/2000/svg';
@@ -144,10 +145,50 @@ export function mountMap(host, ctx, prev) {
     return neighbours(ctx.tables[state.table], ctx.tok, state.selected, k, pool);
   }
 
-  function labelAt(p, cls) {
-    const right = p.px < geo.w * 0.62;
-    const node = svgLabel(p.px + (right ? 10 : -10), p.py - 9, p.label, { anchor: right ? 'start' : 'end', size: 13, weight: 650, cls: `dtext-on-line ${cls || ''}` });
-    return node;
+  // Labels are placed one after the other (the chosen word first, then the nearest words, then the "show every word"
+  // labels). Each takes the first of several places around its point that overlaps no label placed before it and no
+  // marker of the chosen word or its neighbours; a far place gets a thin leader line back to the point.
+  let measureCtx = null;
+  function textWidth(text) {
+    try {
+      measureCtx ??= document.createElement('canvas').getContext('2d');
+      measureCtx.font = `650 13px ${getComputedStyle(mapSvg).fontFamily || 'sans-serif'}`;
+      const w = measureCtx.measureText(text).width;
+      if (w > 0) return w;
+    } catch { /* fall back to an estimate */ }
+    return text.length * 8.4;
+  }
+
+  function placeLabels(items) {
+    const placed = [];
+    const rects = [];
+    const hits = items.filter((it) => it.solid).map((it) => ({ x: it.p.px - 12, y: it.p.py - 12, w: 24, h: 24, owner: it.p }));
+    const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const dirs = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [1, 0], [-1, 0]];
+    for (const it of items) {
+      const { p } = it;
+      const w = textWidth(p.label) + 4, hgt = 17;
+      let best = null;
+      for (const dist of [10, 24, 40]) {
+        for (const [dx, dy] of dirs) {
+          const ax = p.px + dx * dist, ay = p.py + dy * (dist * 0.9);
+          const x = dx > 0 ? ax : dx < 0 ? ax - w : ax - w / 2;
+          const y = dy > 0 ? ay : dy < 0 ? ay - hgt : ay - hgt / 2;
+          const r = { x, y, w, h: hgt };
+          const outside = Math.max(0, -x) + Math.max(0, x + w - geo.w) + Math.max(0, -y) + Math.max(0, y + hgt - geo.h);
+          const cost = outside * 100 + rects.reduce((s, q) => s + overlap(r, q), 0) + hits.reduce((s, q) => s + (q.owner === p ? 0 : overlap(r, q)), 0) * 2;
+          if (!best || cost < best.cost) best = { cost, r, dx, dy, dist, ax, ay };
+          if (cost === 0) break;
+        }
+        if (best && best.cost === 0) break;
+      }
+      rects.push(best.r);
+      const anchor = best.dx > 0 ? 'start' : best.dx < 0 ? 'end' : 'middle';
+      const node = svgLabel(best.ax, best.r.y + hgt / 2, p.label, { anchor, size: 13, weight: 650, cls: `dtext-on-line ${it.cls || ''}` });
+      if (best.dist > 10) placed.push(line(p.px, p.py, best.ax, best.r.y + (best.dy === 0 ? hgt / 2 : best.dy > 0 ? 0 : hgt), { class: 'ch02-leader' }));
+      placed.push(node);
+    }
+    return placed;
   }
 
   function draw() {
@@ -166,15 +207,13 @@ export function mountMap(host, ctx, prev) {
       mapSvg.append(g);
     }
     // rings and labels above the points
-    for (const n of nbs) {
-      mapSvg.append(circle(n.p.px, n.p.py, r + 4, { class: 'ch02-ring' }));
-      mapSvg.append(labelAt(n.p));
-    }
+    for (const n of nbs) mapSvg.append(circle(n.p.px, n.p.py, r + 4, { class: 'ch02-ring' }));
     mapSvg.append(circle(sel.px, sel.py, r + 7, { class: 'ch02-ring is-sel' }));
-    mapSvg.append(labelAt(sel, 'is-sel'));
+    const items = [{ p: sel, cls: 'is-sel', solid: true }, ...nbs.map((n) => ({ p: n.p, solid: true }))];
     if (state.labels) {
-      for (const p of geo.pts) if (visible(p) && p.id !== state.selected && !nbIds.has(p.id)) mapSvg.append(labelAt(p, 'ch02-all-label'));
+      for (const p of geo.pts) if (visible(p) && p.id !== state.selected && !nbIds.has(p.id)) items.push({ p, cls: 'ch02-all-label' });
     }
+    mapSvg.append(...placeLabels(items));
   }
 
   function relayout() {
@@ -197,6 +236,8 @@ export function mountMap(host, ctx, prev) {
     panelSub.textContent = tr('ch02-nb-sub', { group: groupName(it), id: it.id });
     poolNote.textContent = tr(`ch02-nb-pool-note-${state.pool}`, { n: state.pool === 'map' ? ctx.items.length : state.pool === 'seen' ? ctx.seen.size : ctx.V, unseen: ctx.V - ctx.seen.size });
     const nbs = neighbourList();
+    // Choosing a neighbour redraws this list: keyboard focus goes to the row at the same place in the new list.
+    const focusedAt = Array.from(list.children).findIndex((li) => li.contains(document.activeElement));
     list.replaceChildren(...nbs.map((n) => {
       const info = ctx.byId.get(n.id);
       const name = pieceLabel(n.token);
@@ -213,6 +254,7 @@ export function mountMap(host, ctx, prev) {
       if (info) row.addEventListener('click', () => select(n.id, { announce: true }));
       return h('li', {}, row);
     }));
+    if (focusedAt >= 0) list.children[focusedAt]?.querySelector('button')?.focus({ preventScroll: true });
     const c = ctx.chance;
     chanceNote.textContent = state.table === 'start'
       ? tr('ch02-nb-chance-start', { mean: fx(c.mean), max: fx(c.max) })
@@ -299,7 +341,7 @@ export function mountMap(host, ctx, prev) {
     stopResize?.();
     matrixMap?.destroy();
     hideTooltip(tipKey);
-    mountMap(host, ctx, { state });
+    keepFocus(host, () => mountMap(host, ctx, { state }));
   });
   return { select, state };
 }

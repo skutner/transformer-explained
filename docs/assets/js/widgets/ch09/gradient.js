@@ -51,7 +51,10 @@ export function mountGradient(host, ctx) {
     const a = analysis;
     host.querySelectorAll('[data-example]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.example === state.example)));
     chipsHost.replaceChildren(...a.rows.map((r) => {
-      const b = button({ label: show(r.token), onClick: () => { state.t = r.t; view = pushRows(a, r.t, tok, K); render(); } });
+      const b = button({ label: show(r.token), onClick: () => {
+        state.t = r.t; view = pushRows(a, r.t, tok, K); render();
+        chipsHost.querySelector(`[data-t="${r.t}"]`)?.focus({ preventScroll: true }); // the chips were rebuilt: keep the keyboard on the chosen one
+      } });
       b.setAttribute('aria-pressed', String(r.t === state.t));
       b.dataset.t = r.t;
       return b;

@@ -13,15 +13,21 @@ const SUB_SHIFT = 4;
 function rich(x, y, str, { size = 14, weight = 600, anchor = 'middle', cls = '' } = {}) {
   const node = el('text', { x, y, 'text-anchor': anchor, 'dominant-baseline': 'central', class: ['dtext', cls], 'font-size': Math.max(12, size), 'font-weight': weight });
   const parts = String(str).split(/_(\{[^}]+\}|\w)/);
+  let back = 0; // a dy on an empty tspan is ignored, so the way back up goes on the next tspan that has text
   parts.forEach((p, i) => {
     if (!p) return;
     if (i % 2 === 1) {
-      node.append(el('tspan', { dy: SUB_SHIFT, 'font-size': 12, text: p.replace(/[{}]/g, '') }));
-      if (parts[i + 1]) node.append(el('tspan', { dy: -SUB_SHIFT, text: '' }));
-    } else node.append(el('tspan', { text: p }));
+      node.append(el('tspan', { dy: back ? 0 : SUB_SHIFT, 'font-size': 12, text: p.replace(/[{}]/g, '') }));
+      back = -SUB_SHIFT;
+    } else {
+      node.append(el('tspan', back ? { dy: back, text: p } : { text: p }));
+      back = 0;
+    }
   });
   return node;
 }
+
+export { rich as richText, rbox };
 
 function rbox(x, y, w, h, { kind, text, sub }) {
   const grp = el('g', { class: ['dbox', `k-${kind}`] });

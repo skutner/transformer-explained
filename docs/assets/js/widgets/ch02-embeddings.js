@@ -17,24 +17,29 @@ const hosts = {
   similarity: document.querySelector('[data-widget="ch02-similarity"]'),
 };
 
-function skeleton(message, cls = '') {
+// The loading and error messages follow a language switch for as long as they are on screen.
+let shown = null;
+function skeleton(key, cls = '') {
+  shown = { key, cls };
   for (const host of Object.values(hosts)) {
     if (!host) continue;
     host.classList.add('ch02-widget');
-    host.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: message }));
+    host.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: tr(key) }));
   }
 }
-skeleton(tr('ch02-loading'));
+skeleton('ch02-loading');
+onLangChange(() => { if (shown) skeleton(shown.key, shown.cls); });
 
 const handles = {};
 let ready = null;
 
 ready = buildContext().then((ctx) => {
+  shown = null;
   handles.ctx = ctx;
   handles.lookup = mountLookup(hosts.lookup, ctx);
   handles.map = mountMap(hosts.map, ctx);
   handles.similarity = mountSimilarity(hosts.similarity, ctx);
-  const fill = () => fillValues(document.querySelector('article'), ctx.values, { digits: 3 });
+  const fill = () => { ctx.refreshWords(); fillValues(document.querySelector('article'), ctx.values, { digits: 3 }); };
   fill();
   onLangChange(fill);
   for (const host of Object.values(hosts)) host.dataset.ready = 'true';
@@ -42,7 +47,7 @@ ready = buildContext().then((ctx) => {
   return ctx;
 }).catch((err) => {
   console.error('ch02: could not start the widgets', err);
-  skeleton(tr('ch02-error'), 'ch02-error');
+  skeleton('ch02-error', 'ch02-error');
   throw err;
 });
 

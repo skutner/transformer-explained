@@ -9,7 +9,8 @@ import { t, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch06.js';
 import { exampleMatrices, matrixRows, exampleRun, EXAMPLE_X0, Fit, FIT, fitData } from './fit.js';
 import { frame, pathD } from './svgplot.js';
-import { fx } from './strip.js';
+import { fx, lineText } from './strip.js';
+import { keepFocus, liveRegion } from '../ch01/a11y.js';
 
 const tr = (k, v) => t(S, k, v);
 const SLICE = 5; // training steps per animation frame
@@ -30,6 +31,8 @@ export function mountCollapse(host) {
   let raf = 0;
   const stops = [];
   let handles = {};
+  let lastPhase = null;
+  const live = liveRegion({ delay: 300 });
 
   function build() {
     cancelAnimationFrame(raf);
@@ -39,7 +42,7 @@ export function mountCollapse(host) {
     // ----- Part A: numbers -----
     const sx1 = slider({ label: tr('ch06-col-x1'), min: -2, max: 2, step: 0.1, value: state.x[0], format: (v) => fx(v, 1), onInput: (v) => { state.x[0] = v; drawA(); } });
     const sx2 = slider({ label: tr('ch06-col-x2'), min: -2, max: 2, step: 0.1, value: state.x[1], format: (v) => fx(v, 1), onInput: (v) => { state.x[1] = v; drawA(); } });
-    const eqHost = h('div', { class: 'ch06-eqs', 'aria-live': 'polite' });
+    const eqHost = h('div', { class: 'ch06-eqs' });
     const verdict = h('p', { class: 'ch06-verdict' });
 
     function drawA() {
@@ -80,9 +83,9 @@ export function mountCollapse(host) {
       value: state.kind,
       onChange: (k) => { state.kind = k; resetFits(); },
     });
-    const trainBtn = button({ label: tr('ch06-fit-train'), variant: 'primary', icon: 'play', onClick: () => train() });
+    const trainBtn = button({ label: tr('ch06-fit-train'), variant: 'primary', icon: 'play', onClick: () => { if (trainBtn.getAttribute('aria-disabled') === 'true') return; train(); } });
     const resetBtn = button({ label: tr('ch06-fit-reset'), onClick: () => resetFits() });
-    const status = h('p', { class: 'ch06-status', 'aria-live': 'polite' });
+    const status = h('p', { class: 'ch06-status' }); // not a live region: a tick of the training would be announced every frame
     const panelNone = panel('none');
     const panelAct = panel('act');
     const panels = h('div', { class: 'ch06-fit-grid' }, panelNone.root, panelAct.root);
@@ -119,10 +122,13 @@ export function mountCollapse(host) {
       panelNone.numbers.textContent = tr('ch06-fit-numbers', { step: a.steps, steps: FIT.steps, err: a.loss.toFixed(3) });
       panelAct.numbers.textContent = tr('ch06-fit-numbers', { step: b.steps, steps: FIT.steps, err: b.loss.toFixed(3) });
       const c = a.collapsed();
-      panelNone.note.textContent = tr('ch06-fit-none-note', { line: `y = ${fx(c.slope, 2)}·x ${c.shift < 0 && Number(Math.abs(c.shift).toFixed(2)) !== 0 ? '−' : '+'} ${Math.abs(c.shift).toFixed(2)}`, hidden: FIT.hidden });
+      panelNone.note.textContent = tr('ch06-fit-none-note', { line: lineText(c.slope, c.shift), hidden: FIT.hidden });
       panelAct.note.textContent = tr('ch06-fit-act-note', { hidden: FIT.hidden });
       const done = a.steps >= FIT.steps;
-      trainBtn.disabled = state.running || done;
+      trainBtn.setAttribute('aria-disabled', String(state.running || done));
+      // announced once when training starts, pauses or ends, never per step
+      const phase = state.running ? 'run' : done ? 'done' : a.steps ? 'pause' : 'ready';
+      if (phase !== lastPhase) { lastPhase = phase; live.say(tr(`ch06-fit-live-${phase}`, { steps: FIT.steps }), { force: phase === 'done' }); }
       status.textContent = state.running ? tr('ch06-fit-running') : done ? tr('ch06-fit-done', { steps: FIT.steps }) : a.steps ? tr('ch06-fit-paused', { step: a.steps }) : tr('ch06-fit-ready', { points: fitData().xs.length, steps: FIT.steps });
     }
 
@@ -162,7 +168,7 @@ export function mountCollapse(host) {
       h('h3', { class: 'widget-title', text: tr('ch06-fit-title') }),
       h('p', { class: 'ch06-lead', text: tr('ch06-fit-intro', { hidden: FIT.hidden, points: fitData().xs.length }) }),
       h('div', { class: 'widget-row ch06-controls' }, kindSeg.el, h('div', { class: 'widget-row' }, trainBtn, resetBtn)),
-      status,
+      status, live.el,
       panels,
       h('p', { class: 'widget-caption', text: tr('ch06-fit-cap', { steps: FIT.steps }) }));
 
@@ -174,7 +180,13 @@ export function mountCollapse(host) {
   }
 
   build();
-  onLangChange(build);
+  // A language switch rebuilds the widget but keeps the sliders, the chosen activation, the fits and a run that is going.
+  onLangChange(() => {
+    const wasRunning = state.running;
+    live.quiet(400); // the rebuild and the resumed run are not the reader's doing
+    keepFocus(host, build);
+    if (wasRunning) handles.train();
+  });
   return {
     get fits() { return fits; },
     get example() { return handles.example; },

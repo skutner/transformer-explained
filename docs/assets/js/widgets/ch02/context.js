@@ -8,6 +8,9 @@ import {
   bestMatchLevels, neighbours, pairStats, rowOf, toyExample, pieceLabel,
 } from './data.js';
 import { fx } from './strip.js';
+import { fmtInt } from '../../ui/util.js';
+import { t, joinList, bigNumber } from '../../ui/i18n.js';
+import S from '../../i18n/ch02.js';
 
 export const GROUPS = KINDS.flatMap((kind) => LANGS.map((lang) => `${kind}-${lang}`));
 export const RUNNING = { en: 'The cat sat on the mat.', ro: 'Pisica stă pe covor.' };
@@ -50,12 +53,15 @@ export async function buildContext() {
     model, tok, manifest, facts, items, byId, groupIds, kindIds, tables, output, seen, mapPool, maps, matrices, chance,
     V: learned.V, d: learned.d, learned, start,
   };
-  ctx.values = proseValues(ctx);
+  const { values, words } = proseValues(ctx);
+  ctx.values = values;
+  // Values that contain words ("a, b and c", "3.1 million") are built again when the language changes.
+  ctx.refreshWords = () => Object.assign(ctx.values, words());
   return ctx;
 }
 
 const ONE = (tok, piece) => tok.encode(piece)[0];
-const int = (n) => Number(n).toLocaleString('en-US');
+const int = fmtInt;
 
 /** Every number in the chapter's prose. The page marks the place with <span data-value="key">; ui/values.js fills it. */
 function proseValues(ctx) {
@@ -77,19 +83,26 @@ function proseValues(ctx) {
   const cat = id(' cat');
   const top3 = neighbours(T, tok, cat, 3, mapPool);
   const nn = top3.map((n) => `${pieceLabel(n.token)} (${fx(n.sim)})`);
-  const joined = nn.length > 1 ? `${nn.slice(0, -1).join(', ')} and ${nn[nn.length - 1]}` : nn[0];
-  const and = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] ?? '');
   const roAnimals = top3.filter((n) => ctx.byId.get(n.id)?.group === 'animals-ro').map((n) => pieceLabel(n.token));
   const other = top3.find((n) => ctx.byId.get(n.id)?.kind !== 'animals');
-  const favs = facts.favourites.map((f) => `the ${f.word} for the ${f.animal}`);
+  const words = () => {
+    const favs = facts.favourites.map((f) => t(S, 'ch02-fav-item', { word: f.word, animal: f.animal }));
+    return {
+      'ch02-cat-nn': joinList(nn),
+      'ch02-cat-nn-ro': joinList(roAnimals),
+      'ch02-favourites': joinList(favs),
+      'ch02-fox-food': facts.food.fox === facts.food.horse ? facts.food.fox : joinList([facts.food.fox, facts.food.horse], 'or'),
+      'ch02-gpt2-table': bigNumber(((gpt2.V * gpt2.d) / 1e6).toFixed(1), 'million'),
+    };
+  };
   const vec = (arr, n = 3, digits = 3) => `[${Array.from(arr).slice(0, n).map((v) => fx(v, digits)).join(', ')}, …]`;
 
   let ioSum = 0;
   for (const i of seen) { const a = rowOf(T, i), b = rowOf(O, i); let dt = 0, na = 0, nb = 0; for (let k = 0; k < d; k++) { dt += a[k] * b[k]; na += a[k] * a[k]; nb += b[k] * b[k]; } ioSum += dt / Math.sqrt(na * nb); }
 
-  const gpt2 = { V: 50257, d: 768 }; // Radford et al. (2019): vocabulary 50,257; smallest model d_model = 768
+  const gpt2 = { V: 50257, d: 768 }; // Radford et al. (2019): vocabulary 50 257; smallest model d_model = 768
   const share = ctx.maps.learned.shareX + ctx.maps.learned.shareY;
-  return {
+  const values = {
     'ch02-n-tokens': tokens(tok, RUNNING.en).ids.length,
     'ch02-id-cat': String(cat),
     'ch02-id-cat-prev': String(cat - 1),
@@ -127,12 +140,8 @@ function proseValues(ctx) {
     'ch02-cos-surf-within': within(kindIds.surfaces),
     'ch02-cos-food-within': within(kindIds.foods),
     'ch02-cos-place-within': within(kindIds.places),
-    'ch02-cat-nn': joined,
-    'ch02-cat-nn-ro': and(roAnimals),
     'ch02-cat-nn-other': other ? pieceLabel(other.token) : '',
     'ch02-n-other': String(ctx.items.length - 1),
-    'ch02-favourites': and(favs),
-    'ch02-fox-food': facts.food.fox === facts.food.horse ? facts.food.fox : `${facts.food.fox} or ${facts.food.horse}`,
     'ch02-ro-adj-f': facts.adjFem ?? '',
     'ch02-ro-adj-m': facts.adjMasc ?? '',
     'ch02-cos-fata-femeia': cos('Fata', 'Femeia'),
@@ -151,7 +160,8 @@ function proseValues(ctx) {
     'ch02-toy-matmul': `[${toyLook.viaMatmul.map((v) => fx(v, 3)).join(', ')}]`,
     'ch02-gpt2-d': String(gpt2.d),
     'ch02-gpt2-V': int(gpt2.V),
-    'ch02-gpt2-table': `${((gpt2.V * gpt2.d) / 1e6).toFixed(1)} million`,
     'ch02-llama-d': String(4096), // Touvron et al. (2023): LLaMA 7B, dimension 4096
   };
+  Object.assign(values, words());
+  return { values, words };
 }

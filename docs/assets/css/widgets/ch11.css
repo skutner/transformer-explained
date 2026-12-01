@@ -34,20 +34,21 @@
 .ch11-table th, .ch11-table td { padding: 0.4em 0.7em; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .ch11-table th[scope="col"] { white-space: normal; vertical-align: bottom; }
 .ch11-table th[scope="col"]:first-child, .ch11-table th[scope="row"] { text-align: left; }
+.ch11-table td:nth-child(2) { padding-left: 1em; }
 .ch11-keyname { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; }
 .ch11-key { flex: none; width: 2.75rem; height: 0.875rem; overflow: visible; }
 .ch11-race-table { margin-top: var(--space-3); }
 
 /* ---------- Learning-rate widget ---------- */
-.ch11-lr-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ch11-lr-grid { display: grid; gap: 0 var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @container widget (min-width: 760px) { .ch11-lr-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @container widget (max-width: 340px) { .ch11-lr-grid { grid-template-columns: minmax(0, 1fr); } }
-.ch11-lr-panel { min-width: 0; }
+.ch11-lr-panel { min-width: 0; display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; align-content: start; } /* five rows (name, rate, factors, picture, loss line) shared by the panels of a row, so the pictures and the lines line up */
 .ch11-lr-name { margin: 0 0 0.15rem; font-size: var(--step-0); font-weight: 650; display: flex; align-items: center; gap: 0.5rem; }
 .ch11-lr-key { flex: none; width: 1.1rem; height: 0.35rem; border-radius: 2px; background: var(--c); }
 .ch11-lr-rate { margin: 0; font-size: var(--step--1); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ch11-lr-factors { margin: 0.1rem 0 var(--space-2); font-size: 0.8125rem; color: var(--ink-2); line-height: 1.35; font-variant-numeric: tabular-nums; }
-.ch11-lr-info { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; line-height: 1.35; overflow-wrap: anywhere; }
+.ch11-lr-info { margin: var(--space-2) 0 var(--space-4); font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; line-height: 1.35; overflow-wrap: anywhere; }
 .ch11-lr-slider { margin-top: var(--space-3); }
 .ch11-lrplot, .ch11-schplot { width: 100%; min-width: 0; }
 
@@ -79,8 +80,13 @@
 .ch11-barcell { width: 40%; min-width: 7rem; }
 .ch11-bar { position: relative; height: 0.9rem; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
 .ch11-bar > span { position: absolute; left: 0; top: 0; bottom: 0; }
-.ch11-bar-raw { background: color-mix(in srgb, var(--series-8) 55%, var(--surface)); }
-.ch11-bar-clip { background: var(--series-1); height: 45%; top: 27.5%; bottom: auto; }
+.ch11-bar-raw { background: color-mix(in srgb, var(--ink) 30%, var(--surface)); }
+.ch11-bar-clip { background: var(--ink); height: 45%; top: 27.5%; bottom: auto; }
+.ch11-bar-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0 0 var(--space-2); font-size: var(--step--1); color: var(--ink-2); }
+.ch11-bar-key { display: inline-block; width: 1.4rem; height: 0.7rem; border-radius: 2px; vertical-align: -0.05rem; margin-right: 0.4rem; }
+.ch11-bar-key.ch11-bar-raw { background: color-mix(in srgb, var(--ink) 30%, var(--surface)); }
+.ch11-bar-key.ch11-bar-clip { background: var(--ink); height: 0.4rem; vertical-align: 0.1rem; }
+.ch11-exp { font-family: var(--font-sans); font-size: 0.95em; line-height: 0; }
 .ch11-norms th[scope="row"] { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 500; }
 .ch11-cards { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); }
 .ch11-card { margin: 0; min-width: 0; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface); }
@@ -97,6 +103,8 @@
 
 @container widget (max-width: 480px) {
   .ch11-table th, .ch11-table td { padding: 0.4em 0.45em; }
-  /* the bars are a second view of the two number columns; on a phone the numbers matter more than the room */
-  .ch11-norms th:nth-child(2), .ch11-norms td:nth-child(2) { display: none; }
+  .ch11-barcell { width: 22%; min-width: 4.5rem; }
+  .ch11-key { width: 2rem; }
+  .ch11-keyname { gap: 0.35rem; }
+  .ch11-table td:nth-child(2) { padding-left: 0.9em; }
 }

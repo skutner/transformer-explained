@@ -27,7 +27,11 @@
   background: color-mix(in srgb, var(--k, var(--c-token)) 13%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--k, var(--c-token)) 55%, transparent);
   border-radius: 999px;
-  white-space: nowrap;
+  /* A chip keeps its text on one line unless it is wider than its row (long labels, large iPhone text sizes): then it wraps
+     instead of pushing the page sideways. In a wrapping row of chips, short chips move to the next line first. */
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .chip::before { content: ""; width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--k, var(--c-token)); flex: none; }
 .chip.k-residual::before { border-radius: 1px; height: 0.25em; width: 1em; }
@@ -182,7 +186,9 @@
 .lp-axis { stroke: var(--axis); stroke-width: 1; }
 .lp-tick { fill: var(--ink-2); font-size: 12px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
 .lp-axis-label { fill: var(--ink-2); font-size: 12px; font-family: var(--font-sans); font-weight: 600; }
-.lp-empty { fill: var(--ink-2); font-size: 13px; font-family: var(--font-sans); }
+/* ␣ (the space marker) has no good glyph in the system sans fonts in Chrome; labels that contain it use the mono font */
+svg .has-space-mark, .diagram .dtext.has-space-mark { font-family: var(--font-mono); }
+.lp-empty { paint-order: stroke; stroke: var(--surface); stroke-width: 8px; stroke-linejoin: round; fill: var(--ink-2); font-size: 13px; font-family: var(--font-sans); }
 .lp-path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .lp-end, .lp-dot { stroke: var(--surface); stroke-width: 2; }
 .lp-crossline { stroke: var(--ink-2); stroke-width: 1; }
@@ -216,6 +222,6 @@
   border: 1.5px solid color-mix(in srgb, var(--k, var(--c-forward)) 50%, transparent);
   border-radius: 999px;
 }
-a.ws-stage:hover { background: color-mix(in srgb, var(--k, var(--c-forward)) 20%, var(--surface)); text-decoration: none; }
-.ws-stage.is-current { font-weight: 700; border-width: 2.5px; border-color: var(--k, var(--c-forward)); background: color-mix(in srgb, var(--k, var(--c-forward)) 26%, var(--surface)); }
+@media (hover: hover) { a.ws-stage:hover { background: color-mix(in srgb, var(--k, var(--c-forward)) 20%, var(--surface)); text-decoration: none; } }
+.ws-stage.is-current { font-weight: 700; border-color: var(--k, var(--c-forward)); box-shadow: 0 0 0 1px var(--k, var(--c-forward)); /* same border width as the others, so every pill has the same size */ background: color-mix(in srgb, var(--k, var(--c-forward)) 26%, var(--surface)); }
 @media (any-pointer: coarse) { .ws-stage { min-height: var(--touch); } }

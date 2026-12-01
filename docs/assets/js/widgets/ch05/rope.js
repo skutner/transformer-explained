@@ -3,7 +3,8 @@
 // pairs at different speeds. The dot product of the two turned vectors depends only on n - m.
 
 import { slider, toggle, segmented } from '../../ui/controls.js';
-import { h } from '../../ui/util.js';
+import { h, fmtInt } from '../../ui/util.js';
+import { keepFocus, liveRegion } from '../ch01/a11y.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import { mountDiagram, svg, el, g, line, circle, path, rect, label, arrow } from '../../ui/svg.js';
 import S from '../../i18n/ch05.js';
@@ -21,6 +22,7 @@ export function mountRope(host) {
   const state = { m: 2, n: 5, lock: false, base: ROPE.bases[0] };
   let diagram = null;
   let stopDiagram = null;
+  const live = liveRegion(); // one persistent live element: its text is set, not recreated, so it is announced
 
   // the longest arrow on the page sets the scale for every panel, so lengths can be compared between panels
   const maxNorm = (() => {
@@ -102,10 +104,11 @@ export function mountRope(host) {
     const allSame = sameCases.every((c) => Math.abs(c.dot - st.dot) < 1e-5);
     const rows = cases.map((c, i) => h('tr', { class: i === 4 ? 'is-contrast' : null },
       h('th', { scope: 'row', text: tr(c.key) }),
-      h('td', { text: String(c.m) }), h('td', { text: String(c.n) }),
-      h('td', { text: String(c.n - c.m) }),
-      h('td', { class: 'ch05-flag', text: fx(c.dot, 4) })));
-    return h('div', { class: 'ch05-rope-read', 'aria-live': 'polite' },
+      h('td', { 'data-label': 'm', text: String(c.m) }), h('td', { 'data-label': 'n', text: String(c.n) }),
+      h('td', { 'data-label': 'n − m', text: String(c.n - c.m) }),
+      h('td', { class: 'ch05-flag', 'data-label': tr('ch05-rope-col-dot'), text: fx(c.dot, 4) })));
+    live.say(tr('ch05-rope-live', { m, n, d: n - m, dot: fx(st.dot, 4) }));
+    return h('div', { class: 'ch05-rope-read' },
       h('div', { class: 'ch05-rope-cards' },
         h('div', { class: 'ch05-card' },
           h('div', { class: 'ch05-lab', text: tr('ch05-rope-dist') }),
@@ -159,7 +162,7 @@ export function mountRope(host) {
     const lock = toggle({ label: tr('ch05-rope-lock'), checked: state.lock, onChange: (v) => { state.lock = v; } });
     const baseSeg = segmented({
       label: tr('ch05-rope-base'),
-      options: ROPE.bases.map((b) => ({ value: b, label: String(b) })),
+      options: ROPE.bases.map((b) => ({ value: b, label: fmtInt(b) })),
       value: state.base, onChange: (v) => { state.base = v; refresh(); },
     });
 
@@ -172,7 +175,7 @@ export function mountRope(host) {
         h('span', { class: 'ch05-leg-note', text: tr('ch05-rope-leg-solid') })),
       svgHost,
       h('p', { class: 'widget-caption', text: tr('ch05-rope-fig-cap', { D: vecs.D, P: vecs.D / 2 }) }),
-      readHost,
+      readHost, live.el,
       h('p', { class: 'widget-caption', text: tr('ch05-rope-cap') }));
     diagram = mountDiagram(svgHost, build);
     stopDiagram = () => diagram?.stop();
@@ -181,7 +184,7 @@ export function mountRope(host) {
   }
 
   let ctl = render();
-  onLangChange(() => { ctl = render(); });
+  onLangChange(() => { live.quiet(); keepFocus(host, () => { ctl = render(); }); });
   return {
     state, vecs,
     /** For scripts: set positions (and the lock) the way a reader would. */

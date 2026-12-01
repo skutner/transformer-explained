@@ -22,7 +22,9 @@ export function buildOnline(width, data, step, tr2) {
   const { scores } = data.row;
   const blocks = data.run.blocks;
   const n = scores.length;
-  const perRow = width < 520 ? 6 : 12;
+  // a row holds whole blocks (a block never wraps across two rows), as close to 6 (narrow) or 12 (wide) scores as that allows
+  const target = width < 520 ? 6 : 12, bs = data.blockSize;
+  const perRow = bs <= target ? Math.floor(target / bs) * bs : target;
   const rows = Math.ceil(n / perRow);
   const left = 54; // room for the label of the running maximum
   const colW = Math.min(64, Math.floor((Math.min(width, 860) - 4 - left) / perRow));
@@ -197,11 +199,11 @@ export function mountOnline(host) {
   }
 
   render();
-  onLangChange(render);
+  const offLang = onLangChange(render);
   return {
     state, host, data,
     setStep: (s) => { state.step = s; sp.set(s, { silent: true }); redraw(); },
     set: (p) => { Object.assign(state, p); parts.kindSeg?.set(state.kind, { silent: true }); parts.bsS?.set(state.bs, { silent: true }); reflow(); },
-    stop() { diagram?.stop(); sp?.pause(); },
+    stop() { diagram?.stop(); sp?.pause(); offLang(); },   // also ends the language subscription (a detached widget would otherwise stay registered)
   };
 }

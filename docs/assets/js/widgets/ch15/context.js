@@ -6,6 +6,8 @@ import { getDemoModel } from '../../model/demo.js';
 import { generateCorpus } from '../../model/corpus.js';
 import { makeRng, splitTrainVal } from '../../engine/index.js';
 import { nextToken } from '../../model/inspect.js';
+import { makeTicker } from '../../model/yield.js';
+import { fmtInt } from '../../ui/util.js';
 import { DEFAULTS } from '../../worker/trainer.js';
 import * as S from './spec-core.js';
 import * as Q from './quant-core.js';
@@ -39,7 +41,7 @@ export function pieceLabel(piece) {
 
 const idle = () => new Promise((r) => (window.requestIdleCallback ? window.requestIdleCallback(() => r(), { timeout: 200 }) : setTimeout(r, 20)));
 const fx = (v, d = 2) => v.toFixed(d).replace('-', '−');
-const int = (v) => Math.round(v).toLocaleString('en-US');
+const int = fmtInt;
 
 /** Format a p-value the way the page shows it. */
 export function formatP(p) {
@@ -71,6 +73,10 @@ export async function measure(ctx) {
   const v = ctx.values;
   const label = (id) => pieceLabel(tok.vocab[id]);
   const cfg = model.config;
+  // Every pause is a `tick`: it only really yields after ~8 ms of work, so the page gets taps and frames in between but the
+  // measurement is not slowed by waiting for idle time.
+  const tick = makeTicker(8);
+  const idle = tick;
 
   // ---- sizes (no model runs) ----
   m.sizes = Object.fromEntries(Q.FORMATS.map((f) => [f.id, Q.modelSize(models[f.id], f.bits)]));
@@ -78,7 +84,14 @@ export async function measure(ctx) {
 
   // ---- held-out loss, same windows for all three ----
   m.loss = {};
-  for (const f of Q.FORMATS) { m.loss[f.id] = Q.meanLoss(models[f.id], windows); await idle(); }
+  // (one window takes about 2 ms to 4 ms; the ticker gives the page back after every ~8 ms, so no chunk blocks for long.
+  // The sum is added in the same order as Q.meanLoss, so the result is identical.)
+  for (const f of Q.FORMATS) {
+    let sum = 0;
+    for (const w of windows) { sum += Q.windowLoss(models[f.id], w); await tick(); }
+    m.loss[f.id] = sum / windows.length;
+    await idle();
+  }
 
   // ---- next-token probabilities after the running example ----
   m.next = Q.nextTokenAll(models, tok, RUNNING);
@@ -94,7 +107,7 @@ export async function measure(ctx) {
     const base = Q.generateIds(models.fp32, samplePrompt, SAMPLE_TOKENS, { mode: 'sample', seed });
     for (const f of ['int8', 'int4']) if (Q.firstDifference(base, Q.generateIds(models[f], samplePrompt, SAMPLE_TOKENS, { mode: 'sample', seed })) < 0) m.same[f]++;
     m.seedsTried++;
-    if (seed % 6 === 0) await idle();
+    await tick();
   }
   const greedyBase = Q.generateIds(models.fp32, samplePrompt, SAMPLE_TOKENS, { mode: 'greedy' });
   m.greedySame = ['int8', 'int4'].map((f) => Q.firstDifference(greedyBase, Q.generateIds(models[f], samplePrompt, SAMPLE_TOKENS, { mode: 'greedy' })) < 0);
@@ -117,7 +130,7 @@ export async function measure(ctx) {
     for (let i = 0; i < MEASURE_ROUNDS; i++) {
       const r = s.round();
       if (name === DEFAULT_DRAFT && !m.firstRejection && r.rejectedAt >= 0) m.firstRejection = i + 1;
-      if (i % 34 === 33) await idle();
+      await tick();
     }
     m.spec[name] = S.summarize(s.stats(), DEFAULT_K);
   }

@@ -1,6 +1,6 @@
 // Parameters panel: every table of numbers of the model, with a heatmap of the one you choose.
 
-import { h } from '../../ui/util.js';
+import { h, fmtInt } from '../../ui/util.js';
 import { Heatmap } from '../../ui/heatmap.js';
 import { button } from '../../ui/controls.js';
 import { t } from '../../ui/i18n.js';
@@ -58,13 +58,13 @@ export class ParamsPanel {
         const b = h('button', {
           type: 'button', class: 'gpt-param-row', 'aria-pressed': 'false', 'data-name': r.name,
           'aria-label': t(strings, 'gpt-s-params-sel', { name: r.name, shape: r.shape.join('×') }),
-        }, h('span', { class: 'gpt-param-name', text: r.name }), h('span', { class: 'gpt-param-shape', text: r.shape.join('×') }), h('span', { class: 'gpt-num', text: r.count.toLocaleString('en-US') }));
+        }, h('span', { class: 'gpt-param-name', text: r.name }), h('span', { class: 'gpt-param-shape', text: r.shape.join('×') }), h('span', { class: 'gpt-num', text: fmtInt(r.count) }));
         b.addEventListener('click', () => this.select(r.name));
         this.list.append(b);
       }
     }
     const count = this.rows.reduce((n, r) => n + r.count, 0);
-    this.total.textContent = t(strings, 'gpt-s-params-total', { n: count.toLocaleString('en-US'), m: this.rows.length, step: view.step.toLocaleString('en-US') });
+    this.total.textContent = t(strings, 'gpt-s-params-total', { n: fmtInt(count), m: this.rows.length, step: fmtInt(view.step) });
     this.select(this.selected && this.rows.some((r) => r.name === this.selected) ? this.selected : this.rows[0].name);
   }
 

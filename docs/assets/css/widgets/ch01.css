@@ -41,10 +41,17 @@
 
 /* ---------- Colored tokens in running text ---------- */
 .c1-box {
-  max-height: 16rem;
+  /* a whole number of lines (7 lines of 2.1rem), so the last visible line is never cut in half */
+  max-height: calc(7 * 2.1rem + 2 * var(--space-2) + 2px);
   overflow-y: auto;
   padding: var(--space-2) var(--space-3);
-  background: var(--surface);
+  /* shadows at the top and bottom edge appear only while there is more to scroll to */
+  background:
+    linear-gradient(var(--surface) 30%, transparent) top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--surface) 70%) bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, color-mix(in srgb, var(--ink) 28%, transparent), transparent) top / 100% 10px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--ink) 28%, transparent), transparent) bottom / 100% 10px no-repeat scroll;
+  background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-s);
 }
@@ -110,7 +117,12 @@
   display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
   min-height: 3rem; max-height: 12rem; overflow-y: auto;
   margin-top: var(--space-2); padding: 6px;
-  background: var(--surface-2);
+  background:
+    linear-gradient(var(--surface-2) 30%, transparent) top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--surface-2) 70%) bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, color-mix(in srgb, var(--ink) 28%, transparent), transparent) top / 100% 10px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--ink) 28%, transparent), transparent) bottom / 100% 10px no-repeat scroll;
+  background-color: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-s);
 }
@@ -136,3 +148,4 @@
 .c1-diagram { overflow-x: auto; }
 .chapter ul.chips.c1-special { margin: 0 0 var(--flow); }
 .c1-special .chip { font-family: var(--font-mono); font-size: 0.9rem; }
+.c1-vocab-empty { margin: 0; padding: 0.2rem 0.3rem; }

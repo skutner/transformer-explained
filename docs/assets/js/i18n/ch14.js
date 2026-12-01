@@ -57,6 +57,7 @@ export default {
   'ch14-mem-dh': { en: 'Numbers per head' },
   'ch14-mem-T': { en: 'Tokens in a text' },
   'ch14-mem-batch': { en: 'Texts at once (batch)' },
+  'ch14-unit-bytes': { en: 'bytes' },
   'ch14-mem-bytes': { en: 'Bytes per number' },
   'ch14-mem-bytes-4': { en: '4 (32-bit)' },
   'ch14-mem-bytes-2': { en: '2 (16-bit)' },

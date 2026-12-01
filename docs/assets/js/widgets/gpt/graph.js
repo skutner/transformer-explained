@@ -1,6 +1,6 @@
 // Graph panel: the graph view of one forward and backward pass of the current model on a short text.
 
-import { h } from '../../ui/util.js';
+import { h, fmtInt } from '../../ui/util.js';
 import { GraphView } from '../../ui/graph-view.js';
 import { button } from '../../ui/controls.js';
 import { t } from '../../ui/i18n.js';
@@ -45,7 +45,7 @@ export class GraphPanel {
     if (!this.gv) {
       this.gv = new GraphView(this.host, { tape: built.tape, mode: 'architecture', detail: true, direction: 'auto' });
     } else this.gv.setTape(built.tape);
-    this.status.textContent = t(strings, 'gpt-s-graph-at', { step: view.step.toLocaleString('en-US'), text: built.text });
+    this.status.textContent = t(strings, 'gpt-s-graph-at', { step: fmtInt(view.step), text: built.text });
     return { ms: performance.now() - t0, nodes: built.tape.nodes.length, loss: built.loss };
   }
 

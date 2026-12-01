@@ -57,8 +57,12 @@ export default {
   'ch11-lr-plot-title': { en: 'The loss of each run, step by step' },
   'ch11-lr-axis-x': { en: 'step' },
   'ch11-lr-axis-y': { en: 'loss (log scale)' },
-  'ch11-lr-plot-aria': { en: 'Loss against step for the four learning rates, on a logarithmic scale. A line that leaves the top of the plot has a loss above 10,000.' },
-  'ch11-lr-cap': { en: 'The line style tells the runs apart as well as the colour: dotted is too small, long dashes are smooth, solid is fastest here, dash-dot is too big. A line that leaves the top of the plot has a loss above 10,000.' },
+  'ch11-up-bar-raw': { en: 'before clipping' },
+  'ch11-up-bar-clip': { en: 'after clipping' },
+  'ch11-w-first': { en: 'first' },
+  'ch11-w-second': { en: 'second' },
+  'ch11-lr-plot-aria': { en: 'Loss against step for the four learning rates, on a logarithmic scale. A line that leaves the top of the plot has a loss above 10 000.' },
+  'ch11-lr-cap': { en: 'The line style tells the runs apart as well as the colour: dotted is too small, long dashes are smooth, solid is fastest here, dash-dot is too big. A line that leaves the top of the plot has a loss above 10 000.' },
 
   // ----- the schedule -----
   'ch11-sch-title': { en: 'The learning-rate schedule: warm-up, then cosine decay' },

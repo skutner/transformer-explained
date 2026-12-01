@@ -24,7 +24,12 @@ export function mountSchedule(host) {
     maxLr: GRID[sl.maxLr.get()], minLr: Math.min(GRID[sl.minLr.get()], GRID[sl.maxLr.get()]),
   });
 
+  const raw = () => ({ // the slider positions as they are (settings() clamps the floor to the peak)
+    warmupSteps: Math.round(sl.warmup.get()), totalSteps: Math.round(sl.total.get()), maxLr: GRID[sl.maxLr.get()], minLr: GRID[sl.minLr.get()],
+  });
+
   function build() {
+    if (sl.warmup) held = raw(); // a language change builds the sliders again: start them where the reader left them
     stopResize?.();
     presetSeg = segmented({
       label: tr('ch11-sch-preset'),

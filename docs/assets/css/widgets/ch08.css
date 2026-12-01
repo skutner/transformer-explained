@@ -72,6 +72,8 @@
 .ch08-pa-presets { margin-bottom: var(--space-3); gap: var(--space-2) var(--space-3); }
 .ch08-pa-presets .btn[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent); font-weight: 650; }
 .ch08-pa-sizes, .ch08-pa-design { margin-bottom: var(--space-3); }
+.ch08-pa-design > .ctl-segmented:nth-child(4) { grid-column: 1 / -1; } /* four choices: a row of their own, so "None" does not wrap alone */
+.ch08-pa-wait { margin: var(--space-1) 0 var(--space-3); }
 .ch08-pa-sizes .ctl-slider[data-unused="true"] .ctl-label { color: var(--ink-2); }
 .ch08-pa-result { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border); }
 .ch08-pa-headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem var(--space-3); }
@@ -118,5 +120,5 @@
   .ch08-cmp-table tbody th { width: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); background: var(--surface-2); border-bottom: 1px solid var(--border); }
   .ch08-cmp-table td { display: grid; grid-template-columns: minmax(5.5rem, 7rem) minmax(0, 1fr); gap: var(--space-2); border-bottom: 1px solid var(--border); }
   .ch08-cmp-table td:last-child { border-bottom: 0; }
-  .ch08-cmp-table td::before { content: attr(data-label); font-weight: 600; color: var(--ink-2); }
+  .ch08-cmp-table td::before { content: attr(data-label) "\A" attr(data-who); white-space: pre-line; font-weight: 600; color: var(--ink-2); } /* the column heads are hidden here, so each cell carries its design's name and who made it */
 }

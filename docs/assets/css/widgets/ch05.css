@@ -104,3 +104,22 @@
 @container widget (min-width: 560px) { .ch05-rope-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ch05-card { padding: var(--space-3) var(--space-4); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); min-width: 0; }
 .ch05-rope-read .data-table { margin-top: var(--space-2); }
+
+/* Narrow widgets: each row of the two tables becomes a small card (label on the left, value on the right), so every
+   column the text refers to is visible without sideways scrolling. */
+@container widget (max-width: 560px) {
+  .ch05-outtable, .ch05-outtable tbody, .ch05-outtable tr, .ch05-outtable th, .ch05-outtable td { display: block; }
+  .ch05-outtable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ch05-outtable tr { padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+  .ch05-outtable th[scope="row"] { position: static; text-align: left; padding: 0.2em 0.6em; font-weight: 650; }
+  .ch05-outtable td { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-3); text-align: right; white-space: normal; padding: 0.15em 0.6em; font-variant-numeric: tabular-nums; }
+  .ch05-outtable td::before { content: attr(data-label); text-align: left; color: var(--ink-2); font-weight: 400; flex: 1 0 auto; }
+  .ch05-outtable td.ch05-flag { text-align: right; }
+  /* the card is ruled once, by its row: no rule above or below each line inside it */
+  .data-table.ch05-outtable th, .data-table.ch05-outtable td, .data-table.ch05-outtable tr.is-contrast th, .data-table.ch05-outtable tr.is-contrast td { border: 0; }
+  .ch05-outtable tr.is-contrast { border-top: 2px solid var(--border-strong); }
+}
+
+/* Short options: one line when it fits, otherwise rows that stretch (no option alone, no overflow at large text). */
+.ch05-second .ctl-seg { max-width: 100%; }
+.ch05-second .ctl-seg-btn { flex: 1 1 auto; }

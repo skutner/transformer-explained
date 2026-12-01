@@ -8,6 +8,7 @@ import { h } from '../../ui/util.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch05.js';
 import { LabelledHeatmap } from './heat.js';
+import { keepFocus } from '../ch01/a11y.js';
 import { WORDS, MODES, ORIGINAL, SWAPPED, NEIGHBOURS, shuffledOrder, compare, fx, vec, sci } from './core.js';
 
 const tr = (k, v) => t(S, k, v);
@@ -144,10 +145,10 @@ export function mountShuffle(host, toy) {
         state.mask ? h('th', { scope: 'col', text: tr('ch05-sh-col-set') }) : null);
       const body = c.words.map((w) => h('tr', { class: w.same ? 'is-same' : 'is-diff' },
         h('th', { scope: 'row' }, h('code', { class: 'ch05-chip', style: { '--w': `var(--series-${w.word + 1})` }, text: WORDS[w.word] })),
-        h('td', { text: vec(w.outBefore, 3, 2) }),
-        h('td', { text: vec(w.outAfter, 3, 2) }),
-        h('td', { class: 'ch05-flag', text: tr(w.same ? 'ch05-sh-same' : 'ch05-sh-different') }),
-        state.mask ? h('td', { class: 'ch05-flag', text: tr(w.sameSet ? 'ch05-sh-yes' : 'ch05-sh-no') }) : null));
+        h('td', { 'data-label': tr('ch05-sh-col-before'), text: vec(w.outBefore, 3, 2) }),
+        h('td', { 'data-label': tr('ch05-sh-col-after'), text: vec(w.outAfter, 3, 2) }),
+        h('td', { class: 'ch05-flag', 'data-label': tr('ch05-sh-col-same'), text: tr(w.same ? 'ch05-sh-same' : 'ch05-sh-different') }),
+        state.mask ? h('td', { class: 'ch05-flag', 'data-label': tr('ch05-sh-col-set'), text: tr(w.sameSet ? 'ch05-sh-yes' : 'ch05-sh-no') }) : null));
       tableHost.replaceChildren(h('div', { class: 'scroll-x', 'aria-label': tr('ch05-sh-table-label') },
         h('table', { class: 'data-table ch05-outtable' }, h('thead', {}, head), h('tbody', {}, body))));
       updatePair();
@@ -173,7 +174,7 @@ export function mountShuffle(host, toy) {
   }
 
   render();
-  onLangChange(() => render());
+  onLangChange(() => keepFocus(host, render));
   return {
     state,
     get current() { return current; },

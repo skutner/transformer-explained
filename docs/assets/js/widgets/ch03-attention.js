@@ -8,7 +8,7 @@ import { fillValues } from '../ui/values.js';
 import S from '../i18n/ch03.js';
 import { getDemoModel } from '../model/demo.js';
 import { buildExample, scaleStudy, headFindings, nextToken, modelAttention, RUNNING_TEXT } from './ch03/data.js';
-import { exampleValues, scaleValues, demoValues, findingClaims } from './ch03/values.js';
+import { exampleValues, scaleValues, demoValues, findingClaims, wordValues } from './ch03/values.js';
 import { mountSteps, MULTS } from './ch03/steps.js';
 import { mountScale } from './ch03/scale.js';
 import { mountMap } from './ch03/map.js';
@@ -23,14 +23,18 @@ const hosts = {
   diagram: document.querySelector('[data-widget="ch03-qkv-diagram"]'),
 };
 
-function skeleton(message, cls = '') {
+// The loading and error messages follow a language switch for as long as they are on screen.
+let shown = null;
+function skeleton(key, cls = '') {
+  shown = { key, cls };
   for (const [name, host] of Object.entries(hosts)) {
     if (!host || name === 'diagram') continue;
     host.classList.add('ch03-widget');
-    host.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: message }));
+    host.replaceChildren(h('p', { class: ['widget-caption', cls], role: cls ? 'alert' : null, text: tr(key) }));
   }
 }
-skeleton(tr('ch03-loading'));
+skeleton('ch03-loading');
+onLangChange(() => { if (shown) skeleton(shown.key, shown.cls); });
 
 const idle = () => new Promise((r) => (window.requestIdleCallback ? window.requestIdleCallback(() => r(), { timeout: 300 }) : setTimeout(r, 30)));
 
@@ -40,7 +44,12 @@ const handles = {};
 if (hosts.diagram) {
   const inner = h('div', { class: 'ch03-diagram-host' });
   hosts.diagram.classList.add('ch03-widget');
-  hosts.diagram.replaceChildren(h('h3', { class: 'widget-title', text: tr('ch03-dg-title') }), inner, h('p', { class: 'widget-caption' }, ...rich(tr('ch03-dg-caption'))));
+  const dgTitle = h('h3', { class: 'widget-title' });
+  const dgCaption = h('p', { class: 'widget-caption' });
+  const dgText = () => { dgTitle.textContent = tr('ch03-dg-title'); dgCaption.replaceChildren(...rich(tr('ch03-dg-caption'))); };
+  dgText();
+  onLangChange(dgText);
+  hosts.diagram.replaceChildren(dgTitle, inner, dgCaption);
   handles.diagram = mountQkvDiagram(inner);
 }
 
@@ -49,6 +58,7 @@ const ready = (async () => {
   await idle(); // the first paint comes before the work below
   const example = buildExample(tok);
   const study = scaleStudy();
+  shown = null;
   const ctx = { model, tok, manifest, example, study };
   handles.ctx = ctx;
   if (hosts.steps) handles.steps = mountSteps(hosts.steps, ctx);
@@ -59,7 +69,7 @@ const ready = (async () => {
   const next = nextToken(model, tok, 'The cat sat on the', { k: 3 });
   ctx.findings = findings;
   ctx.values = { ...exampleValues(example), ...scaleValues(study), ...demoValues(ctx, findings, next) };
-  const fill = () => fillValues(document.querySelector('article'), ctx.values);
+  const fill = () => { Object.assign(ctx.values, wordValues(example)); fillValues(document.querySelector('article'), ctx.values); };
   fill();
   onLangChange(fill);
   for (const host of Object.values(hosts)) if (host) host.dataset.ready = 'true';
@@ -67,7 +77,7 @@ const ready = (async () => {
   return ctx;
 })().catch((err) => {
   console.error('ch03: could not start the widgets', err);
-  skeleton(tr('ch03-error'), 'ch03-error');
+  skeleton('ch03-error', 'ch03-error');
   throw err;
 });
 

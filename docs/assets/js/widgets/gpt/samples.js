@@ -1,6 +1,6 @@
 // Samples panel: text the model writes every N steps while it trains, and a Generate form with the sampling controls.
 
-import { h } from '../../ui/util.js';
+import { h, fmtInt } from '../../ui/util.js';
 import { slider, segmented, button } from '../../ui/controls.js';
 import { t } from '../../ui/i18n.js';
 import strings from '../../i18n/gpt.js';
@@ -92,7 +92,7 @@ export class SamplesPanel {
     this.empty.hidden = true;
     this.list.replaceChildren(...this.items.map((it, i) => h('article', { class: ['gpt-sample', i === 0 && 'is-new'] },
       h('header', { class: 'gpt-sample-head' },
-        h('strong', { text: t(strings, 'gpt-s-sample-step', { step: it.step.toLocaleString('en-US') }) }),
+        h('strong', { text: t(strings, 'gpt-s-sample-step', { step: fmtInt(it.step) }) }),
         h('span', { class: 'gpt-sample-prompt', text: it.seeded || !it.prompt ? t(strings, 'gpt-s-sample-prompt-none') : t(strings, 'gpt-s-sample-prompt', { prompt: it.prompt }) })),
       h('pre', { class: 'gpt-text' }, h('span', { class: 'gpt-text-prompt', text: it.prompt }), it.text))));
   }

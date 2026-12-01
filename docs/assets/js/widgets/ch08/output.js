@@ -3,7 +3,7 @@
 // matrix), and its probability (the softmax of all the scores). Choosing a row shows the multiplication and the
 // division behind its two bars. All numbers come from analyse() in context.js, which reads them off the recorded tape.
 
-import { h, formatNumber } from '../../ui/util.js';
+import { h, formatNumber, fmtInt } from '../../ui/util.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import { segmented } from '../../ui/controls.js';
 import { Heatmap } from '../../ui/heatmap.js';
@@ -13,7 +13,7 @@ import { show, unembeddingColumn, dot } from './context.js';
 const tr = (k, v) => t(S, k, v);
 const f2 = (v) => v.toFixed(2).replace('-', '−');
 const f3 = (v) => v.toFixed(3);
-const big = (v) => Math.round(v).toLocaleString('en-US');
+const big = fmtInt;
 
 export const PROMPTS = [
   { id: 'running', text: 'The cat sat on the' },
@@ -103,7 +103,11 @@ export function mountOutput(host, ctx) {
       label: tr('ch08-out-prompt'),
       options: PROMPTS.map((p) => ({ value: p.id, label: p.text })),
       value: state.prompt,
-      onChange: (v) => { state.prompt = v; compute(); render(); },
+      onChange: (v) => {
+        const had = host.contains(document.activeElement); // the chips are rebuilt: keep the keyboard on the chosen one
+        state.prompt = v; compute(); render();
+        if (had) host.querySelector(`.ctl-seg-btn[data-option="${v}"]`)?.focus({ preventScroll: true });
+      },
     });
     const { list, other, shownP, rest } = bars();
     const sel = data.top[state.token];

@@ -8,6 +8,7 @@ import { h, uid } from '../../ui/util.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch03.js';
 import { RUNNING_TEXT, modelAttention, sharing, fx } from './data.js';
+import { keepFocus } from '../ch01/a11y.js';
 
 const tr = (k, v) => t(S, k, v);
 export const PRESETS = [RUNNING_TEXT, 'The dog sat on the rug.', 'The cat drank the milk.', 'The boy ran to the park.', 'Pisica stă pe covor.'];
@@ -100,7 +101,14 @@ export function mountMap(host, ctx, prev) {
     h('p', { class: 'widget-caption', text: tr('ch03-map-caption') }));
   compute();
 
-  const off = onLangChange(() => { off(); clearTimeout(timer); hm?.destroy(); mountMap(host, ctx, { state }); });
+  const off = onLangChange(() => {
+    off();
+    // Text typed in the last 150 ms is kept: it is read from the field before the widget is built again.
+    clearTimeout(timer);
+    state.text = input.value;
+    hm?.destroy();
+    keepFocus(host, () => mountMap(host, ctx, { state }));
+  });
   return {
     state,
     get data() { return data; },

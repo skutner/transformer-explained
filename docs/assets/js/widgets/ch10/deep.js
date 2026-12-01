@@ -19,11 +19,12 @@ export function mountDeep(host) {
   let curves = null;
 
   const compute = () => { curves = deepCurves(state); return curves; };
-  const depthSl = slider({ label: tr('ch10-deep-depth'), min: DEEP.depth.min, max: DEEP.depth.max, step: DEEP.depth.step, value: state.depth, format: (v) => String(v), onInput: (v) => { state.depth = v; update(); } });
-  const gainSl = slider({ label: tr('ch10-deep-gain'), min: DEEP.gain.min, max: DEEP.gain.max, step: DEEP.gain.step, value: state.gain, format: (v) => v.toFixed(2), onInput: (v) => { state.gain = v; update(); } });
-  const shortcut = toggle({ label: tr('ch10-deep-shortcut'), checked: state.residual, onChange: (on) => { state.residual = on; update(); } });
-  const plotHost = h('div', { class: 'ch10-plot-host' });
-  const readout = h('p', { class: 'ch10-readout', role: 'status', 'aria-live': 'polite' });
+  let depthSl = null, gainSl = null, shortcut = null, plotHost = null, readout = null;
+  let pending = 0; // a slider can fire faster than the screen draws: the experiment runs once per frame, with the latest values
+  const schedule = () => {
+    if (pending) return;
+    pending = requestAnimationFrame(() => { pending = 0; update(); });
+  };
 
   function draw(width) {
     const { mine, typical } = curves;
@@ -44,6 +45,7 @@ export function mountDeep(host) {
   }
 
   function update() {
+    cancelAnimationFrame(pending); pending = 0;
     compute();
     const r = curves.ratio;
     const kind = r < 0.1 ? 'fade' : r > 10 ? 'grow' : 'steady';
@@ -51,14 +53,24 @@ export function mountDeep(host) {
     diagram?.rebuild();
   }
 
-  host.replaceChildren(
-    h('div', { class: 'widget-controls ch10-controls' }, depthSl.el, gainSl.el, h('div', { class: 'ch10-deep-toggle' }, shortcut.el)),
-    readout, plotHost,
-    h('p', { class: 'widget-caption', text: tr('ch10-deep-cap', { width: DEEP.width }) }));
-  compute();
-  diagram = mountDiagram(plotHost, draw);
-  update();
-  stops.push(onLangChange(() => update()));
+  function build() {
+    diagram?.stop();
+    depthSl = slider({ label: tr('ch10-deep-depth'), min: DEEP.depth.min, max: DEEP.depth.max, step: DEEP.depth.step, value: state.depth, format: (v) => String(v), onInput: (v) => { state.depth = v; schedule(); } });
+    gainSl = slider({ label: tr('ch10-deep-gain'), min: DEEP.gain.min, max: DEEP.gain.max, step: DEEP.gain.step, value: state.gain, format: (v) => v.toFixed(2), onInput: (v) => { state.gain = v; schedule(); } });
+    shortcut = toggle({ label: tr('ch10-deep-shortcut'), checked: state.residual, onChange: (on) => { state.residual = on; update(); } });
+    plotHost = h('div', { class: 'ch10-plot-host' });
+    readout = h('p', { class: 'ch10-readout', role: 'status', 'aria-live': 'polite' });
+    host.replaceChildren(
+      h('h3', { class: 'widget-title', text: tr('ch10-deep-title') }),
+      h('div', { class: 'widget-controls ch10-controls' }, depthSl.el, gainSl.el, h('div', { class: 'ch10-deep-toggle' }, shortcut.el)),
+      readout, plotHost,
+      h('p', { class: 'widget-caption', text: tr('ch10-deep-cap', { width: DEEP.width }) }));
+    compute();
+    diagram = mountDiagram(plotHost, draw);
+    update();
+  }
+  build();
+  stops.push(onLangChange(build));
 
   return {
     state,
@@ -69,6 +81,6 @@ export function mountDeep(host) {
       return curves;
     },
     curves: () => curves,
-    destroy() { diagram.stop(); stops.forEach((s) => s()); },
+    destroy() { cancelAnimationFrame(pending); diagram.stop(); stops.forEach((s) => s()); },
   };
 }

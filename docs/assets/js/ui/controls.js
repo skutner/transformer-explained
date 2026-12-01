@@ -4,12 +4,27 @@
 
 import { h, uid } from './util.js';
 import { icon } from './icons.js';
-import { t } from './i18n.js';
+import { t, onLangChange } from './i18n.js';
 import ui from '../i18n/components.js';
+
+/** Calls fn on every language change while `node` is in the page; stops by itself once the node has been removed after being in it. */
+function followLang(node, fn) {
+  // `seen` once the node has been on the page, so a control that was removed unsubscribes itself. A control built inside
+  // another language listener is inserted in the same task: check again one frame later.
+  let seen = node.isConnected;
+  if (!seen && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { if (node.isConnected) seen = true; });
+  const stop = onLangChange(() => {
+    if (node.isConnected) seen = true; else if (seen) { stop(); return; }
+    fn();
+  });
+  return stop;
+}
 
 /**
  * slider({ label, min, max, step, value, format, onInput, onChange, stepButtons })
- * Returns { el, input, get(), set(v, {silent}), setRange(min, max, step), setLabel(text) }.
+ * Returns { el, input, get(), set(v, {silent}), setRange(min, max, step), setLabel(text), destroy() }.
+ * The step buttons' aria-labels follow the language by themselves (and setLabel); a widget calls setLabel(text) from its own
+ * onLangChange listener for the label.
  * onInput fires while dragging and on every step; onChange when a gesture ends.
  */
 export function slider({ label, min = 0, max = 1, step = 0.01, value = min, format, onInput, onChange, stepButtons = true, id = uid('sl') } = {}) {
@@ -17,10 +32,11 @@ export function slider({ label, min = 0, max = 1, step = 0.01, value = min, form
   const labelEl = h('label', { class: 'ctl-label', for: id, text: label });
   const out = h('output', { class: 'ctl-value', for: id });
   const input = h('input', { type: 'range', class: 'ctl-range', id, min, max, step, value });
+  const stepLabel = (dir) => `${t(ui, dir < 0 ? 'ui-minus' : 'ui-plus')}: ${label}`;
   const mk = (dir) => h('button', {
     type: 'button',
     class: 'btn btn-icon btn-step',
-    'aria-label': `${t(ui, dir < 0 ? 'ui-minus' : 'ui-plus')}: ${label}`,
+    'aria-label': stepLabel(dir),
     onClick: () => {
       if (dir < 0) input.stepDown(); else input.stepUp();
       sync();
@@ -46,12 +62,22 @@ export function slider({ label, min = 0, max = 1, step = 0.01, value = min, form
   input.addEventListener('input', () => { sync(); onInput?.(Number(input.value)); });
   input.addEventListener('change', () => { sync(); onChange?.(Number(input.value)); });
   sync();
+  const stopLang = followLang(el, () => {
+    if (minus) minus.setAttribute('aria-label', stepLabel(-1));
+    if (plus) plus.setAttribute('aria-label', stepLabel(1));
+  });
   return {
     el, input,
+    destroy: stopLang,
     get: () => Number(input.value),
     set(v, { silent = false } = {}) { input.value = v; sync(); if (!silent) onInput?.(Number(input.value)); },
     setRange(lo, hi, st) { input.min = lo; input.max = hi; if (st != null) input.step = st; sync(); },
-    setLabel(text) { labelEl.textContent = text; },
+    setLabel(text) {
+      label = text;
+      labelEl.textContent = text;
+      if (minus) minus.setAttribute('aria-label', stepLabel(-1));
+      if (plus) plus.setAttribute('aria-label', stepLabel(1));
+    },
   };
 }
 
@@ -70,7 +96,11 @@ export function toggle({ label, checked = false, onChange, id = uid('tg') } = {}
   return { el, get: () => checked, set, setLabel: (text) => { labelEl.textContent = text; } };
 }
 
-/** segmented({ label, options: [{value, label}], value, onChange }) -> { el, get(), set(v, {silent}) }. A radio group; arrow keys move the choice. */
+/**
+ * segmented({ label, options: [{value, label}], value, onChange }) -> { el, get(), set(v, {silent}), setLabel(text), setOptions(options) }.
+ * A radio group; arrow keys move the choice. setOptions(options) renames the buttons in place (same values, same order),
+ * so a widget can relabel on a language change without rebuilding the control (focus and choice stay).
+ */
 export function segmented({ label, options, value, onChange, id = uid('sg') } = {}) {
   let current = value ?? options[0]?.value;
   const labelEl = label ? h('div', { class: 'ctl-label', id: id + '-label', text: label }) : null;
@@ -105,7 +135,13 @@ export function segmented({ label, options, value, onChange, id = uid('sg') } = 
     });
   });
   paint();
-  return { el, get: () => current, set };
+  return {
+    el, get: () => current, set,
+    setLabel(text) { if (labelEl) labelEl.textContent = text; },
+    setOptions(next) {
+      next.forEach((o, i) => { if (buttons[i]) { buttons[i].textContent = o.label; options[i] = { ...options[i], label: o.label }; } });
+    },
+  };
 }
 
 /** button({ label, onClick, variant: 'default' | 'primary' | 'ghost', icon, title, iconOnly }) -> HTMLButtonElement */

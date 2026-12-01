@@ -3,6 +3,7 @@
 // from the real tokenizers and filled into the prose with fillValues; none is typed in the HTML.
 
 import { fillValues } from '../ui/values.js';
+import { fmtInt } from '../ui/util.js';
 import { getDemoModel } from '../model/demo.js';
 import { mountTrainer, learnMerges, DEFAULT_TRAINING_TEXT } from './ch01/trainer.js';
 import { mountCompare, mountBytes, EXAMPLE_EN, EXAMPLE_RO } from './ch01/compare.js';
@@ -12,7 +13,6 @@ import { show } from './ch01/pairs.js';
 
 const utf8 = new TextEncoder();
 const fixed = (r, d = 2) => r.toFixed(d);
-const thousands = (n) => n.toLocaleString('en-US');
 
 /** The numbers and strings of the prose that need no model files. */
 function textValues() {
@@ -62,7 +62,7 @@ function demoValues(lex, manifest) {
     'ch01-demo-256': show(bpe.vocab[256]),
     'ch01-dmodel': dModel,
     'ch01-ctx': manifest.config.contextLength,
-    'ch01-embed-params': thousands(bpe.vocabSize * dModel),
+    'ch01-embed-params': fmtInt(bpe.vocabSize * dModel),
     'ch01-id-a': idOf('ă').join(', '),
     'ch01-id-The': idOf('The').join(', '),
     'ch01-id-sp-the': idOf(' the').join(', '),

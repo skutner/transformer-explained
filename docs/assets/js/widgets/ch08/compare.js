@@ -53,6 +53,7 @@ export const ROWS = [
 
 export function mountCompare(host, { sizes }) {
   let cols = null;
+  sizes = { ...sizes };
 
   function render() {
     cols = COLUMNS.map((c) => ({ ...c, d: describePreset(c.id, sizes) }));
@@ -68,7 +69,7 @@ export function mountCompare(host, { sizes }) {
         ...cols.map((c, i) => {
           const cell = c.d[r.id];
           const changed = i > 0 && cols[i - 1].d[r.id].key !== cell.key;
-          return h('td', { class: [changed && 'is-changed', cell.num && 'is-num'], 'data-label': tr(c.name), 'data-key': cell.key, text: cell.text });
+          return h('td', { class: [changed && 'is-changed', cell.num && 'is-num'], 'data-label': tr(c.name), 'data-who': tr(c.who), 'data-key': cell.key, text: cell.text });
         }));
     });
     const notes = [];
@@ -85,5 +86,10 @@ export function mountCompare(host, { sizes }) {
 
   render();
   onLangChange(() => render());
-  return { columns: () => cols, rows: () => ROWS };
+  return {
+    columns: () => cols,
+    rows: () => ROWS,
+    /** The demo model's sizes, once they are known to differ from the ones the table started with. */
+    setSizes(next) { sizes = { ...next }; render(); },
+  };
 }

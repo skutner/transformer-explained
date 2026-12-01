@@ -14,6 +14,9 @@
 // The engine's LayerNorm always has a shift; its Linear layers have a bias only when config.bias is on, and the
 // output layer never has one.
 
+import { fmtInt } from '../../ui/util.js';
+import { bigNumber } from '../../ui/words.js';
+
 /** The names of the five parts the widget and the chapter use, in order. */
 export const PARTS = ['embeddings', 'attention', 'mlp', 'norms', 'output'];
 
@@ -118,14 +121,17 @@ export function kvOptions(h) {
   return out;
 }
 
-/** "6,738,415,616" */
-export const int = (n) => Math.round(n).toLocaleString('en-US');
+/** "6 738 415 616" (a narrow no-break space every three digits from 5 digits up; see DEVELOPMENT.md section 8) */
+export const int = (n) => fmtInt(n);
 
-/** "6.74 billion", "124 million", "164 thousand", "6,000"; two or three significant digits, for headlines only. */
-export function approx(n) {
-  const unit = (v, name) => `${v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)} ${name}`;
-  if (n >= 1e9) return unit(n / 1e9, 'billion');
-  if (n >= 1e6) return unit(n / 1e6, 'million');
-  if (n >= 1e4) return unit(n / 1e3, 'thousand');
+/**
+ * "6.74 billion", "124 million", "164 thousand", "6000"; two or three significant digits, for headlines only. The scale
+ * word comes from bigNumber, so it follows `lang` ("6.74 miliarde", "124 de milioane"); build it again when the language changes.
+ */
+export function approx(n, lang = 'en') {
+  const num = (v) => (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2));
+  if (n >= 1e9) return bigNumber(num(n / 1e9), 'billion', lang);
+  if (n >= 1e6) return bigNumber(num(n / 1e6), 'million', lang);
+  if (n >= 1e4) return bigNumber(num(n / 1e3), 'thousand', lang);
   return int(n);
 }

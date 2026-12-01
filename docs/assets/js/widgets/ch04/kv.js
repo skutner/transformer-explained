@@ -8,6 +8,8 @@ import { h } from '../../ui/util.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import { svg, box, dot, label, line, g, mountDiagram } from '../../ui/svg.js';
 import S from '../../i18n/ch04.js';
+import { rich, setRich } from '../ch03/rich.js';
+import { keepFocus } from '../ch01/a11y.js';
 import {
   BIG, EXAMPLE_TOKENS, BYTES_PER_NUMBER, D_OPTIONS, L_OPTIONS, headOptions, kvOptions, attnParams, attnParamsPerLayer, kvPerToken, kvBytes, variantOf, bytesText, int,
 } from './counts.js';
@@ -64,7 +66,7 @@ export function mountKV(host, { demo = null } = {}) {
     const hasMoreDots = gSize > dotsPer;
     const yQ = 52, yKV = 128, hKV = 34, yLab = 184;
     const cappedGroups = kv > nG, cappedDots = hasMoreDots;
-    const H_SVG = 262;
+    const H_SVG = 270;
     const root = svg(W, H_SVG, {
       label: tr('ch04-kv-diagram-label', { h: H, kv, g: gSize }),
     });
@@ -89,8 +91,8 @@ export function mountKV(host, { demo = null } = {}) {
     }
     root.append(label(pad, 214, tr('ch04-kv-kv-head', { kv }), { anchor: 'start', size: 13, weight: 650 }));
     let noteY = 238;
-    if (cappedGroups) { root.append(label(pad, noteY, tr('ch04-kv-cap-groups', { n: nG, kv }), { anchor: 'start', size: 12, cls: 'dtext-sub' })); noteY += 16; }
-    if (cappedDots) { root.append(label(pad, noteY, tr('ch04-kv-cap-dots', { n: dotsPer - 1, g: gSize }), { anchor: 'start', size: 12, cls: 'dtext-sub' })); }
+    if (cappedGroups) { root.append(label(pad, noteY, tr('ch04-kv-cap-groups', { n: nG, kv }), { anchor: 'start', size: 13, cls: 'dtext-sub' })); noteY += 18; }
+    if (cappedDots) { root.append(label(pad, noteY, tr('ch04-kv-cap-dots', { n: dotsPer - 1, g: gSize }), { anchor: 'start', size: 13, cls: 'dtext-sub' })); }
     return root;
   }
 
@@ -113,8 +115,8 @@ export function mountKV(host, { demo = null } = {}) {
       ['kv', tr('ch04-kv-row-kv'), (c) => int(c.kv)],
       ['params', tr('ch04-kv-row-params'), (c) => int(attnParams(m(c)))],
       ['per-token', tr('ch04-kv-row-per-token'), (c) => int(perToken(c))],
-      ['bytes', tr('ch04-kv-row-bytes'), (c) => bytesText(kvBytes(m(c), 1, BYTES_PER_NUMBER))],
-      ['long', tr('ch04-kv-row-long', { n: int(EXAMPLE_TOKENS) }), (c) => bytesText(kvBytes(m(c), EXAMPLE_TOKENS, BYTES_PER_NUMBER))],
+      ['bytes', tr('ch04-kv-row-bytes'), (c) => bytesText(kvBytes(m(c), 1, BYTES_PER_NUMBER), tr('ch04-unit-bytes'))],
+      ['long', tr('ch04-kv-row-long', { n: int(EXAMPLE_TOKENS) }), (c) => bytesText(kvBytes(m(c), EXAMPLE_TOKENS, BYTES_PER_NUMBER), tr('ch04-unit-bytes'))],
       ['saving', tr('ch04-kv-row-saving'), (c) => (c.kv === state.h ? '–' : `${Math.round((1 - perToken(c) / full) * 100)}%`)],
     ];
     const long = { mha: tr('ch04-kv-mha-long'), gqa: tr('ch04-kv-gqa-long'), mqa: tr('ch04-kv-mqa-long') };
@@ -131,7 +133,7 @@ export function mountKV(host, { demo = null } = {}) {
   function renderStatus() {
     const { d, h: H, kv, L } = state;
     const key = { mha: 'ch04-kv-status-mha', gqa: 'ch04-kv-status-gqa', mqa: 'ch04-kv-status-mqa' }[variant()];
-    ui.status.textContent = tr(key, { h: H, kv, g: H / kv, dh: d / H, per: int(kvPerToken({ d, h: H, kv, L })), layer: int(attnParamsPerLayer({ d, h: H, kv })) });
+    setRich(ui.status, tr(key, { h: H, kv, g: H / kv, dh: d / H, per: int(kvPerToken({ d, h: H, kv, L })), layer: int(attnParamsPerLayer({ d, h: H, kv })) }));
   }
 
   function syncControls() {
@@ -195,6 +197,7 @@ export function mountKV(host, { demo = null } = {}) {
       value: variant(),
       onChange: (v) => setVariant(v),
     });
+    setRich(sliders.kv.el.querySelector('.ctl-label'), tr('ch04-kv-kvh')); // h_kv with a real subscript
     const demoBtn = button({ label: tr('ch04-kv-preset-demo'), onClick: () => state.demo && applyPreset(state.demo) });
     if (!state.demo) { demoBtn.disabled = true; demoBtn.title = tr('ch04-kv-preset-wait'); }
     const bigBtn = button({ label: tr('ch04-kv-preset-big'), onClick: () => applyPreset({ ...BIG, kv: 8 }) });
@@ -212,13 +215,13 @@ export function mountKV(host, { demo = null } = {}) {
       ui.status, ui.diagram, ui.table,
       h('p', { class: 'widget-caption', text: tr('ch04-kv-caption', { b: BYTES_PER_NUMBER }) }),
       h('p', { class: 'widget-caption c4-formulas' },
-        h('span', { text: tr('ch04-kv-formula-params') }), h('br'),
-        h('span', { text: tr('ch04-kv-formula-kv') })));
+        h('span', {}, ...rich(tr('ch04-kv-formula-params'))), h('br'),
+        h('span', {}, ...rich(tr('ch04-kv-formula-kv')))));
     refresh();
   }
 
   render();
-  onLangChange(() => render());
+  onLangChange(() => { diagram?.stop(); diagram = null; keepFocus(host, render); });
   return {
     state,
     model,

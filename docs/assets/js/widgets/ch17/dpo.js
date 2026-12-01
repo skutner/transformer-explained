@@ -32,11 +32,12 @@ export function mountDpo(host) {
       format: (v) => v.toFixed(2),
       onInput: (v) => { state.beta = v; paint(); },
     });
-    ui = { out: h('div', { class: 'ch17-dpo-out' }) };
+    ui = { out: h('div', { class: 'ch17-dpo-out' }), live: h('p', { class: 'visually-hidden', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }) };   // persistent live region
     host.replaceChildren(
       h('h3', { class: 'widget-title', text: tr('ch17-dpo-title') }),
       h('p', { class: 'ch17-lead', text: tr('ch17-dpo-lead') }),
       h('div', { class: 'ch17-controls' }, ctl.el),
+      ui.live,
       ui.out,
       h('p', { class: 'widget-caption', text: tr('ch17-dpo-cap') }));
     paint();
@@ -49,7 +50,7 @@ export function mountDpo(host) {
       d,
       el: h('section', { class: 'ch17-dpo-card', 'data-pair': p.id },
         h('h4', { class: 'ch17-h4' }, tr('ch17-dpo-pair'), ' ', h('code', { text: `“${p.prompt}”` })),
-        h('div', { class: 'scroll-x' }, h('table', { class: 'data-table ch17-table' },
+        h('div', { class: 'scroll-x' }, h('table', { class: 'data-table ch17-table ch17-dpo-table' },
           h('thead', {}, h('tr', {},
             h('th', { scope: 'col', text: '' }),
             h('th', { scope: 'col' }, tr('ch17-dpo-preferred'), ' ', h('code', { text: show(p.preferred) })),
@@ -71,8 +72,10 @@ export function mountDpo(host) {
     if (!list) { ui.out.replaceChildren(h('p', { class: 'ch17-msg', text: tr('ch17-lora-loading') })); return; }
     const cards = list.map(card);
     const trained = list.every((p) => p.trained);
+    const note = trained ? tr('ch17-dpo-trained') : tr('ch17-dpo-untrained', { ln2: f3(Math.LN2) });
+    ui.live.textContent = note;
     ui.out.replaceChildren(
-      h('p', { class: 'ch17-note', role: 'status', text: trained ? tr('ch17-dpo-trained') : tr('ch17-dpo-untrained', { ln2: f3(Math.LN2) }) }),
+      h('p', { class: 'ch17-note', text: note }),
       ...cards.map((c) => c.el));
     host.dataset.state = trained ? 'trained' : 'untrained';
   }

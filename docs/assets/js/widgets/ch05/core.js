@@ -7,6 +7,7 @@
 import {
   Attention, GPT, makeRng, randn, tensor, reshape, matmul, transpose, mulScalar, softmax, causalMask, rope,
 } from '../../engine/index.js';
+import { fmtInt } from '../../ui/util.js';
 
 /** Float32 arithmetic: two sums that add the same numbers in another order differ by about 1e-7. Above this, two numbers are different. */
 export const SAME = 1e-5;
@@ -249,9 +250,9 @@ export function proseValues(toy) {
   v['ch05-ob-T'] = T;
 
   // --- learned positions: GPT-2 scale (context size from the GPT-2 report, width of the smallest model) ---
-  v['ch05-gpt2-ctx'] = (1024).toLocaleString('en-US');
+  v['ch05-gpt2-ctx'] = fmtInt(1024);
   v['ch05-gpt2-d'] = String(768);
-  v['ch05-gpt2-pos-table'] = (1024 * 768).toLocaleString('en-US');
+  v['ch05-gpt2-pos-table'] = fmtInt(1024 * 768);
 
   // --- sinusoidal ---
   const small = sinusoidalTable(8, 8);
@@ -275,7 +276,7 @@ export function proseValues(toy) {
   v['ch05-sin-dot-far'] = num(peDot(big, pc[0], pc[1]), 3);
   v['ch05-sin-dot-same'] = num(peDot(big, EXAMPLE.sin.same, EXAMPLE.sin.same), 3);
   v['ch05-sin-wave-fast'] = num(2 * Math.PI, 2);
-  v['ch05-sin-wave-slow'] = Math.round(2 * Math.PI * 10000).toLocaleString('en-US');
+  v['ch05-sin-wave-slow'] = fmtInt(Math.round(2 * Math.PI * 10000));
 
   // --- RoPE worked example (the widget's vectors; D numbers, D/2 pairs) ---
   const vecs = ropeVectors();
@@ -285,7 +286,7 @@ export function proseValues(toy) {
   Object.assign(v, {
     'ch05-rope-m1': m1, 'ch05-rope-n1': n1, 'ch05-rope-d1': n1 - m1, 'ch05-rope-shift': s1,
     'ch05-rope-m2': m1 + s1, 'ch05-rope-n2': n1 + s1, 'ch05-rope-n3': n3, 'ch05-rope-d3': n3 - m3,
-    'ch05-rope-base': base.toLocaleString('en-US').replace(/,/g, ''),
+    'ch05-rope-base': fmtInt(base),
   });
   v['ch05-rope-D'] = vecs.D;
   v['ch05-rope-pairs'] = vecs.D / 2;

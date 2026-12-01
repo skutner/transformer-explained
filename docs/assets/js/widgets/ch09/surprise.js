@@ -95,7 +95,7 @@ export function mountSurprise(host) {
       if (W < 480) continue; // narrow: the buttons above the plot give these numbers
       const right = p > 0.7;
       layer.append(el('text', {
-        x: X(p) + (right ? -9 : 9), y: Y(s) + (p === 1 ? -28 : p >= 0.4 ? -14 : 0), 'text-anchor': right ? 'end' : 'start',
+        x: X(p) + (right ? -9 : 9), y: Y(s) + (p >= 0.4 ? -14 : 0), 'text-anchor': right ? 'end' : 'start',
         'dominant-baseline': 'central', class: 'ch09-mark-text', text: `${fmtP(p)}: ${f2(s)}`,
       }));
     }

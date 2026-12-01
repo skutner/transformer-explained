@@ -3,7 +3,7 @@
 // The rounding is simulated (see quant-core.js); only the weights are rounded.
 
 import { slider, segmented, button } from '../../ui/controls.js';
-import { h, onResize, uid } from '../../ui/util.js';
+import { h, onResize, uid, fmtInt } from '../../ui/util.js';
 import { t, onLangChange } from '../../ui/i18n.js';
 import S from '../../i18n/ch15.js';
 import * as Q from './quant-core.js';
@@ -11,7 +11,7 @@ import { histogramData, drawHistogram } from './histogram.js';
 import { PROMPTS, SAMPLE_PROMPT, SAMPLE_TOKENS, pieceLabel } from './context.js';
 
 const tr = (k, v) => t(S, k, v);
-const n0 = (v) => Math.round(v).toLocaleString('en-US');
+const n0 = fmtInt;
 const f4 = (v) => v.toFixed(4).replace('-', '−');
 const f3 = (v) => v.toFixed(3).replace('-', '−');
 const f2 = (v) => v.toFixed(2).replace('-', '−');

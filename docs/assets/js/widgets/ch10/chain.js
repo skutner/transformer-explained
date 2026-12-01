@@ -139,31 +139,39 @@ export function mountChain(host) {
   const update = () => {
     diagram.rebuild();
     table();
-    readout.textContent = tr('ch10-chain-readout', { L: fx(run.value.L, 2), x: fx(state.x, 1), w: fx(state.w, 2), b: fx(state.b, 2), y: fx(CHAIN.y, 0) });
+    readout.textContent = readoutText();
   };
 
-  const sliders = (['x', 'w', 'b']).map((k) => slider({
-    label: tr(`ch10-chain-sl-${k}`), min: CHAIN.ranges[k].min, max: CHAIN.ranges[k].max, step: CHAIN.ranges[k].step, value: state[k],
-    format: (v) => fx(v, k === 'x' ? 1 : 2), onInput: (v) => { state[k] = v; update(); },
-  }));
-  const leafSeg = segmented({
-    label: tr('ch10-chain-follow'), options: ['w', 'b', 'x'].map((k) => ({ value: k, label: k })), value: state.leaf,
-    onChange: (v) => { state.leaf = v; update(); },
-  });
-  const readout = h('p', { class: 'ch10-readout', role: 'status', 'aria-live': 'polite' });
-  const stage = h('div', { class: 'ch10-chain-stage' });
-  host.replaceChildren(
-    h('div', { class: 'widget-controls ch10-controls' }, sliders.map((s) => s.el)),
-    readout,
-    stage,
-    h('div', { class: 'ch10-follow' }, leafSeg.el),
-    steps,
-    h('p', { class: 'widget-caption', text: tr('ch10-chain-cap', { y: CHAIN.y }) }));
-  diagram = mountDiagram(stage, draw);
-  run = chainRun(state);
-  table();
-  readout.textContent = tr('ch10-chain-readout', { L: fx(run.value.L, 2), x: fx(state.x, 1), w: fx(state.w, 2), b: fx(state.b, 2), y: fx(CHAIN.y, 0) });
-  stops.push(onLangChange(() => { sliders.forEach((s, i) => s.setLabel(tr(`ch10-chain-sl-${['x', 'w', 'b'][i]}`))); update(); }));
+  // everything the reader sees is built in build() from `state`, so a language change can build it again without losing a choice
+  let sliders = [], leafSeg = null, readout = null, stage = null;
+  const readoutText = () => tr('ch10-chain-readout', { L: fx(run.value.L, 2), x: fx(state.x, 1), w: fx(state.w, 2), b: fx(state.b, 2), y: fx(CHAIN.y, 0) });
+  function build() {
+    diagram?.stop();
+    sliders = (['x', 'w', 'b']).map((k) => slider({
+      label: tr(`ch10-chain-sl-${k}`), min: CHAIN.ranges[k].min, max: CHAIN.ranges[k].max, step: CHAIN.ranges[k].step, value: state[k],
+      format: (v) => fx(v, k === 'x' ? 1 : 2), onInput: (v) => { state[k] = v; update(); },
+    }));
+    leafSeg = segmented({
+      label: tr('ch10-chain-follow'), options: ['w', 'b', 'x'].map((k) => ({ value: k, label: k })), value: state.leaf,
+      onChange: (v) => { state.leaf = v; update(); },
+    });
+    readout = h('p', { class: 'ch10-readout', role: 'status', 'aria-live': 'polite' });
+    stage = h('div', { class: 'ch10-chain-stage' });
+    host.replaceChildren(
+      h('h3', { class: 'widget-title', text: tr('ch10-chain-title') }),
+      h('div', { class: 'widget-controls ch10-controls' }, sliders.map((s) => s.el)),
+      readout,
+      stage,
+      h('div', { class: 'ch10-follow' }, leafSeg.el),
+      steps,
+      h('p', { class: 'widget-caption', text: tr('ch10-chain-cap', { y: CHAIN.y }) }));
+    diagram = mountDiagram(stage, draw);
+    run = chainRun(state);
+    table();
+    readout.textContent = readoutText();
+  }
+  build();
+  stops.push(onLangChange(build));
 
   return {
     state, update,

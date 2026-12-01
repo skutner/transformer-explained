@@ -49,8 +49,8 @@
 .ch07-colbar-input { background: var(--c-token); }
 .ch07-colbar-ln { background: var(--c-norm); }
 .ch07-colbar-rms { background: var(--c-mlp); }
-.ch07-colval { position: absolute; left: 50%; transform: translateX(-50%); padding: 0 0.2em; border-radius: 3px; background: color-mix(in srgb, var(--surface-2) 80%, transparent); text-align: center; white-space: nowrap; font-size: 0.75rem; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink); pointer-events: none; }
-.ch07-ref { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
+.ch07-colval { z-index: 2; position: absolute; left: 50%; transform: translateX(-50%); padding: 0 0.2em; border-radius: 3px; background: color-mix(in srgb, var(--surface-2) 92%, transparent); text-align: center; white-space: nowrap; font-size: 0.75rem; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink); pointer-events: none; }
+.ch07-ref { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; z-index: 1; }
 .ch07-ref-mean { border-top: 2px dashed var(--ink); }
 .ch07-ref-rms { border-top: 2px dotted var(--ink-2); }
 /* mean and RMS legend above each chart */

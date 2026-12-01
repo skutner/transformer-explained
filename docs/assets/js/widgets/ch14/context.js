@@ -2,6 +2,8 @@
 // the page has <span data-value="ch14-..."> and ui/values.js fills it from the map built here.
 
 import { getDemoModel } from '../../model/demo.js';
+import { t } from '../../ui/i18n.js';
+import S from '../../i18n/ch14.js';
 import { buildTrace, cacheSize, keyStability } from './trace.js';
 import { kvPerToken, kvBytes, bytesText, int, sci, pieceLabel, closedForm, costConstants, sizesOf, cumulativeWork, tokenPasses } from './counts.js';
 import { demoPreset, PAPER_PRESETS } from './memory.js';
@@ -11,7 +13,7 @@ export const RUNNING = 'The cat sat on the mat.';
 export const LONG_T = 100000;
 /** Facts quoted from Kwon et al. (2023), section 3 (the 800 KB count): the 13B OPT model, 5120 wide, 40 layers, 2 bytes per number. */
 export const OPT13B = { L: 40, d: 5120, bytes: 2 };
-/** LLaMA (Llama 1) was trained on texts of at most 2,048 tokens (Touvron et al., 2023, Llama 2, table 1: context length 2k). */
+/** LLaMA (Llama 1) was trained on texts of at most 2048 tokens (Touvron et al., 2023, Llama 2, table 1: context length 2k). */
 export const LLAMA1_CONTEXT = 2048;
 
 const ratio = (a, b) => (b / a >= 10 ? (b / a).toFixed(0) : (b / a).toFixed(1));
@@ -44,7 +46,10 @@ export async function buildContext() {
   const optBytes = kvBytes(opt);
   const logitsStep = trace.steps[N - 1];
 
-  const values = {
+  // The values that carry the unit word "bytes" ("2.62 MB", "512 bytes") are built again on a language change.
+  const makeValues = (bytesWord) => {
+    const bt = (n) => bytesText(n, bytesWord);
+    return {
     // the demo model
     'ch14-d': String(cfg.dModel), 'ch14-h': String(cfg.nHeads), 'ch14-hkv': String(cfg.nKVHeads), 'ch14-L': String(cfg.nLayers),
     'ch14-dhead': String(s.dh), 'ch14-ctx': String(cfg.contextLength), 'ch14-V': int(cfg.vocabSize), 'ch14-m': int(s.m),
@@ -77,27 +82,31 @@ export async function buildContext() {
     'ch14-kvtok': int(perToken), 'ch14-kvtok-mha': int(mha), 'ch14-kvtok-bytes': int(perToken * 4), 'ch14-kvtok-layer': int(s.kv * s.dh),
     'ch14-bytes-demo': '4',
     'ch14-cache-numbers': int(size.numbers), 'ch14-cache-bytes': int(size.bytes), 'ch14-cache-tokens': String(size.tokens),
-    'ch14-demo-full': bytesText(kvBytes(demo)), 'ch14-demo-full-n': int(kvPerToken(demo) * demo.T),
+    'ch14-demo-full': bt(kvBytes(demo)), 'ch14-demo-full-n': int(kvPerToken(demo) * demo.T),
     // the big models
     'ch14-l7-ctx': int(LLAMA1_CONTEXT), 'ch14-l7-L': String(l7.L), 'ch14-l7-kv': String(l7.kv), 'ch14-l7-dh': String(l7.dh), 'ch14-l7-d': int(l7.kv * l7.dh),
-    'ch14-l7-tok': int(kvPerToken(l7)), 'ch14-l7-tok-bytes': bytesText(kvPerToken(l7) * l7.bytes),
-    'ch14-l7-total': bytesText(kvBytes(l7)), 'ch14-l7-total-n': int(kvBytes(l7)),
+    'ch14-l7-tok': int(kvPerToken(l7)), 'ch14-l7-tok-bytes': bt(kvPerToken(l7) * l7.bytes),
+    'ch14-l7-total': bt(kvBytes(l7)), 'ch14-l7-total-n': int(kvBytes(l7)),
     'ch14-l3-L': String(l3.L), 'ch14-l3-kv': String(l3.kv), 'ch14-l3-h': '64', 'ch14-l3-dh': String(l3.dh), 'ch14-l3-d': int(8192),
-    'ch14-l3-tok': int(kvPerToken(l3)), 'ch14-l3-tok-bytes': bytesText(kvPerToken(l3) * l3.bytes),
-    'ch14-l3-total': bytesText(kvBytes(l3)), 'ch14-l3-total-n': int(kvBytes(l3)),
-    'ch14-l3-mha-tok': int(kvPerToken(l3mha)), 'ch14-l3-mha-total': bytesText(kvBytes(l3mha)),
+    'ch14-l3-tok': int(kvPerToken(l3)), 'ch14-l3-tok-bytes': bt(kvPerToken(l3) * l3.bytes),
+    'ch14-l3-total': bt(kvBytes(l3)), 'ch14-l3-total-n': int(kvBytes(l3)),
+    'ch14-l3-mha-tok': int(kvPerToken(l3mha)), 'ch14-l3-mha-total': bt(kvBytes(l3mha)),
     'ch14-l3-ratio': String(l3mha.kv / l3.kv),
-    'ch14-l3-long-n': int(LONG_T), 'ch14-l3-long': bytesText(kvBytes({ ...l3, T: LONG_T })), 'ch14-l3-long-mha': bytesText(kvBytes({ ...l3mha, T: LONG_T })),
-    'ch14-l3-batch': '16', 'ch14-l3-batch-total': bytesText(kvBytes({ ...l3, batch: 16 })),
+    'ch14-l3-long-n': int(LONG_T), 'ch14-l3-long': bt(kvBytes({ ...l3, T: LONG_T })), 'ch14-l3-long-mha': bt(kvBytes({ ...l3mha, T: LONG_T })),
+    'ch14-l3-batch': '16', 'ch14-l3-batch-total': bt(kvBytes({ ...l3, batch: 16 })),
     'ch14-example-T': int(l3.T), 'ch14-bytes-big': String(l3.bytes),
-    'ch14-l3-vs-l7': bytesText(kvPerToken(l3) * l3.bytes), 'ch14-l7-vs-l3': bytesText(kvPerToken(l7) * l7.bytes),
+    'ch14-l3-vs-l7': bt(kvPerToken(l3) * l3.bytes), 'ch14-l7-vs-l3': bt(kvPerToken(l7) * l7.bytes),
     // the OPT-13B example of Kwon et al.
     'ch14-opt-bytes': int(optBytes), 'ch14-opt-kib': int(optBytes / 1024), 'ch14-opt-per': int(kvPerToken(opt)), 'ch14-opt-d': int(OPT13B.d),
     'ch14-opt-L': String(OPT13B.L),
+    };
   };
+  const values = makeValues(t(S, 'ch14-unit-bytes'));
 
   const extra = {
     model, tok, manifest, cfg, s, demo, trace, values,
+    /** The prose values again, with the "bytes" word of the current language (call it from onLangChange). */
+    refreshValues: () => Object.assign(values, makeValues(t(S, 'ch14-unit-bytes'))),
     measured: { yes, no, cacheSize: size, stab, stabN, closed },
     cum: (t, cache) => cumulativeWork(s, t, cache),
   };

@@ -25,6 +25,7 @@ export default {
   'ch13-gr-reset': { en: 'Start over' },
   'ch13-gr-status': { en: 'The next token will be {tok} ({p}). The runner-up is {tok2} ({p2}).' },
   'ch13-gr-window': { en: 'The text is now as long as the model can read ({n} tokens), so from here on it drops the beginning.' },
+  'ch13-gr-cap': { en: 'The text has reached {n} added tokens and stops growing here. Press “Start over” to begin again.' },
   'ch13-gr-caption': { en: 'Press “Add 10 tokens” a few times and watch the text and the bars. Each press runs the model again on the longer text.' },
 
   // ----- temperature widget -----
@@ -50,7 +51,9 @@ export default {
   'ch13-lab-bars': { en: 'Thin bar: after the temperature. Thick bar: after the cuts, renormalized' },
   'ch13-lab-status': { en: 'Kept {kept} of {V} tokens. They held {mass} of the probability before the cuts. Entropy: {before} bits before, {after} bits after.' },
   'ch13-lab-status-greedy': { en: 'Greedy: the best token, {tok}, takes all the probability.' },
+  'ch13-lab-runs-empty': { en: 'Press “Generate” and the text appears here: the {n} new tokens in colour after the start, and a line that repeats an earlier one marked ↻.' },
   'ch13-lab-seed': { en: 'Seed' },
+  'ch13-lab-seed-bad': { en: 'The seed must be a whole number from 0 to {max}. Using seed {seed}.' },
   'ch13-lab-seed-greedy': { en: 'Greedy uses no random numbers, so the seed does nothing.' },
   'ch13-lab-go': { en: 'Generate {n} tokens' },
   'ch13-lab-next': { en: 'Generate with the next seed' },
