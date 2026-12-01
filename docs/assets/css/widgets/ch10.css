@@ -1,0 +1,79 @@
+/* Chapter 10 (The backward pass) widgets: the chain on three numbers, the graph view on the toy model, the building blocks,
+   the finite-difference checker and the depth experiment. Shared tokens and classes first; only chapter-specific pieces here. */
+
+.ch10-widget { min-height: 8rem; }
+.ch10-error { border-left: 4px solid var(--c-backward); padding-left: var(--space-3); color: var(--ink); }
+.ch10-controls { margin-bottom: var(--space-3); }
+.ch10-readout { margin: 0 0 var(--space-3); font-size: var(--step--1); color: var(--ink); line-height: 1.45; font-variant-numeric: tabular-nums; min-height: 2.9em; }
+.ch10-verdict { margin: var(--space-3) 0 0; font-weight: 600; font-size: var(--step--1); line-height: 1.45; }
+.ch10-verdict[data-ok="false"] { border-left: 4px solid var(--c-backward); padding-left: var(--space-3); }
+.ch10-note { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--ink-2); line-height: 1.45; }
+.ch10-sub { margin: var(--space-4) 0 var(--space-2); font-size: var(--step-0); font-weight: 650; }
+
+/* ---------- Chain on three numbers ---------- */
+.ch10-chain-stage { width: 100%; min-width: 0; }
+.ch10-chain-svg { overflow: visible; }
+.ch10-swatch { fill: var(--k, var(--c-forward)); stroke: none; }
+.ch10-chain-svg .ch10-local { font-variant-numeric: tabular-nums; }
+.ch10-chain-svg .darrow.k-backward.is-path .dline { stroke-width: 3.5; }
+.ch10-follow { margin: var(--space-3) 0; }
+.ch10-steps { min-width: 0; }
+.ch10-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--step--1); }
+.ch10-table th, .ch10-table td { padding: 0.4em 0.7em; text-align: right; border-bottom: 1px solid var(--border); }
+.ch10-table th[scope="col"]:first-child, .ch10-table td:first-child, .ch10-table th[scope="row"] { text-align: left; }
+.ch10-table thead th { color: var(--ink-2); font-weight: 600; }
+.ch10-table .ch10-acc { font-weight: 700; }
+.ch10-table tr.is-key th, .ch10-table tr.is-key td { background: var(--accent-tint); font-weight: 650; }
+
+/* ---------- Graph view ---------- */
+.ch10-graph-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-3); }
+.ch10-graph-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ch10-graph-status { margin: 0 0 var(--space-3); font-size: var(--step--1); line-height: 1.45; min-height: 4.4em; }
+.ch10-graph-host { min-width: 0; }
+
+/* ---------- Building blocks ---------- */
+.ch10-blocks-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-3); }
+.ch10-blocks-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ch10-blocks-body { min-width: 0; min-height: 22rem; }
+.ch10-rule { margin-bottom: var(--space-3); }
+.ch10-rule p { margin: 0 0 var(--space-2); font-size: var(--step--1); line-height: 1.5; }
+.ch10-rule-formula { font-family: var(--font-mono); font-size: 0.875rem; background: var(--surface-2); border-radius: var(--radius-s); padding: 0.4em 0.7em; overflow-wrap: anywhere; }
+.ch10-unit { min-width: 0; margin-bottom: var(--space-3); }
+.ch10-tensors { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-4); }
+.ch10-tensor { min-width: 0; }
+.ch10-tensor-cap { font-size: var(--step--1); color: var(--ink-2); margin-bottom: 0.25rem; max-width: 16rem; line-height: 1.3; }
+.ch10-arrow { font-size: 1.4rem; line-height: 1; color: var(--ink-2); padding-bottom: 0.5rem; }
+.ch10-mat { border-collapse: separate; border-spacing: 0; font-family: var(--font-mono); font-size: 0.875rem; font-variant-numeric: tabular-nums; border: 1px solid var(--border-strong); border-radius: var(--radius-s); background: var(--surface); }
+.ch10-mat td { padding: 0.3em 0.55em; text-align: right; white-space: nowrap; min-width: 3.4em; }
+.ch10-mat.is-strong { border: 2px solid color-mix(in srgb, var(--c-backward) 55%, var(--border-strong)); }
+.ch10-mat td.is-hit { background: var(--accent-tint); font-weight: 700; }
+
+/* ---------- Finite differences ---------- */
+.ch10-fd-controls { display: grid; gap: var(--space-3) var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: end; margin-bottom: var(--space-4); }
+@container widget (min-width: 640px) { .ch10-fd-controls { grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 1.2fr); } }
+.ch10-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.ch10-select { width: 100%; min-height: var(--hit); padding: 0 0.7em; font: inherit; font-size: max(16px, 0.95rem); color: var(--ink); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.ch10-fd-grid { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@container widget (min-width: 760px) { .ch10-fd-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ch10-fd-left, .ch10-fd-right { min-width: 0; }
+.ch10-fd-table th { font-weight: 500; }
+.ch10-fd-table td { white-space: nowrap; }
+.ch10-fd-table { font-size: 0.875rem; }
+.ch10-plot-host { min-width: 0; width: 100%; }
+
+/* ---------- Plots ---------- */
+.ch10-plot { overflow: visible; }
+.ch10-plot-bg { fill: var(--surface); }
+.ch10-plot-border { fill: none; stroke: var(--axis); stroke-width: 1.5; }
+.ch10-grid { stroke: var(--grid); stroke-width: 1; }
+.ch10-tick { fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.diagram .ch10-tick, .diagram .ch10-axis-label { fill: var(--ink-2); }
+.ch10-curve { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.ch10-hline { stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 2 4; }
+.ch10-marker { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.6; }
+.ch10-dot { fill: var(--surface); stroke-width: 2.5; }
+.ch10-plot { cursor: crosshair; }
+
+/* ---------- Depth experiment ---------- */
+.ch10-deep-toggle { display: flex; align-items: center; }
+.ch10-blocks-body + .ch10-readout { margin-top: var(--space-3); }

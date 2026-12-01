@@ -73,7 +73,7 @@ When `recordAttention` is true, each `Attention` keeps `lastAttention` (softmax 
 
 **sampling.js**: `sample(logits /*Float32Array*/, {temperature, topK, topP}, rng)` → id; `greedy(logits)`; `probabilities(logits, opts)` (for widgets; shows the filtered, renormalised distribution).
 
-**quant.js**: `quantizeTensor(t, bits /*8|4*/)` (symmetric per-row) → `{q, scale, dequant}`; `quantizeModel(model, bits)` → a copy.
+**quant.js**: `quantizeTensor(t, bits /*8|4*/, {axis})` (symmetric; one scale per output channel, i.e. per column of a Linear weight, axis −1; per row for embeddings, axis 0) → `{q, scale, dequant, axis}`; `quantizeModel(model, bits)` → a copy whose `quantization.bytesQuantized` counts the stored integers only (add 4 bytes per float32 scale for the full size).
 
 **data.js**: `makeBatches(ids, B, T, rng)` → `{x, y}` Int32Arrays; `splitTrainVal(ids, frac)`.
 

@@ -1,0 +1,102 @@
+/* Chapter 11 (The optimizer and the update): the race, the learning rates, the schedule and the one real update.
+   Shared tokens and classes first; only what is specific to this chapter lives here. */
+
+.ch11-lead { margin: 0 0 var(--space-3); color: var(--ink-2); font-size: var(--step--1); line-height: 1.45; }
+.ch11-sub { margin: var(--space-5) 0 var(--space-2); font-size: var(--step-0); font-weight: 650; }
+.ch11-row { margin-bottom: var(--space-3); }
+.ch11-buttons { margin: var(--space-3) 0; gap: var(--space-2) var(--space-3); }
+.ch11-hint { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--ink-2); line-height: 1.4; }
+.ch11-status { min-height: 2.8em; margin: 0 0 var(--space-3); font-size: var(--step--1); color: var(--ink-2); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.ch11-sliders { display: grid; gap: var(--space-3) var(--space-5); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--space-3); }
+@container widget (min-width: 560px) { .ch11-sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ch11-toggle-wrap { display: flex; align-items: center; min-height: var(--hit); }
+
+/* ---------- Surface views ---------- */
+.ch11-view-host { width: 100%; min-width: 0; }
+.ch11-stage { position: relative; margin: 0 auto; max-width: 100%; }
+.ch11-canvas, .ch11-overlay { position: absolute; left: 0; top: 0; display: block; max-width: none; }
+.ch11-overlay { overflow: hidden; user-select: none; -webkit-user-select: none; }
+.ch11-stage:not(.is-mini) .ch11-overlay { cursor: crosshair; }
+.ch11-stage-wrap { border-radius: var(--radius-s); }
+.ch11-stage-wrap:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.ch11-path-casing { stroke: var(--surface); stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+.ch11-path { stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ch11-head { stroke: var(--surface); stroke-width: 2; }
+.ch11-min-mark { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
+.ch11-start { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.ch11-start-halo { fill: var(--surface); opacity: 0.8; }
+.ch11-tick { fill: var(--ink-2); font-size: 12px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+.ch11-tick-line { stroke: var(--axis); stroke-width: 1.5; }
+
+/* ---------- Tables ---------- */
+.ch11-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ch11-table caption { text-align: left; font-size: var(--step--1); color: var(--ink-2); padding-bottom: var(--space-2); caption-side: top; }
+.ch11-table th, .ch11-table td { padding: 0.4em 0.7em; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.ch11-table th[scope="col"] { white-space: normal; vertical-align: bottom; }
+.ch11-table th[scope="col"]:first-child, .ch11-table th[scope="row"] { text-align: left; }
+.ch11-keyname { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+.ch11-key { flex: none; width: 2.75rem; height: 0.875rem; overflow: visible; }
+.ch11-race-table { margin-top: var(--space-3); }
+
+/* ---------- Learning-rate widget ---------- */
+.ch11-lr-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container widget (min-width: 760px) { .ch11-lr-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container widget (max-width: 340px) { .ch11-lr-grid { grid-template-columns: minmax(0, 1fr); } }
+.ch11-lr-panel { min-width: 0; }
+.ch11-lr-name { margin: 0 0 0.15rem; font-size: var(--step-0); font-weight: 650; display: flex; align-items: center; gap: 0.5rem; }
+.ch11-lr-key { flex: none; width: 1.1rem; height: 0.35rem; border-radius: 2px; background: var(--c); }
+.ch11-lr-rate { margin: 0; font-size: var(--step--1); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ch11-lr-factors { margin: 0.1rem 0 var(--space-2); font-size: 0.8125rem; color: var(--ink-2); line-height: 1.35; font-variant-numeric: tabular-nums; }
+.ch11-lr-info { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; line-height: 1.35; overflow-wrap: anywhere; }
+.ch11-lr-slider { margin-top: var(--space-3); }
+.ch11-lrplot, .ch11-schplot { width: 100%; min-width: 0; }
+
+/* ---------- Plots (SVG) ---------- */
+.ch11-svg { display: block; max-width: none; overflow: visible; user-select: none; -webkit-user-select: none; }
+.ch11-gridline { stroke: var(--grid); stroke-width: 1; }
+.ch11-frame { stroke: var(--axis); stroke-width: 1.25; }
+.ch11-axis-label { fill: var(--ink-2); font-size: 12px; font-weight: 600; font-family: var(--font-sans); }
+.ch11-guide { stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 3 4; }
+.ch11-ref-line { stroke: var(--ink-2); stroke-width: 2.25; stroke-dasharray: 7 5; stroke-linecap: round; opacity: 0.85; }
+.ch11-sch-line { stroke: var(--series-1); stroke-width: 3.25; stroke-linecap: round; stroke-linejoin: round; }
+.ch11-warm-band { fill: var(--series-4); opacity: 0.16; }
+.ch11-look-line { stroke: var(--ink); stroke-width: 1.25; }
+.ch11-look-dot { fill: var(--series-1); stroke: var(--surface); stroke-width: 2.5; }
+.ch11-direct { fill: var(--ink); font-size: 12px; font-weight: 600; font-family: var(--font-sans); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.ch11-direct-ref { fill: var(--ink-2); }
+.ch11-hit { cursor: crosshair; }
+.ch11-look { margin-top: var(--space-3); }
+
+/* ---------- One real update ---------- */
+.ch11-select { font: inherit; font-size: 1rem; min-height: var(--hit); max-width: 100%; padding: 0 0.7rem; color: var(--ink); background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: var(--radius-m, 10px); }
+.ch11-select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ch11-selectrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ch11-bignums { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 var(--space-3); }
+@container widget (min-width: 640px) { .ch11-bignums { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.ch11-stat { background: var(--surface-2); border-radius: var(--radius-s); padding: 0.5rem 0.7rem; min-width: 0; }
+.ch11-stat-value { font-size: var(--step-1); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ch11-stat-label { font-size: 0.8125rem; color: var(--ink-2); line-height: 1.3; }
+.ch11-barcell { width: 40%; min-width: 7rem; }
+.ch11-bar { position: relative; height: 0.9rem; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.ch11-bar > span { position: absolute; left: 0; top: 0; bottom: 0; }
+.ch11-bar-raw { background: color-mix(in srgb, var(--series-8) 55%, var(--surface)); }
+.ch11-bar-clip { background: var(--series-1); height: 45%; top: 27.5%; bottom: auto; }
+.ch11-norms th[scope="row"] { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 500; }
+.ch11-cards { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); }
+.ch11-card { margin: 0; min-width: 0; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface); }
+.ch11-card figcaption { margin-bottom: 0.4rem; font-size: var(--step--1); line-height: 1.3; }
+.ch11-card-note { display: block; color: var(--ink-2); font-size: 0.8125rem; }
+.ch11-matrix { border-collapse: separate; border-spacing: 2px; font-family: var(--font-mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.ch11-cell { padding: 0.3em 0.45em; text-align: right; white-space: nowrap; min-width: 4.6em; border-radius: 3px; background: var(--surface-2); }
+.ch11-cell[role="button"] { cursor: pointer; height: var(--hit); }
+.ch11-cell[role="button"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.ch11-cell.is-sel { outline: 2.5px solid var(--ink); outline-offset: -1px; font-weight: 700; }
+.ch11-worked, .chapter ol.ch11-worked { margin: var(--space-2) 0 0; padding-left: 1.4rem; font-size: var(--step--1); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.chapter .ch11-worked li + li { margin-top: 0.3rem; }
+.ch11-worked li { overflow-wrap: anywhere; }
+
+@container widget (max-width: 480px) {
+  .ch11-table th, .ch11-table td { padding: 0.4em 0.45em; }
+  /* the bars are a second view of the two number columns; on a phone the numbers matter more than the room */
+  .ch11-norms th:nth-child(2), .ch11-norms td:nth-child(2) { display: none; }
+}

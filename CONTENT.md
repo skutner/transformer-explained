@@ -289,10 +289,10 @@ Each chapter opens with a one-line "Where we are" strip that shows this pipeline
   - **Quantize the real tiny model:** int8 and int4 compared with float32 on loss and samples, and a weight histogram.
 - **Math details:** the acceptance rule min(1, p/q) and resampling from the residual; symmetric quantization q = round(w/s), s = max|w|/(2^{b−1}−1).
 - **Sources:**
-  - Leviathan et al. 2022 (2211.17192)
+  - Leviathan et al. 2023, ICML (2211.17192)
   - Chen et al. 2023 (2302.01318)
   - Dettmers et al. 2022, LLM.int8() (2208.07339)
-  - Frantar et al. 2022, GPTQ (2210.17323)
+  - Frantar et al. 2023, ICLR, GPTQ (2210.17323)
 
 ## Ch16 Training at scale
 - **Goal:** huge models are trained by splitting the work across many GPUs; FlashAttention and mixture of experts make the compute cheaper.

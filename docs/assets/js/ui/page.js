@@ -402,8 +402,25 @@ function resolveChapterLinks(root = document) {
   }
 }
 
+// Widgets may add <a data-chapter> links after the page has loaded: resolve those too.
+let xrefObserver = null;
+function watchChapterLinks() {
+  if (xrefObserver || typeof MutationObserver === 'undefined') return;
+  xrefObserver = new MutationObserver((records) => {
+    for (const r of records) for (const n of r.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.matches?.('a[data-chapter]') || n.querySelector?.('a[data-chapter]')) {
+        resolveChapterLinks(n.parentNode || n);
+        applyLangToLinks(n.parentNode || n);
+      }
+    }
+  });
+  xrefObserver.observe(document.body, { childList: true, subtree: true });
+}
+
 function applyEverything() {
   resolveChapterLinks(document);
+  watchChapterLinks();
   applyLanguage(document);
   applyLangToLinks(document);
   renderChromeText();

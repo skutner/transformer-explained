@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-root="../" data-page="gpt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tiny GPT · Transformers, explained</title>
+  <meta name="description" content="Train a small GPT live in your browser on Shakespeare, Romanian prose, sums or your own text, and watch the loss fall, the text improve and the attention maps change.">
+  <meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Transformers">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../icons/icon-180.png">
+  <link rel="icon" href="../icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="icon" href="../icons/icon-512.png" sizes="512x512" type="image/png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/widgets/gpt.css">
+  <script type="module" src="../assets/js/ui/page.js"></script>
+  <script type="module" src="../assets/js/widgets/gpt.js"></script>
+</head>
+<body>
+  <main id="site-content">
+    <article class="chapter">
+      <div class="where-strip"></div>
+      <h1 data-i18n="gpt-title" lang="en">Tiny GPT</h1>
+      <div class="lead" data-i18n="gpt-goal" lang="en"><p>Train a small GPT live in your browser. Watch the loss fall, the text it writes improve, and its attention maps change.</p></div>
+
+      <div data-i18n="gpt-intro" lang="en">
+        <p>This is a real transformer, small enough to train on your own device in a few minutes. It reads text one <strong>character</strong> at a time and learns to guess the next one. Press <strong>Start</strong>: the numbers inside the model begin as random, and every training step nudges them so the guess gets a little better.</p>
+        <p>It trains in a background worker, so the page stays responsive. Pick a different text, a different architecture or a bigger size under <em>Training text and model</em>; changing any of them starts again from step 0.</p>
+      </div>
+
+      <div class="widget gpt-widget" data-widget="gpt-playground"></div>
+
+      <h2 data-i18n="gpt-h-what" lang="en">What you are looking at</h2>
+      <div data-i18n="gpt-what" lang="en">
+        <p>The <strong>loss</strong> is how surprised the model is by the next character, in nats per token (the logarithm base e of one over the probability it gave the right character). It starts near the loss of random guessing and falls as the model learns. The <strong>validation</strong> curve is measured on the last tenth of the text, which the model never trains on. On a long text such as Shakespeare it shows whether the model learns the text’s habits or only memorises it; on the made-up sentences and the sums the same lines come up in both parts, so the two curves stay close.</p>
+        <p>The <strong>samples</strong> are text the model writes from the same prompt every so often, so you can watch it go from noise to words to sentences. The <strong>attention maps</strong> show, for each head, which earlier characters a character looks at. The <strong>graph</strong> is one real forward and backward pass of the model as it is now, and <strong>parameters</strong> lists every table of numbers it has learned.</p>
+        <p>The three <strong>architectures</strong> are the same ideas at three dates: the 2017 transformer, GPT-2, and a modern Llama-style model. The <strong>size</strong> is the width and depth of the model. The page measures your device for two seconds and suggests the largest size that learns visibly within a few minutes.</p>
+      </div>
+
+      <h2 data-i18n="gpt-h-sampling" lang="en">Writing text with temperature, top-k and top-p</h2>
+      <div data-i18n="gpt-sampling" lang="en">
+        <p>The model gives a probability to every possible next character. To write text, the page picks one at random, according to those probabilities, and repeats. <strong>Temperature</strong> sharpens or flattens the probabilities before the pick. <strong>Top-k</strong> and <strong>top-p</strong> cut off the unlikely characters. Try them in the Generate box: at temperature 0 the model always takes its favourite character, so the text can repeat itself; at 2 the text becomes much more random.</p>
+        <p>The details are in <a data-chapter="ch13">chapter 13, Sampling</a>.</p>
+      </div>
+
+      <h2 data-i18n="gpt-h-try" lang="en">Things to try</h2>
+      <div data-i18n="gpt-try" lang="en">
+        <ol class="gpt-list">
+          <li>Press Start on the built-in sentences and watch the samples: first noise, then words, then sentences about cats on mats. The model has learned the habits of this made-up text, not facts about the world.</li>
+          <li>Choose <strong>Sums</strong>. After a few hundred steps the score shows how many sums the model has never seen it can still answer. Does it learn to carry the one?</li>
+          <li>Choose <strong>Shakespeare</strong> and train for a few minutes. The text will look like a play long before it makes sense.</li>
+          <li>Compare the three architectures at the same size. Which one’s loss falls fastest at first?</li>
+          <li>Raise the learning rate step by step: the loss gets noisier and at the top of the scale training goes wrong. Lower it until the loss crawls. If the numbers ever overflow to NaN, the page says so and stops.</li>
+          <li>Open <strong>Attention</strong> after training and look at what each head does; some heads may look mostly at the previous character, but that is for you to find out. Open <strong>Parameters</strong> and compare the tables of a trained model with those at step 0.</li>
+          <li>Download the weights, reset, and load the file back: the model continues where you left off.</li>
+        </ol>
+        <p>Keyboard: Space starts and pauses (when no button or field has the focus).</p>
+      </div>
+    </article>
+  </main>
+</body>
+</html>
