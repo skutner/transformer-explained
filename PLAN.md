@@ -374,7 +374,7 @@ The build stays within these limits:
 - [x] M4 ch13–15 live and checked at all sizes (`7fca6ad` and `a9e2fb2`)
 - [x] M5 ch16–17 live and checked at all sizes (`a9e2fb2`, live 360/360 rows, 1 Dec 2026)
 - [x] M6 code review, fact-check, screenshot review (phone, tablet, desktop), fixes, README; full English site checked live (`92e0e63`: live 380/380 rows in Chrome and 40/40 in WebKit, 1 Dec 2026)
-- [ ] M7 Romanian complete, parity 0, both languages checked live at all sizes
+- [x] M7 Romanian complete. Release `a02da07` passed 700/700 live Chrome rows across eight sizes, 40/40 live WebKit rows per language, and 20/20 live Romanian phone rows at 23 px. Strict parity found zero missing translations.
 
 ## 16. Progress log
 
@@ -447,6 +447,9 @@ The build stays within these limits:
     - stale "coming soon" sentences in chapters 6, 8 and 9;
     - an overflowing DPO diagram footer on phones.
   - **Reviews:** an independent code review of the M7 JavaScript; its findings were fixed.
+  - **Final polish, 1 Dec 2026.** Release `a02da07` improved phone layouts, graph spacing, sidebar navigation and formula wrapping in both languages. An independent review caught a formatter that skipped whole HTML pages. The corrected formatter has full-page regression coverage. Chapter 13’s language-switch check now waits for the sampling calculation and compares the resulting values.
+  - **Release checks.** A clean clone passed all 424 fast tests and 14 slow tests. The default tiny GPT reached validation loss 1.984 after 750 steps in 54 seconds. Strict translation parity found zero missing strings. The structure check reported zero errors and one punctuation warning for the comma after the quoted token in the Romanian Home text. The SVG sweep found zero label problems across 20 pages at 375 and 440 px in both languages.
+  - **Browser checks.** Chrome 158 passed all 700 rows (10,759 assertions) locally and on GitHub Pages. WebKit 27.2 passed all 40 rows per language locally and live at 1440 × 900 and 440 × 956. The Romanian phone sweep at 23 px passed all 20 rows locally and live. An initial burst of cold browser requests triggered HTTP 429 on Pages. After the limit cleared, the passing public Chrome run used five parallel pages, kept Chrome’s native HTTP cache between visits and cleared reader state before each reuse.
 - **M6 to-do (collected while building), now done:**
   - A site-wide cross-reference pass: Home and chapters 1–2 still write some chapter references as plain text instead of `<a data-chapter>`.
   - One cross-chapter code review of the widget code (robustness, listener leaks, accessibility), since chapters were fact-checked but their widget code was reviewed only by self-checks.
